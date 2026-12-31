@@ -87,7 +87,7 @@ export async function POST(
           recipientUserId: business.ownerId,
           portal: "business",
           businessId: business._id,
-          category: "customer",
+          category: "system",
           title: `New website client · ${guard.actor.name}`,
           message: `${guard.actor.name} (${email}) signed in via your free business website and was added to your Clients list.`,
           href: `/business/${business._id.toString()}/customers`,

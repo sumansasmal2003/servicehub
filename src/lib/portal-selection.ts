@@ -88,7 +88,9 @@ export async function computePostLoginRedirect(
   user: Pick<LoginCandidateUser, "_id" | "role">
 ): Promise<string> {
   if (user.role === "business_owner") {
-    const bizCount = await Business.countDocuments({ ownerId: user._id });
+    const bizCount = await Business.countDocuments({
+      ownerId: user._id.toString(),
+    });
     return bizCount > 0 ? "/business" : "/business/new";
   }
   return getRoleHomePath(user.role);
@@ -116,7 +118,7 @@ export async function checkLoginAccountEligibility(
 
   if (user.role === "delivery_partner") {
     const hasApprovedProfile = await DeliveryPartnerProfile.exists({
-      userId: user._id,
+      userId: user._id.toString(),
       approvalStatus: "approved",
       isActive: true,
     });

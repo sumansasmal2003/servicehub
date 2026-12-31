@@ -13,13 +13,13 @@ const kycDecisionSchema = z.object({
 
 export async function PATCH(
   request: Request,
-  context: { params: Promise<{ id: string }> }
+  context: { params: Promise<{ businessId: string }> }
 ) {
   try {
     const guard = await requireAdmin(request, { permission: "manage_kyc" });
     if (!guard.ok) return guard.response;
 
-    const { id } = await context.params;
+    const { businessId: id } = await context.params;
     const body = await request.json();
     const parsed = kycDecisionSchema.parse(body);
 

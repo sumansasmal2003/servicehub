@@ -11,6 +11,7 @@ export interface IAuditLog extends Document {
   targetId: string;
   summary: string;
   changes?: Record<string, unknown>;
+  actorName?: string;
   ipAddress?: string;
   createdAt: Date;
 }
@@ -30,6 +31,7 @@ const AuditLogSchema = new Schema<IAuditLog>(
     targetId: { type: String, required: true, trim: true },
     summary: { type: String, required: true, trim: true },
     changes: { type: Schema.Types.Mixed, default: {} },
+    actorName: { type: String, trim: true, default: "" },
     ipAddress: { type: String, default: "" },
   },
   { timestamps: { createdAt: true, updatedAt: false } }

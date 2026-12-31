@@ -43,7 +43,9 @@ export async function signSessionToken(
     email: String(payload.email),
     name: String(payload.name),
     role: payload.role,
-    permissions: Array.from(payload.permissions ?? []).map(String),
+    permissions: Array.isArray(payload.permissions)
+    ? (payload.permissions.map(String) as AdminPermission[])
+    : [],
   };
 
   return new SignJWT(plainPayload)

@@ -30,6 +30,7 @@ import {
   Wallet,
   Wrench,
   X,
+  Truck,
   type LucideIcon,
 } from "lucide-react";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
@@ -47,6 +48,7 @@ export type NavIconKey =
   | "settings"
   | "building"
   | "search"
+  | "truck"
   | "calendar"
   | "store"
   | "orders"
@@ -101,6 +103,7 @@ const ICON_MAP: Record<NavIconKey, LucideIcon> = {
   home: Home,
   card: CreditCard,
   ledger: BookOpen,
+  truck: Truck,
 };
 
 function getInitials(name: string): string {
