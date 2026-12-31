@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowRight,
+  Bike,
   Building2,
   Check,
   CheckCircle2,
@@ -36,10 +37,10 @@ function getPasswordStrength(pw: string): {
   if (/\d/.test(pw)) score++;
   if (/[^A-Za-z0-9]/.test(pw)) score++;
 
-  if (score <= 1) return { score: 1, label: "Weak", barClass: "bg-red-500" };
+  if (score <= 1) return { score: 1, label: "Weak", barClass: "bg-red-600" };
   if (score === 2) return { score: 2, label: "Fair", barClass: "bg-amber-500" };
-  if (score === 3) return { score: 3, label: "Good", barClass: "bg-blue-500" };
-  return { score: 4, label: "Strong", barClass: "bg-emerald-500" };
+  if (score === 3) return { score: 3, label: "Good", barClass: "bg-[#8fca00]" };
+  return { score: 4, label: "Strong", barClass: "bg-[#09090b]" };
 }
 
 function RegisterFormContent() {
@@ -283,10 +284,13 @@ function RegisterFormContent() {
   return (
     <AuthSplitLayout mode="register" activePortal={activePortal}>
       <div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-zinc-950">
+        <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+          {verifyStep ? "EMAIL VERIFICATION" : "NEW ACCOUNT"}
+        </span>
+        <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-zinc-950">
           {verifyStep ? "Verify your email" : "Create your account"}
         </h1>
-        <p className="mt-2 text-sm text-zinc-500">
+        <p className="mt-2 text-sm text-zinc-600">
           {verifyStep
             ? `Enter the 6-digit verification code sent to ${email.trim().toLowerCase()}.`
             : "Choose how you want to use ServiceHub—you can hold separate Customer and Business accounts with the same email."}
@@ -294,15 +298,15 @@ function RegisterFormContent() {
       </div>
 
       {error && (
-        <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-700">
+        <div className="mt-5 flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {notice && (
-        <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-700">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="mt-5 flex items-start gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
           <span>{notice}</span>
         </div>
       )}
@@ -314,13 +318,13 @@ function RegisterFormContent() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.16 }}
             onSubmit={handleVerifySignupOtp}
             className="mt-6 space-y-5"
           >
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-xs font-semibold text-zinc-700">
+                <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                   6-Digit Verification Code
                 </label>
                 <button
@@ -332,7 +336,7 @@ function RegisterFormContent() {
                     setError("");
                     setNotice("");
                   }}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                  className="text-xs font-bold text-[#364c00] underline decoration-[#b3fc00] decoration-2 underline-offset-4 hover:text-[#09090b]"
                 >
                   Change email
                 </button>
@@ -349,32 +353,32 @@ function RegisterFormContent() {
                   setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
                 }
                 placeholder="• • • • • •"
-                className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-3.5 text-center font-mono text-lg font-bold tracking-[0.45em] text-zinc-950 placeholder:tracking-widest focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                className="w-full border border-[#09090b] bg-[#f7ffe6] px-4 py-3.5 text-center font-mono text-lg font-extrabold tracking-[0.45em] text-zinc-950 placeholder:tracking-widest focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading || otpCode.length < 6}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 border border-[#09090b] bg-[#b3fc00] px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b] disabled:translate-x-0 disabled:translate-y-0 disabled:opacity-55 disabled:shadow-none"
             >
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <>
-                  Verify & Continue
+                  Verify &amp; Continue
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
             </button>
 
-            <div className="flex items-center justify-between rounded-xl border border-zinc-200/80 bg-zinc-50/80 px-4 py-3 text-xs text-zinc-600">
+            <div className="flex items-center justify-between border border-zinc-300 bg-[#f5f6f2] px-4 py-3 text-xs text-zinc-700">
               <span>Didn&apos;t receive the email?</span>
               <button
                 type="button"
                 disabled={resendCooldown > 0 || resending}
                 onClick={handleResendOtp}
-                className="inline-flex items-center gap-1.5 font-semibold text-blue-600 hover:text-blue-700 disabled:cursor-not-allowed disabled:text-zinc-400"
+                className="inline-flex items-center gap-1.5 font-extrabold text-[#364c00] hover:text-[#09090b] disabled:cursor-not-allowed disabled:text-zinc-400"
               >
                 {resending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -393,10 +397,11 @@ function RegisterFormContent() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.16 }}
             onSubmit={handleRegister}
             className="mt-6 space-y-4"
           >
+            {/* Role Selection Rectangles */}
             <div className="grid grid-cols-2 gap-3">
               {[
                 {
@@ -408,7 +413,7 @@ function RegisterFormContent() {
                 {
                   key: "business_owner" as const,
                   title: "Business Owner",
-                  desc: "List services, team & store",
+                  desc: "Free website, team & store",
                   icon: Building2,
                 },
               ].map((card) => {
@@ -419,32 +424,32 @@ function RegisterFormContent() {
                     key={card.key}
                     type="button"
                     onClick={() => setRole(card.key)}
-                    className={`relative rounded-2xl border p-4 text-left transition-all ${
+                    className={`relative border p-4 text-left transition-all ${
                       active
-                        ? "border-blue-600 bg-blue-50/60 ring-2 ring-blue-600/15"
-                        : "border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50"
+                        ? "border-2 border-[#09090b] bg-[#f7ffe6] shadow-[4px_4px_0px_#09090b]"
+                        : "border-zinc-300 bg-white hover:border-[#09090b] hover:bg-[#f5f6f2]"
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                        className={`flex h-9 w-9 items-center justify-center border border-[#09090b] ${
                           active
-                            ? "bg-blue-600 text-white"
-                            : "bg-zinc-100 text-zinc-700"
+                            ? "bg-[#b3fc00] text-[#09090b]"
+                            : "bg-[#f5f6f2] text-zinc-800"
                         }`}
                       >
                         <Icon className="h-4 w-4" />
                       </div>
                       {active && (
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white">
-                          <Check className="h-3 w-3" />
+                        <span className="flex h-5 w-5 items-center justify-center bg-[#09090b] text-[#b3fc00]">
+                          <Check className="h-3 w-3 stroke-[3]" />
                         </span>
                       )}
                     </div>
-                    <p className="mt-3 text-sm font-bold text-zinc-950">
+                    <p className="mt-3 text-sm font-extrabold text-zinc-950">
                       {card.title}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-zinc-500">
+                    <p className="mt-0.5 text-[11px] text-zinc-600">
                       {card.desc}
                     </p>
                   </button>
@@ -453,11 +458,11 @@ function RegisterFormContent() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+              <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                 Full Name *
               </label>
               <div className="relative">
-                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                 <input
                   type="text"
                   required
@@ -465,18 +470,18 @@ function RegisterFormContent() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Enter your full name"
-                  className="w-full rounded-xl border border-zinc-300 bg-white py-3 pl-10 pr-4 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white py-3 pl-10 pr-4 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                   Email Address *
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                   <input
                     type="email"
                     required
@@ -484,17 +489,17 @@ function RegisterFormContent() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="w-full rounded-xl border border-zinc-300 bg-white py-3 pl-10 pr-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    className="w-full border border-zinc-300 bg-white py-3 pl-10 pr-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                   Phone Number *
                 </label>
                 <div className="relative">
-                  <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                  <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                   <input
                     type="tel"
                     required
@@ -502,18 +507,18 @@ function RegisterFormContent() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="w-full rounded-xl border border-zinc-300 bg-white py-3 pl-10 pr-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    className="w-full border border-zinc-300 bg-white py-3 pl-10 pr-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                   />
                 </div>
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+              <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                 Password *
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                 <input
                   type={showPassword ? "text" : "password"}
                   required
@@ -522,13 +527,13 @@ function RegisterFormContent() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Minimum 8 characters"
-                  className="w-full rounded-xl border border-zinc-300 bg-white py-3 pl-10 pr-11 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white py-3 pl-10 pr-11 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-zinc-400 hover:text-zinc-700"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-[#09090b]"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -544,15 +549,15 @@ function RegisterFormContent() {
                     {[1, 2, 3, 4].map((idx) => (
                       <div
                         key={idx}
-                        className={`h-1.5 rounded-full transition-colors ${
+                        className={`h-1.5 transition-colors ${
                           idx <= strength.score
                             ? strength.barClass
-                            : "bg-zinc-100"
+                            : "bg-zinc-200"
                         }`}
                       />
                     ))}
                   </div>
-                  <span className="text-[11px] font-semibold text-zinc-500">
+                  <span className="font-mono text-[10px] font-bold uppercase text-zinc-700">
                     {strength.label}
                   </span>
                 </div>
@@ -560,11 +565,11 @@ function RegisterFormContent() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+              <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                 Confirm Password *
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                 <input
                   type={showPassword ? "text" : "password"}
                   required
@@ -573,7 +578,7 @@ function RegisterFormContent() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter your password"
-                  className="w-full rounded-xl border border-zinc-300 bg-white py-3 pl-10 pr-4 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white py-3 pl-10 pr-4 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
             </div>
@@ -581,7 +586,7 @@ function RegisterFormContent() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
+              className="mt-2 flex w-full items-center justify-center gap-2 border border-[#09090b] bg-[#b3fc00] px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b] disabled:translate-x-0 disabled:translate-y-0 disabled:opacity-55 disabled:shadow-none"
             >
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -595,41 +600,40 @@ function RegisterFormContent() {
               )}
             </button>
 
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200/80 bg-zinc-50/80 px-3.5 py-2.5 text-xs text-zinc-600">
-              <span className="flex items-center gap-2">
-                <Wrench className="h-3.5 w-3.5 text-emerald-600" />
+            <div className="flex items-center justify-between gap-3 border border-zinc-300 bg-[#f5f6f2] px-3.5 py-2.5 text-xs text-zinc-700">
+              <span className="flex items-center gap-2 font-medium">
+                <Wrench className="h-3.5 w-3.5 text-[#486500]" />
                 Invited as a Technician?
               </span>
               <Link
                 href="/login?next=/technician"
-                className="font-semibold text-blue-600 hover:text-blue-700"
+                className="font-extrabold text-[#364c00] hover:text-[#09090b]"
               >
                 Technician Login →
               </Link>
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/60 px-3.5 py-2.5 text-xs text-zinc-700">
-              <span className="flex items-center gap-2 font-medium">
+
+            <div className="flex items-center justify-between gap-3 border border-[#09090b] bg-[#f7ffe6] px-3.5 py-2.5 text-xs text-[#121900]">
+              <span className="flex items-center gap-2 font-semibold">
+                <Bike className="h-3.5 w-3.5 text-[#486500]" />
                 Want to deliver product orders?
               </span>
               <Link
                 href="/register/delivery"
-                className="font-semibold text-blue-600 hover:text-blue-700"
+                className="font-extrabold text-[#09090b] underline decoration-[#b3fc00] decoration-2 underline-offset-4 hover:text-[#364c00]"
               >
-                Apply as Delivery Partner →
+                Apply Now →
               </Link>
             </div>
-
           </motion.form>
         )}
       </AnimatePresence>
 
-      <p className="mt-6 text-center text-sm text-zinc-500">
+      <p className="mt-6 border-t border-zinc-200 pt-5 text-center text-xs font-medium text-zinc-600">
         Already have an account?{" "}
         <Link
-          href={
-            role === "business_owner" ? "/login?next=/business" : "/login"
-          }
-          className="font-semibold text-blue-600 hover:text-blue-700"
+          href={role === "business_owner" ? "/login?next=/business" : "/login"}
+          className="font-extrabold text-[#364c00] underline decoration-[#b3fc00] decoration-2 underline-offset-4 hover:text-[#09090b]"
         >
           Sign in
         </Link>
@@ -642,8 +646,8 @@ export default function RegisterPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-white text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+        <div className="flex min-h-screen items-center justify-center bg-[#f5f6f2] font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading registration...
         </div>
       }

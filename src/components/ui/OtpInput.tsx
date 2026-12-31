@@ -86,7 +86,10 @@ export function OtpInput({
   }
 
   return (
-    <div className="grid grid-cols-6 gap-2">
+    <div
+      className="grid gap-2"
+      style={{ gridTemplateColumns: `repeat(${length}, minmax(0, 1fr))` }}
+    >
       {digits.map((digit, idx) => (
         <input
           key={idx}
@@ -103,7 +106,11 @@ export function OtpInput({
           onKeyDown={(e) => handleKeyDown(idx, e)}
           onPaste={handlePaste}
           aria-label={`OTP digit ${idx + 1}`}
-          className="h-12 w-full rounded-xl border border-zinc-300 bg-white text-center font-mono text-xl font-bold text-zinc-950 transition-colors focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-zinc-100 disabled:opacity-60"
+          className={`h-12 w-full border text-center font-mono text-xl font-black transition-colors focus:border-[#09090b] focus:bg-[#f7ffe6] focus:outline-none focus:ring-2 focus:ring-[#b3fc00] disabled:bg-zinc-100 disabled:opacity-55 ${
+            digit
+              ? "border-2 border-[#09090b] bg-[#f7ffe6] text-[#09090b]"
+              : "border-zinc-400 bg-white text-zinc-950"
+          }`}
         />
       ))}
     </div>

@@ -12,33 +12,29 @@ export interface DropdownOption {
 }
 
 interface AnimatedDropdownProps {
-  label?: string;
-  placeholder?: string;
   options: DropdownOption[];
   value: string;
   onChange: (value: string) => void;
+  placeholder?: string;
   disabled?: boolean;
-  error?: string;
   className?: string;
 }
 
 export function AnimatedDropdown({
-  label,
-  placeholder = "Select an option",
   options,
   value,
   onChange,
+  placeholder = "Select an option",
   disabled = false,
-  error,
   className = "",
 }: AnimatedDropdownProps) {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const selectedOption = options.find((opt) => opt.value === value);
+  const selected = options.find((o) => o.value === value) ?? null;
 
   useEffect(() => {
-    function handleOutsideClick(e: MouseEvent) {
+    function handleClickOutside(e: MouseEvent) {
       if (
         containerRef.current &&
         !containerRef.current.contains(e.target as Node)
@@ -46,112 +42,107 @@ export function AnimatedDropdown({
         setOpen(false);
       }
     }
-
-    function handleEscape(e: KeyboardEvent) {
+    function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") setOpen(false);
     }
 
-    document.addEventListener("mousedown", handleOutsideClick);
-    document.addEventListener("keydown", handleEscape);
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-      document.removeEventListener("keydown", handleEscape);
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
 
   return (
-    <div ref={containerRef} className={`relative ${className}`}>
-      {label && (
-        <label className="mb-1.5 block text-sm font-medium text-zinc-800">
-          {label}
-        </label>
-      )}
-
+    <div ref={containerRef} className={`relative w-full ${className}`}>
       <button
         type="button"
         disabled={disabled}
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        aria-haspopup="listbox"
-        className={`flex w-full items-center justify-between gap-2 rounded-lg border bg-white px-3.5 py-2.5 text-left text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-600/20 ${
-          error
-            ? "border-red-400 focus:border-red-500"
-            : open
-            ? "border-blue-600"
-            : "border-zinc-300 hover:border-zinc-400"
-        } ${disabled ? "cursor-not-allowed bg-zinc-100 opacity-60" : "cursor-pointer"}`}
+        className={`flex w-full items-center justify-between gap-2 border px-3.5 py-2.5 text-left text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-400 ${
+          open
+            ? "border-[#09090b] bg-[#f7ffe6] text-[#09090b] ring-2 ring-[#b3fc00]"
+            : "border-zinc-300 bg-white text-zinc-950 hover:border-zinc-900"
+        }`}
       >
-        <span className={selectedOption ? "font-medium text-zinc-900" : "text-zinc-400"}>
-          {selectedOption ? selectedOption.label : placeholder}
+        <span className="truncate">
+          {selected ? selected.label : placeholder}
         </span>
-        <motion.span
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.18 }}
-          className="text-zinc-500"
-        >
-          <ChevronDown className="h-4 w-4" />
-        </motion.span>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-zinc-600 transition-transform duration-150 ${
+            open ? "rotate-180 text-[#09090b]" : ""
+          }`}
+        />
       </button>
 
       <AnimatePresence>
-        {open && (
-          <motion.ul
-            role="listbox"
-            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.98 }}
-            transition={{ duration: 0.15, ease: "easeOut" }}
-            className="absolute z-50 mt-1.5 max-h-64 w-full overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1.5 shadow-lg shadow-zinc-900/5"
+        {open && !disabled && (
+          <motion.div
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 4 }}
+            transition={{ duration: 0.14 }}
+            className="absolute left-0 right-0 z-50 mt-1 max-h-64 overflow-y-auto border border-[#09090b] bg-white shadow-[4px_4px_0px_#09090b]"
           >
             {options.length === 0 ? (
-              <li className="px-3 py-2.5 text-center text-xs text-zinc-500">
+              <div className="px-3.5 py-3 text-xs text-zinc-500">
                 No options available
-              </li>
+              </div>
             ) : (
               options.map((opt) => {
                 const isSelected = opt.value === value;
                 return (
-                  <li key={opt.value} role="option" aria-selected={isSelected}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onChange(opt.value);
-                        setOpen(false);
-                      }}
-                      className={`flex w-full items-start justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-                        isSelected
-                          ? "bg-blue-50 text-blue-700"
-                          : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate font-medium">{opt.label}</span>
-                          {opt.badge && (
-                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
-                              {opt.badge}
-                            </span>
-                          )}
-                        </div>
-                        {opt.description && (
-                          <p className="mt-0.5 truncate text-xs text-zinc-500">
-                            {opt.description}
-                          </p>
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      onChange(opt.value);
+                      setOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between gap-3 border-b border-zinc-100 px-3.5 py-2.5 text-left text-xs transition-colors last:border-b-0 ${
+                      isSelected
+                        ? "bg-[#b3fc00] font-bold text-[#09090b]"
+                        : "bg-white text-zinc-800 hover:bg-[#f7ffe6] hover:text-[#09090b]"
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate">{opt.label}</span>
+                        {opt.badge && (
+                          <span
+                            className={`shrink-0 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${
+                              isSelected
+                                ? "bg-[#09090b] text-[#b3fc00]"
+                                : "bg-zinc-100 text-zinc-600"
+                            }`}
+                          >
+                            {opt.badge}
+                          </span>
                         )}
                       </div>
-                      {isSelected && (
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                      {opt.description && (
+                        <p
+                          className={`mt-0.5 truncate text-[11px] ${
+                            isSelected ? "text-[#121900]/80" : "text-zinc-500"
+                          }`}
+                        >
+                          {opt.description}
+                        </p>
                       )}
-                    </button>
-                  </li>
+                    </div>
+
+                    {isSelected && (
+                      <Check className="h-3.5 w-3.5 shrink-0 stroke-[3] text-[#09090b]" />
+                    )}
+                  </button>
                 );
               })
             )}
-          </motion.ul>
+          </motion.div>
         )}
       </AnimatePresence>
-
-      {error && <p className="mt-1 text-xs font-medium text-red-600">{error}</p>}
     </div>
   );
 }

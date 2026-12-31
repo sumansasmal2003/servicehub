@@ -58,7 +58,7 @@ export default function TechnicianReviewsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-    const loadReviews = useCallback(async () => {
+  const loadReviews = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -115,7 +115,6 @@ export default function TechnicianReviewsPage() {
     }
   }, [ratingFilter]);
 
-
   useEffect(() => {
     loadReviews();
   }, [loadReviews]);
@@ -128,18 +127,21 @@ export default function TechnicianReviewsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
-            My Ratings & Customer Feedback
+          <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+            PERFORMANCE SCORE
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
+            My Ratings &amp; Customer Feedback
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="mt-1 text-sm text-zinc-600">
             Track verified customer ratings from completed jobs across all
             affiliated businesses.
           </p>
         </div>
 
-        <div className="w-52">
+        <div className="w-56">
           <AnimatedDropdown
             options={RATING_FILTER_OPTIONS}
             value={ratingFilter}
@@ -148,23 +150,25 @@ export default function TechnicianReviewsPage() {
         </div>
       </div>
 
-      {/* Overview Card */}
-      <div className="grid gap-6 rounded-2xl border border-zinc-200 bg-white p-6 lg:grid-cols-12">
-        {/* Left: Big Score */}
-        <div className="flex flex-col justify-center border-b border-zinc-100 pb-5 lg:col-span-4 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-6">
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-700">
+      {/* Architectural Overview Matrix */}
+      <div className="grid border-2 border-[#09090b] bg-white shadow-[5px_5px_0px_#09090b] lg:grid-cols-12">
+        {/* Left: Obsidian Score Panel */}
+        <div className="flex flex-col justify-center border-b-2 border-[#09090b] bg-[#09090b] p-6 text-white lg:col-span-4 lg:border-b-0 lg:border-r-2">
+          <span className="inline-flex w-fit items-center gap-1.5 bg-[#b3fc00] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#09090b]">
             <Award className="h-3.5 w-3.5" />
             Technician Score
           </span>
 
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-5xl font-extrabold tracking-tight text-zinc-950">
+          <div className="mt-4 flex items-baseline gap-2">
+            <span className="font-mono text-5xl font-extrabold tracking-tight text-[#b3fc00]">
               {summary.avgRating.toFixed(1)}
             </span>
-            <span className="text-sm font-medium text-zinc-400">/ 5.0</span>
+            <span className="font-mono text-sm font-semibold text-zinc-400">
+              / 5.0
+            </span>
           </div>
 
-          <div className="mt-2.5">
+          <div className="mt-3">
             <StarRating
               value={Math.round(summary.avgRating)}
               readOnly
@@ -172,15 +176,17 @@ export default function TechnicianReviewsPage() {
             />
           </div>
 
-          <p className="mt-3 text-xs text-zinc-500">
+          <p className="mt-3 text-xs text-zinc-400">
             Based on{" "}
-            <strong className="text-zinc-900">{summary.totalCount}</strong>{" "}
+            <strong className="font-mono text-white">
+              {summary.totalCount}
+            </strong>{" "}
             verified job review{summary.totalCount === 1 ? "" : "s"}
             {summary.totalCount > 0 && (
               <>
                 {" "}
                 ·{" "}
-                <strong className="text-emerald-700">
+                <strong className="font-mono text-[#b3fc00]">
                   {fiveStarPct}% five-star
                 </strong>
               </>
@@ -189,7 +195,7 @@ export default function TechnicianReviewsPage() {
         </div>
 
         {/* Center: Distribution Bars */}
-        <div className="flex flex-col justify-center space-y-2.5 lg:col-span-5">
+        <div className="flex flex-col justify-center space-y-2 p-6 lg:col-span-5">
           {[5, 4, 3, 2, 1].map((star) => {
             const count = summary.breakdown[star] || 0;
             const pct =
@@ -205,20 +211,22 @@ export default function TechnicianReviewsPage() {
                 onClick={() =>
                   setRatingFilter(isFiltered ? "all" : String(star))
                 }
-                className={`group flex w-full items-center gap-3 rounded-lg px-2 py-1 text-xs transition-colors ${
-                  isFiltered ? "bg-amber-50/90" : "hover:bg-zinc-50"
+                className={`flex w-full items-center gap-3 border px-2.5 py-1.5 font-mono text-xs transition-colors ${
+                  isFiltered
+                    ? "border-[#09090b] bg-[#f7ffe6]"
+                    : "border-transparent hover:border-zinc-300 hover:bg-[#f5f6f2]"
                 }`}
               >
-                <span className="w-10 text-left font-semibold text-zinc-700">
+                <span className="w-10 text-left font-extrabold text-zinc-900">
                   {star} ★
                 </span>
-                <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-zinc-100">
+                <div className="h-3 flex-1 border border-[#09090b] bg-[#f5f6f2]">
                   <div
-                    className="h-full rounded-full bg-amber-400 transition-all duration-300"
+                    className="h-full bg-[#b3fc00] transition-all duration-300"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-                <span className="w-16 text-right font-medium text-zinc-500">
+                <span className="w-20 text-right font-bold text-zinc-700">
                   {count} ({pct}%)
                 </span>
               </button>
@@ -227,13 +235,13 @@ export default function TechnicianReviewsPage() {
         </div>
 
         {/* Right: Top Highlight Tags */}
-        <div className="flex flex-col justify-center border-t border-zinc-100 pt-5 lg:col-span-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-500">
-            <Sparkles className="h-3.5 w-3.5 text-blue-600" />
+        <div className="flex flex-col justify-center border-t border-zinc-200 bg-[#f5f6f2] p-6 lg:col-span-3 lg:border-l lg:border-t-0">
+          <p className="flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-zinc-700">
+            <Sparkles className="h-3.5 w-3.5 text-[#486500]" />
             Top Strengths
           </p>
           {summary.topTags.length === 0 ? (
-            <p className="mt-2.5 text-xs leading-relaxed text-zinc-400">
+            <p className="mt-2.5 text-xs leading-relaxed text-zinc-500">
               Customer praise tags like &ldquo;Punctual&rdquo; and &ldquo;Clean
               Work&rdquo; will appear here as reviews come in.
             </p>
@@ -242,10 +250,10 @@ export default function TechnicianReviewsPage() {
               {summary.topTags.map((t) => (
                 <span
                   key={t.tag}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50/70 px-3 py-1 text-xs font-semibold text-blue-700"
+                  className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase text-zinc-950"
                 >
                   {t.tag}
-                  <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-bold text-blue-800">
+                  <span className="bg-[#b3fc00] px-1.5 py-0.5 text-[10px] font-black text-[#09090b]">
                     {t.count}
                   </span>
                 </span>
@@ -256,7 +264,7 @@ export default function TechnicianReviewsPage() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+        <div className="flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -264,21 +272,21 @@ export default function TechnicianReviewsPage() {
 
       {/* Review Cards List */}
       {loading ? (
-        <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+        <div className="flex items-center justify-center py-20 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading customer feedback...
         </div>
       ) : reviews.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-14 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-zinc-400">
+        <div className="border-2 border-dashed border-[#09090b] bg-white p-14 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center border border-[#09090b] bg-[#b3fc00] text-[#09090b]">
             <Star className="h-6 w-6" />
           </div>
-          <p className="mt-4 text-sm font-bold text-zinc-800">
+          <p className="mt-4 text-sm font-extrabold text-zinc-950">
             {ratingFilter === "all"
               ? "No customer reviews yet"
               : `No ${ratingFilter}-star reviews found`}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-zinc-600">
             {ratingFilter === "all"
               ? "Once customers complete and rate your service visits, their feedback will show up here."
               : "Switch back to All Star Ratings to view all feedback."}
@@ -287,7 +295,7 @@ export default function TechnicianReviewsPage() {
             <button
               type="button"
               onClick={() => setRatingFilter("all")}
-              className="mt-4 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+              className="mt-4 border border-[#09090b] bg-white px-4 py-2 font-mono text-xs font-bold uppercase text-zinc-900 hover:bg-[#f7ffe6]"
             >
               Show All Ratings
             </button>
@@ -298,43 +306,43 @@ export default function TechnicianReviewsPage() {
           {reviews.map((rev) => (
             <div
               key={rev.id}
-              className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6"
+              className="border border-[#09090b] bg-white p-5 transition-shadow hover:shadow-[4px_4px_0px_#09090b] sm:p-6"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold text-zinc-950">
+                    <span className="text-sm font-extrabold text-zinc-950">
                       {rev.customerName}
                     </span>
-                    <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-600">
+                    <span className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[10px] font-bold text-zinc-800">
                       {rev.sourceNumber}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600">
-                      <Building2 className="h-3 w-3 text-zinc-400" />
+                    <span className="inline-flex items-center gap-1 border border-[#09090b] bg-[#f7ffe6] px-2 py-0.5 font-mono text-[10px] font-bold text-[#121900]">
+                      <Building2 className="h-3 w-3 text-[#486500]" />
                       {rev.businessName}
                     </span>
                   </div>
 
-                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-3">
                     <div className="inline-flex items-center gap-2">
                       <StarRating
                         value={rev.technicianRating}
                         readOnly
                         size="sm"
                       />
-                      <span className="text-xs font-bold text-zinc-900">
+                      <span className="font-mono text-xs font-extrabold text-zinc-950">
                         {rev.technicianRating}.0 / 5
                       </span>
                     </div>
 
-                    <span className="text-xs text-zinc-400">
+                    <span className="font-mono text-[11px] font-semibold text-zinc-500">
                       Business rated {rev.businessRating}★
                     </span>
                   </div>
                 </div>
 
-                <span className="text-xs font-medium text-zinc-400">
-                  {new Date(rev.createdAt).toLocaleDateString()}
+                <span className="font-mono text-[11px] font-semibold text-zinc-500">
+                  {new Date(rev.createdAt).toLocaleDateString("en-IN")}
                 </span>
               </div>
 
@@ -343,7 +351,7 @@ export default function TechnicianReviewsPage() {
                   {rev.tags.map((tag) => (
                     <span
                       key={`${rev.id}-${tag}`}
-                      className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700"
+                      className="border border-zinc-300 bg-[#f5f6f2] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-zinc-800"
                     >
                       {tag}
                     </span>
@@ -352,14 +360,14 @@ export default function TechnicianReviewsPage() {
               )}
 
               {rev.comment ? (
-                <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-zinc-100 bg-slate-50/80 p-3.5">
-                  <MessageSquareQuote className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                  <p className="text-sm leading-relaxed text-zinc-700">
+                <div className="mt-4 flex items-start gap-2.5 border-l-4 border-[#09090b] bg-[#f5f6f2] p-3.5">
+                  <MessageSquareQuote className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
+                  <p className="text-sm leading-relaxed text-zinc-800">
                     {rev.comment}
                   </p>
                 </div>
               ) : (
-                <p className="mt-3 text-xs italic text-zinc-400">
+                <p className="mt-3 text-xs italic text-zinc-500">
                   Customer left a star rating without a written comment.
                 </p>
               )}

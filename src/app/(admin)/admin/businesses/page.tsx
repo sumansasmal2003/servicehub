@@ -143,27 +143,42 @@ export default function AdminBusinessesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
-          Businesses, KYC & Commission Control
-        </h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          Verify KYC registrations, suspend or activate storefronts, and set
-          custom platform commission overrides without viewing private CRM or
-          billing records.
-        </p>
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
+        <div>
+          <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+            KYC &amp; STOREFRONT CONTROL
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
+            Businesses, KYC &amp; Commission Control
+          </h1>
+          <p className="mt-1 text-sm text-zinc-600">
+            Verify KYC registrations, suspend or activate storefronts, and set
+            custom platform commission overrides without viewing private CRM or
+            billing records.
+          </p>
+        </div>
+
+        <div className="border border-[#09090b] bg-white px-4 py-2 text-right">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+            Registered Ventures
+          </p>
+          <p className="font-mono text-lg font-extrabold text-zinc-950">
+            {businesses.length}
+          </p>
+        </div>
       </div>
 
       {/* Filters */}
-      <div className="grid gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-3">
+      <div className="grid gap-3 border border-[#09090b] bg-white p-4 sm:grid-cols-3">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <input
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search business name, email, city..."
-            className="w-full rounded-lg border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+            className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
           />
         </div>
 
@@ -181,33 +196,33 @@ export default function AdminBusinessesPage() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+        <div className="flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {notice && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-700">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex items-start gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
           <span>{notice}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        <div className="flex items-center justify-center py-20 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading registered businesses...
         </div>
       ) : businesses.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-12 text-center">
-          <Building2 className="mx-auto mb-3 h-8 w-8 text-zinc-300" />
-          <p className="text-sm font-medium text-zinc-700">
+        <div className="border-2 border-dashed border-[#09090b] bg-white p-12 text-center">
+          <Building2 className="mx-auto mb-3 h-8 w-8 text-zinc-400" />
+          <p className="text-sm font-extrabold text-zinc-950">
             No businesses match your filters.
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {businesses.map((b) => {
             const isBusy = busyId === b.id;
             const isPromptOpen = reasonPrompt?.businessId === b.id;
@@ -220,99 +235,100 @@ export default function AdminBusinessesPage() {
             return (
               <div
                 key={b.id}
-                className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6"
+                className="border border-[#09090b] bg-white p-5 transition-shadow hover:shadow-[4px_4px_0px_#09090b] sm:p-6"
               >
                 {/* Header */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-lg font-bold text-zinc-950">
+                      <h3 className="text-lg font-extrabold text-zinc-950">
                         {b.name}
                       </h3>
-                      <span className="rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                      <span className="border border-[#09090b] bg-[#f7ffe6] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#121900]">
                         {b.sectorName}
                       </span>
                       <span
-                        className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
                           b.kyc.status === "approved"
-                            ? "bg-emerald-100 text-emerald-700"
+                            ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
                             : b.kyc.status === "rejected"
-                            ? "bg-red-100 text-red-700"
-                            : "bg-amber-100 text-amber-800"
+                            ? "border-red-600 bg-red-50 text-red-700"
+                            : "border-amber-600 bg-amber-50 text-amber-900"
                         }`}
                       >
                         KYC: {b.kyc.status}
                       </span>
                       <span
-                        className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
                           b.isActive
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-red-100 text-red-700"
+                            ? "border-[#09090b] bg-[#09090b] text-[#b3fc00]"
+                            : "border-red-600 bg-red-50 text-red-700"
                         }`}
                       >
                         {b.isActive ? "Storefront Live" : "Suspended"}
                       </span>
                     </div>
 
-                    <p className="mt-1 text-xs text-zinc-500">
-                      Owner: <strong className="text-zinc-800">{b.owner.name}</strong>{" "}
+                    <p className="mt-1.5 text-xs text-zinc-600">
+                      Owner:{" "}
+                      <strong className="text-zinc-950">{b.owner.name}</strong>{" "}
                       ({b.owner.email}) ·{" "}
                       <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3 w-3" />
+                        <MapPin className="h-3 w-3 text-[#486500]" />
                         {b.city}, {b.state}
                       </span>
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-4 text-xs">
+                  <div className="flex items-center gap-3 font-mono text-xs">
                     {b.ratingCount > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">
-                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                      <span className="inline-flex items-center gap-1 border border-amber-600 bg-amber-50 px-2.5 py-1 font-extrabold text-amber-900">
+                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
                         {b.ratingAvg.toFixed(1)} ({b.ratingCount})
                       </span>
                     )}
-                    <div className="text-right text-zinc-600">
-                      <span className="font-semibold text-zinc-900">
+                    <div className="border border-zinc-300 bg-[#f5f6f2] px-3 py-1.5 text-right text-[11px] text-zinc-700">
+                      <strong className="text-zinc-950">
                         {b.counts.services}
-                      </span>{" "}
+                      </strong>{" "}
                       svc ·{" "}
-                      <span className="font-semibold text-zinc-900">
+                      <strong className="text-zinc-950">
                         {b.counts.products}
-                      </span>{" "}
+                      </strong>{" "}
                       prod ·{" "}
-                      <span className="font-semibold text-zinc-900">
+                      <strong className="text-zinc-950">
                         {b.counts.technicians}
-                      </span>{" "}
+                      </strong>{" "}
                       tech
                     </div>
                   </div>
                 </div>
 
                 {/* KYC Credentials + Commission Override Row */}
-                <div className="mt-4 grid gap-3 rounded-xl bg-zinc-50 p-4 text-xs sm:grid-cols-2">
+                <div className="mt-4 grid gap-4 border border-zinc-300 bg-[#f5f6f2] p-4 text-xs sm:grid-cols-2">
                   <div>
-                    <p className="font-semibold text-zinc-500">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                       KYC Registration Identifiers
                     </p>
-                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-zinc-800">
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono font-bold text-zinc-900">
                       <span>GST: {b.kyc.gstNumber || "—"}</span>
                       <span>PAN: {b.kyc.panNumber || "—"}</span>
                       <span>License: {b.kyc.tradeLicenseNumber || "—"}</span>
                     </div>
                     {b.kyc.rejectionReason && (
-                      <p className="mt-1.5 text-red-600">
+                      <p className="mt-2 border border-red-300 bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-red-700">
                         Last Rejection: {b.kyc.rejectionReason}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <p className="font-semibold text-zinc-500">
-                      Platform Commission Rate (Effective:{" "}
-                      <strong className="text-zinc-900">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-600">
+                      Commission (Effective:{" "}
+                      <strong className="text-[#364c00]">
                         {b.effectiveCommission}%
                       </strong>{" "}
-                      · Sector Default: {b.sectorDefaultCommission}%)
+                      · Default: {b.sectorDefaultCommission}%)
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <div className="relative w-28">
@@ -330,9 +346,9 @@ export default function AdminBusinessesPage() {
                             }))
                           }
                           placeholder={`${b.sectorDefaultCommission}`}
-                          className="w-full rounded-lg border border-zinc-300 bg-white py-1.5 pl-2.5 pr-6 text-xs font-semibold focus:border-blue-600 focus:outline-none"
+                          className="w-full border border-zinc-300 bg-white py-1.5 pl-2.5 pr-6 font-mono text-xs font-bold text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                         />
-                        <Percent className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-zinc-400" />
+                        <Percent className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-zinc-500" />
                       </div>
                       <button
                         type="button"
@@ -343,7 +359,7 @@ export default function AdminBusinessesPage() {
                             commissionOverride: Number(commVal),
                           })
                         }
-                        className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                        className="border border-[#09090b] bg-[#b3fc00] px-3 py-1.5 font-mono text-[10px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:opacity-45"
                       >
                         Set Override
                       </button>
@@ -361,7 +377,7 @@ export default function AdminBusinessesPage() {
                               commissionOverride: null,
                             });
                           }}
-                          className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-100"
+                          className="border border-[#09090b] bg-white px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase text-zinc-800 hover:bg-zinc-100"
                         >
                           Reset Default
                         </button>
@@ -372,8 +388,8 @@ export default function AdminBusinessesPage() {
 
                 {/* Inline Reason Prompt (KYC Reject / Storefront Suspend) */}
                 {isPromptOpen && reasonPrompt && (
-                  <div className="mt-4 rounded-xl border border-red-200 bg-red-50/70 p-3.5">
-                    <label className="mb-1.5 block text-xs font-semibold text-red-900">
+                  <div className="mt-4 border-2 border-red-600 bg-red-50 p-4">
+                    <label className="mb-1.5 block font-mono text-[10px] font-extrabold uppercase tracking-wider text-red-900">
                       {reasonPrompt.mode === "kyc_reject"
                         ? "KYC rejection reason (emailed to business owner)"
                         : "Storefront suspension reason (emailed to business owner)"}
@@ -383,16 +399,16 @@ export default function AdminBusinessesPage() {
                       value={reasonText}
                       onChange={(e) => setReasonText(e.target.value)}
                       placeholder="Enter clear reason..."
-                      className="w-full rounded-lg border border-red-200 bg-white px-3 py-2 text-xs focus:outline-none"
+                      className="w-full border border-red-400 bg-white px-3 py-2 text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                     />
-                    <div className="mt-2.5 flex justify-end gap-2">
+                    <div className="mt-3 flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => {
                           setReasonPrompt(null);
                           setReasonText("");
                         }}
-                        className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700"
+                        className="border border-[#09090b] bg-white px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-zinc-900"
                       >
                         Cancel
                       </button>
@@ -412,7 +428,7 @@ export default function AdminBusinessesPage() {
                                 reason: reasonText.trim(),
                               })
                         }
-                        className="rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                        className="border border-red-700 bg-red-600 px-3.5 py-1.5 font-mono text-[11px] font-extrabold uppercase text-white hover:bg-red-700 disabled:opacity-55"
                       >
                         Confirm
                       </button>
@@ -422,7 +438,7 @@ export default function AdminBusinessesPage() {
 
                 {/* Governance Action Controls */}
                 {!isPromptOpen && (
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-4">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-4">
                     <div className="flex flex-wrap items-center gap-2">
                       {b.kyc.status !== "approved" && (
                         <button
@@ -434,7 +450,7 @@ export default function AdminBusinessesPage() {
                               decision: "approved",
                             })
                           }
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2 font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b] disabled:translate-x-0 disabled:translate-y-0 disabled:opacity-55 disabled:shadow-none"
                         >
                           <ShieldCheck className="h-3.5 w-3.5" />
                           Approve KYC
@@ -451,7 +467,7 @@ export default function AdminBusinessesPage() {
                             });
                             setReasonText("");
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 border border-amber-600 bg-amber-50 px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-amber-950 hover:bg-amber-100 disabled:opacity-55"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                           Reject KYC
@@ -470,7 +486,7 @@ export default function AdminBusinessesPage() {
                           });
                           setReasonText("");
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-red-600 bg-white px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-red-600 hover:bg-red-50 disabled:opacity-55"
                       >
                         <Ban className="h-3.5 w-3.5" />
                         Suspend Storefront
@@ -485,7 +501,7 @@ export default function AdminBusinessesPage() {
                             isActive: true,
                           })
                         }
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#09090b] px-4 py-2 font-mono text-[11px] font-extrabold uppercase text-[#b3fc00] hover:bg-zinc-900 disabled:opacity-55"
                       >
                         <Power className="h-3.5 w-3.5" />
                         Reactivate Storefront

@@ -44,18 +44,18 @@ export async function PATCH(
     }
 
     const recipientPortal =
-  payout.recipientType === "business"
-    ? "business"
-    : payout.recipientType === "delivery_partner"
-    ? "delivery"
-    : "technician";
+      payout.recipientType === "business"
+        ? "business"
+        : payout.recipientType === "delivery_partner"
+        ? "delivery"
+        : "technician";
 
-const recipientHref =
-  payout.recipientType === "business"
-    ? `/business/${payout.businessId.toString()}/payouts`
-    : payout.recipientType === "delivery_partner"
-    ? "/delivery/earnings"
-    : "/technician/earnings";
+    const recipientHref =
+      payout.recipientType === "business"
+        ? `/business/${payout.businessId.toString()}/payouts`
+        : payout.recipientType === "delivery_partner"
+        ? "/delivery/earnings"
+        : "/technician/earnings";
 
     if (parsed.action === "approve") {
       if (payout.status !== "pending") {
@@ -133,7 +133,7 @@ const recipientHref =
       sendEmail({
         to: payout.recipientEmail,
         subject: `Payout Settled: ${payout.payoutNumber} (₹${payout.amount.toLocaleString("en-IN")})`,
-        heading: `Payout Transferred Successfully`,
+        heading: "Payout Transferred Successfully",
         bodyHtml: `
           <p>Hi ${payout.recipientName},</p>
           <p>Your withdrawal request <strong>${payout.payoutNumber}</strong> has been settled by our finance team.</p>
@@ -167,24 +167,31 @@ const recipientHref =
     await payout.save();
 
     if (payout.recipientType === "business") {
-  await Business.updateOne(
-    { _id: payout.businessId },
-    { $inc: { walletBalance: payout.amount } }
-  );
-} else if (
-  payout.recipientType === "delivery_partner" &&
-  payout.deliveryPartnerProfileId
-) {
-  await DeliveryPartnerProfile.updateOne(
-    { _id: payout.deliveryPartnerProfileId },
-    { $inc: { walletBalance: payout.amount } }
-  );
-} else if (payout.technicianProfileId) {
-  await TechnicianProfile.updateOne(
-    { _id: payout.technicianProfileId },
-    { $inc: { walletBalance: payout.amount } }
-  );
-}
+      await Business.updateOne(
+        { _id: payout.businessId },
+        { $inc: { walletBalance: payout.amount } }
+      );
+    } else if (payout.recipientType === "delivery_partner") {
+      if (payout.deliveryPartnerProfileId) {
+        await DeliveryPartnerProfile.updateOne(
+          { _id: payout.deliveryPartnerProfileId },
+          { $inc: { walletBalance: payout.amount } }
+        );
+      } else {
+        await DeliveryPartnerProfile.updateOne(
+          {
+            userId: payout.requestedByUserId,
+            businessId: payout.businessId,
+          },
+          { $inc: { walletBalance: payout.amount } }
+        );
+      }
+    } else if (payout.technicianProfileId) {
+      await TechnicianProfile.updateOne(
+        { _id: payout.technicianProfileId },
+        { $inc: { walletBalance: payout.amount } }
+      );
+    }
 
     await Promise.all([
       recordAuditLog({
@@ -214,7 +221,7 @@ const recipientHref =
       bodyHtml: `
         <p>Hi ${payout.recipientName},</p>
         <p>Your payout request <strong>${payout.payoutNumber}</strong> for <strong>₹${payout.amount.toLocaleString("en-IN")}</strong> could not be processed.</p>
-        <p><strong>Reason:</strong> ${parsed.rejectionReason}</p>
+        <p><strong>Reason:</strong> ${payout.rejectionReason}</p>
         <p>The full amount of <strong>₹${payout.amount.toLocaleString("en-IN")}</strong> has been refunded to your wallet balance immediately.</p>
       `,
     }).catch(() => {});

@@ -9,6 +9,10 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  themeColor: "#b3fc00",
+};
+
 export const metadata: Metadata = {
   title: "ServiceHub — Verified Home Services & Multi-Vendor Marketplace",
   description:

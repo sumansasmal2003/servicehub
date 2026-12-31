@@ -169,17 +169,17 @@ const ORDER_STATUS_OPTIONS: DropdownOption[] = [
 function fulfillmentBadgeClass(status: string): string {
   switch (status) {
     case "delivered":
-      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+      return "border-[#09090b] bg-[#b3fc00] text-[#09090b]";
     case "shipped":
-      return "bg-blue-50 text-blue-700 border-blue-200";
+      return "border-[#09090b] bg-[#09090b] text-[#b3fc00]";
     case "packed":
-      return "bg-indigo-50 text-indigo-700 border-indigo-200";
+      return "border-indigo-700 bg-indigo-50 text-indigo-900";
     case "confirmed":
-      return "bg-sky-50 text-sky-700 border-sky-200";
+      return "border-[#09090b] bg-[#f7ffe6] text-[#121900]";
     case "cancelled":
-      return "bg-red-50 text-red-700 border-red-200";
+      return "border-red-600 bg-red-50 text-red-700";
     default:
-      return "bg-amber-50 text-amber-700 border-amber-200";
+      return "border-amber-600 bg-amber-50 text-amber-900";
   }
 }
 
@@ -583,30 +583,33 @@ export default function BusinessProductsAndOrdersPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
+          <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+            COMMERCE &amp; FULFILLMENT
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
             Products &amp; Customer Orders
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Manage your store inventory, fulfill incoming orders, and dispatch
-            nearby delivery partners with location intelligence.
+          <p className="mt-1 text-sm text-zinc-600">
+            Manage store inventory, fulfill incoming orders, and dispatch nearby
+            delivery partners with GPS location matching.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href={`/business/${businessId}/delivery`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-zinc-700 transition-colors hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-700"
+            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-zinc-950 transition-colors hover:bg-[#f7ffe6]"
           >
-            <Truck className="h-3.5 w-3.5 text-blue-600" />
-            Manage Delivery Fleet
+            <Truck className="h-3.5 w-3.5 text-[#486500]" />
+            Delivery Fleet
           </Link>
 
           <button
             type="button"
             onClick={loadAll}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+            className="inline-flex items-center gap-1.5 border border-zinc-300 bg-white px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-zinc-800 hover:border-[#09090b] hover:bg-[#f7ffe6]"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -615,9 +618,9 @@ export default function BusinessProductsAndOrdersPage() {
           <button
             type="button"
             onClick={openCreateProductModal}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
+            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b]"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4 stroke-[2.5]" />
             Add Product
           </button>
         </div>
@@ -625,64 +628,78 @@ export default function BusinessProductsAndOrdersPage() {
 
       {/* KPI Strip */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          {
-            label: "Active Products",
-            value: kpis.activeProducts,
-            sub: `${products.length} total in catalog`,
-            icon: Box,
-            tone: "bg-blue-50 text-blue-600",
-          },
-          {
-            label: "Low / Out of Stock",
-            value: kpis.lowStockProducts,
-            sub: "Items with ≤ 5 units left",
-            icon: AlertCircle,
-            tone: "bg-amber-50 text-amber-600",
-          },
-          {
-            label: "Active Orders",
-            value: kpis.activeOrders,
-            sub: `${kpis.unassignedOrders} awaiting rider assignment`,
-            icon: ShoppingBag,
-            tone: "bg-indigo-50 text-indigo-600",
-          },
-          {
-            label: "Delivered Net Revenue",
-            value: `₹${kpis.deliveredRevenue.toLocaleString("en-IN")}`,
-            sub: "Credited after commission",
-            icon: IndianRupee,
-            tone: "bg-emerald-50 text-emerald-600",
-          },
-        ].map((card) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={card.label}
-              className="rounded-2xl border border-zinc-200 bg-white p-5"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-zinc-500">
-                  {card.label}
-                </p>
-                <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl ${card.tone}`}
-                >
-                  <Icon className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="mt-3 text-3xl font-extrabold tracking-tight text-zinc-950">
-                {card.value}
-              </p>
-              <p className="mt-1 text-xs text-zinc-500">{card.sub}</p>
-            </div>
-          );
-        })}
+        <div className="border border-[#09090b] bg-white p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Active Products
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-[#09090b]">
+              <Box className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-zinc-950">
+            {kpis.activeProducts}
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">
+            {products.length} total in catalog
+          </p>
+        </div>
+
+        <div className="border border-[#09090b] bg-white p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Low / Out of Stock
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center border border-amber-600 bg-amber-50 text-amber-800">
+              <AlertCircle className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-amber-700">
+            {kpis.lowStockProducts}
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">
+            Items with ≤ 5 units left
+          </p>
+        </div>
+
+        <div className="border border-[#09090b] bg-white p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Active Orders
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f7ffe6] text-[#364c00]">
+              <ShoppingBag className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-zinc-950">
+            {kpis.activeOrders}
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">
+            {kpis.unassignedOrders} awaiting rider assignment
+          </p>
+        </div>
+
+        <div className="border border-[#09090b] bg-[#09090b] p-5 text-white">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              Delivered Net Revenue
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center bg-[#b3fc00] text-[#09090b]">
+              <IndianRupee className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-[#b3fc00]">
+            ₹{kpis.deliveredRevenue.toLocaleString("en-IN")}
+          </p>
+          <p className="mt-1 text-xs text-zinc-400">
+            Credited after commission
+          </p>
+        </div>
       </div>
 
       {/* Feedback Alerts */}
       {error && (
-        <div className="flex items-start justify-between gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+        <div className="flex items-start justify-between gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <span className="flex items-start gap-2">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
@@ -698,15 +715,15 @@ export default function BusinessProductsAndOrdersPage() {
       )}
 
       {notice && (
-        <div className="flex items-start justify-between gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
+        <div className="flex items-start justify-between gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
           <span className="flex items-start gap-2">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
             <span>{notice}</span>
           </span>
           <button
             type="button"
             onClick={() => setNotice("")}
-            className="text-emerald-700 hover:text-emerald-950"
+            className="text-[#364c00] hover:text-[#09090b]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -714,14 +731,14 @@ export default function BusinessProductsAndOrdersPage() {
       )}
 
       {/* Tabs, Search & Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3">
-        <div className="inline-flex rounded-xl border border-zinc-200 bg-white p-1">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#09090b] pb-3.5">
+        <div className="inline-flex border border-[#09090b] bg-white p-0.5">
           <button
             type="button"
             onClick={() => setActiveTab("orders")}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition-colors ${
               activeTab === "orders"
-                ? "bg-blue-600 text-white"
+                ? "bg-[#b3fc00] text-[#09090b]"
                 : "text-zinc-600 hover:text-zinc-950"
             }`}
           >
@@ -729,10 +746,10 @@ export default function BusinessProductsAndOrdersPage() {
             Customer Orders
             {kpis.activeOrders > 0 && (
               <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                className={`px-1.5 py-0.5 font-mono text-[10px] font-bold ${
                   activeTab === "orders"
-                    ? "bg-white/20 text-white"
-                    : "bg-blue-100 text-blue-800"
+                    ? "bg-[#09090b] text-[#b3fc00]"
+                    : "bg-zinc-200 text-zinc-800"
                 }`}
               >
                 {kpis.activeOrders}
@@ -743,19 +760,19 @@ export default function BusinessProductsAndOrdersPage() {
           <button
             type="button"
             onClick={() => setActiveTab("products")}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition-colors ${
               activeTab === "products"
-                ? "bg-blue-600 text-white"
+                ? "bg-[#b3fc00] text-[#09090b]"
                 : "text-zinc-600 hover:text-zinc-950"
             }`}
           >
             <Package className="h-3.5 w-3.5" />
             Product Catalog
             <span
-              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+              className={`px-1.5 py-0.5 font-mono text-[10px] font-bold ${
                 activeTab === "products"
-                  ? "bg-white/20 text-white"
-                  : "bg-zinc-100 text-zinc-700"
+                  ? "bg-[#09090b] text-[#b3fc00]"
+                  : "bg-zinc-200 text-zinc-800"
               }`}
             >
               {products.length}
@@ -765,7 +782,7 @@ export default function BusinessProductsAndOrdersPage() {
 
         <div className="flex flex-1 flex-wrap items-center justify-end gap-2.5 sm:flex-initial">
           <div className="relative min-w-[220px] flex-1 sm:w-64 sm:flex-initial">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
             <input
               type="text"
               value={searchQuery}
@@ -775,11 +792,11 @@ export default function BusinessProductsAndOrdersPage() {
                   ? "Search order #, customer, pincode..."
                   : "Search product title, SKU, category..."
               }
-              className="w-full rounded-xl border border-zinc-200 bg-white py-2 pl-9 pr-3 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+              className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
 
-          <div className="w-48">
+          <div className="w-52">
             {activeTab === "orders" ? (
               <AnimatedDropdown
                 options={ORDER_STATUS_OPTIONS}
@@ -799,15 +816,15 @@ export default function BusinessProductsAndOrdersPage() {
 
       {/* Main Content */}
       {loading ? (
-        <div className="flex items-center justify-center py-24 text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+        <div className="flex items-center justify-center py-24 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading products and orders...
         </div>
       ) : activeTab === "orders" ? (
         filteredOrders.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-14 text-center">
+          <div className="border-2 border-dashed border-[#09090b] bg-white p-14 text-center">
             <ShoppingBag className="mx-auto h-8 w-8 text-zinc-400" />
-            <p className="mt-3 text-sm font-bold text-zinc-900">
+            <p className="mt-3 text-sm font-extrabold text-zinc-950">
               No customer orders found
             </p>
             <p className="mt-1 text-xs text-zinc-500">
@@ -817,7 +834,7 @@ export default function BusinessProductsAndOrdersPage() {
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-5">
             {filteredOrders.map((order) => {
               const isBusy = busyKey === `ord-${order.id}`;
               const isFinal =
@@ -827,35 +844,35 @@ export default function BusinessProductsAndOrdersPage() {
               return (
                 <div
                   key={order.id}
-                  className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6"
+                  className="border border-[#09090b] bg-white p-5 transition-shadow hover:shadow-[4px_4px_0px_#09090b] sm:p-6"
                 >
                   {/* Top Order Row */}
-                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-100 pb-4">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-200 pb-4">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-base font-extrabold text-zinc-950">
+                        <span className="border border-zinc-300 bg-[#f5f6f2] px-2.5 py-0.5 font-mono text-sm font-extrabold text-zinc-950">
                           {order.orderNumber}
                         </span>
                         <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${fulfillmentBadgeClass(
+                          className={`border px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase ${fulfillmentBadgeClass(
                             order.fulfillmentStatus
                           )}`}
                         >
                           {order.fulfillmentStatus}
                         </span>
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                          className={`border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
                             order.paymentStatus === "paid"
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-zinc-100 text-zinc-600"
+                              ? "border-[#09090b] bg-[#f7ffe6] text-[#121900]"
+                              : "border-zinc-300 bg-zinc-100 text-zinc-700"
                           }`}
                         >
                           {order.paymentMethod.toUpperCase()} ·{" "}
                           {order.paymentStatus}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-zinc-500">
-                        Placed on{" "}
+                      <p className="mt-1.5 font-mono text-[11px] text-zinc-500">
+                        Placed{" "}
                         {new Date(order.createdAt).toLocaleString("en-IN", {
                           dateStyle: "medium",
                           timeStyle: "short",
@@ -869,17 +886,17 @@ export default function BusinessProductsAndOrdersPage() {
                           href={`/api/v1/documents/invoice/${order.invoice.id}/pdf`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                          className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3 py-2 font-mono text-[11px] font-bold uppercase text-zinc-900 hover:bg-[#f7ffe6]"
                         >
-                          <FileText className="h-3.5 w-3.5 text-blue-600" />
+                          <FileText className="h-3.5 w-3.5 text-[#486500]" />
                           {order.invoice.invoiceNumber} PDF
                         </a>
                       )}
-                      <div className="rounded-xl bg-slate-50 px-3.5 py-2 text-right">
-                        <p className="text-[10px] font-semibold uppercase text-zinc-400">
+                      <div className="border border-[#09090b] bg-[#09090b] px-4 py-2 text-right text-white">
+                        <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-zinc-400">
                           Grand Total
                         </p>
-                        <p className="text-sm font-extrabold text-zinc-950">
+                        <p className="font-mono text-sm font-extrabold text-[#b3fc00]">
                           ₹{order.pricing.grandTotal.toLocaleString("en-IN")}
                         </p>
                       </div>
@@ -888,29 +905,29 @@ export default function BusinessProductsAndOrdersPage() {
 
                   {/* Customer + Shipping + Items Grid */}
                   <div className="mt-4 grid gap-4 lg:grid-cols-12">
-                    <div className="space-y-2 rounded-xl border border-zinc-100 bg-slate-50/70 p-4 text-xs lg:col-span-5">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                    <div className="space-y-2 border border-zinc-300 bg-[#f5f6f2] p-4 text-xs lg:col-span-5">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                         Customer &amp; Shipping Address
                       </p>
-                      <p className="text-sm font-bold text-zinc-950">
+                      <p className="text-sm font-extrabold text-zinc-950">
                         {order.customer.name}
                       </p>
-                      <div className="flex flex-wrap items-center gap-3 text-zinc-600">
+                      <div className="flex flex-wrap items-center gap-3 text-zinc-700">
                         <a
                           href={`tel:${order.customer.phone}`}
-                          className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700"
+                          className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#364c00] hover:text-[#09090b]"
                         >
                           <Phone className="h-3 w-3" />
                           {order.customer.phone}
                         </a>
                         {order.customer.email && (
-                          <span className="truncate text-zinc-500">
+                          <span className="truncate text-zinc-600">
                             {order.customer.email}
                           </span>
                         )}
                       </div>
-                      <p className="flex items-start gap-1.5 pt-1 text-zinc-700">
-                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600" />
+                      <p className="flex items-start gap-1.5 pt-1 text-zinc-800">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#486500]" />
                         <span>
                           {order.shippingAddress.line1}
                           {order.shippingAddress.line2
@@ -924,27 +941,27 @@ export default function BusinessProductsAndOrdersPage() {
                         </span>
                       </p>
                       {order.customerNotes && (
-                        <p className="rounded-lg bg-white p-2 text-[11px] italic text-zinc-600 ring-1 ring-zinc-200/70">
+                        <p className="border border-zinc-300 bg-white p-2 text-[11px] italic text-zinc-700">
                           Note: {order.customerNotes}
                         </p>
                       )}
                     </div>
 
-                    <div className="rounded-xl border border-zinc-100 bg-white p-4 text-xs lg:col-span-7">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                    <div className="border border-zinc-300 bg-white p-4 text-xs lg:col-span-7">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                         Ordered Items ({order.items.length})
                       </p>
-                      <div className="mt-2.5 divide-y divide-zinc-100">
+                      <div className="mt-2.5 divide-y divide-zinc-200">
                         {order.items.map((item, idx) => (
                           <div
                             key={`${order.id}-item-${idx}`}
                             className="flex items-center justify-between gap-3 py-2"
                           >
                             <div className="min-w-0">
-                              <p className="truncate font-semibold text-zinc-900">
+                              <p className="truncate font-bold text-zinc-950">
                                 {item.title}
                               </p>
-                              <p className="text-[11px] text-zinc-500">
+                              <p className="font-mono text-[11px] text-zinc-500">
                                 {item.quantity} × ₹
                                 {item.unitPrice.toLocaleString("en-IN")}
                                 {item.taxRate > 0
@@ -953,22 +970,22 @@ export default function BusinessProductsAndOrdersPage() {
                                 {item.sku ? ` · SKU ${item.sku}` : ""}
                               </p>
                             </div>
-                            <span className="shrink-0 font-bold text-zinc-950">
+                            <span className="shrink-0 font-mono font-extrabold text-zinc-950">
                               ₹{item.lineTotal.toLocaleString("en-IN")}
                             </span>
                           </div>
                         ))}
                       </div>
 
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-2.5 text-[11px] text-zinc-500">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-2.5 font-mono text-[11px] text-zinc-600">
                         <span>
                           Subtotal ₹
                           {order.pricing.subtotal.toLocaleString("en-IN")} · Tax
                           ₹{order.pricing.taxTotal.toLocaleString("en-IN")} ·
-                          Shipping ₹
+                          Ship ₹
                           {order.pricing.shippingFee.toLocaleString("en-IN")}
                         </span>
-                        <span className="font-semibold text-emerald-700">
+                        <span className="font-extrabold text-[#364c00]">
                           Store Net: ₹
                           {order.pricing.businessNetAmount.toLocaleString(
                             "en-IN"
@@ -990,11 +1007,11 @@ export default function BusinessProductsAndOrdersPage() {
                     onError={(errMsg) => setError(errMsg)}
                   />
 
-                  {/* External Courier Tracking Info (if used) */}
+                  {/* External Courier Tracking Info */}
                   {(order.courierName || order.trackingNumber) &&
                     !order.deliveryPartner && (
-                      <div className="mt-2.5 flex flex-wrap items-center gap-3 rounded-xl bg-blue-50/60 px-3.5 py-2 text-xs text-blue-900">
-                        <Truck className="h-3.5 w-3.5 text-blue-600" />
+                      <div className="mt-2.5 flex flex-wrap items-center gap-3 border border-[#09090b] bg-[#f7ffe6] px-3.5 py-2 text-xs text-[#121900]">
+                        <Truck className="h-3.5 w-3.5 text-[#486500]" />
                         <span>
                           Courier:{" "}
                           <strong>{order.courierName || "Standard"}</strong>
@@ -1009,7 +1026,7 @@ export default function BusinessProductsAndOrdersPage() {
 
                   {order.fulfillmentStatus === "cancelled" &&
                     order.cancellationReason && (
-                      <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-700">
+                      <p className="mt-3 border border-red-600 bg-red-50 px-3.5 py-2 text-xs text-red-700">
                         <strong>Cancellation Reason:</strong>{" "}
                         {order.cancellationReason}
                       </p>
@@ -1017,7 +1034,7 @@ export default function BusinessProductsAndOrdersPage() {
 
                   {/* Fulfillment Action Footer */}
                   {!isFinal && (
-                    <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-zinc-100 pt-4">
+                    <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-zinc-200 pt-4">
                       {order.fulfillmentStatus === "pending" && (
                         <button
                           type="button"
@@ -1027,7 +1044,7 @@ export default function BusinessProductsAndOrdersPage() {
                               fulfillmentStatus: "confirmed",
                             })
                           }
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#09090b] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#b3fc00] hover:bg-zinc-900 disabled:opacity-55"
                         >
                           {isBusy && (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1046,7 +1063,7 @@ export default function BusinessProductsAndOrdersPage() {
                               fulfillmentStatus: "packed",
                             })
                           }
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#f7ffe6] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#b3fc00] disabled:opacity-55"
                         >
                           <Box className="h-3.5 w-3.5" />
                           Mark Packed
@@ -1062,9 +1079,9 @@ export default function BusinessProductsAndOrdersPage() {
                             setCourierName(order.courierName || "");
                             setTrackingNumber(order.trackingNumber || "");
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2 font-mono text-[11px] font-bold uppercase text-zinc-900 hover:bg-[#f7ffe6] disabled:opacity-55"
                         >
-                          <Truck className="h-3.5 w-3.5 text-blue-600" />
+                          <Truck className="h-3.5 w-3.5 text-[#486500]" />
                           Ship Externally
                         </button>
                       )}
@@ -1077,7 +1094,7 @@ export default function BusinessProductsAndOrdersPage() {
                             fulfillmentStatus: "delivered",
                           })
                         }
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                       >
                         <PackageCheck className="h-3.5 w-3.5" />
                         Mark Delivered
@@ -1090,7 +1107,7 @@ export default function BusinessProductsAndOrdersPage() {
                           setCancelModalOrder(order);
                           setCancelReason("");
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-red-600 bg-white px-3.5 py-2 font-mono text-[11px] font-bold uppercase text-red-600 hover:bg-red-50 disabled:opacity-55"
                       >
                         <XCircle className="h-3.5 w-3.5" />
                         Cancel
@@ -1103,9 +1120,9 @@ export default function BusinessProductsAndOrdersPage() {
           </div>
         )
       ) : filteredProducts.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-14 text-center">
+        <div className="border-2 border-dashed border-[#09090b] bg-white p-14 text-center">
           <Package className="mx-auto h-8 w-8 text-zinc-400" />
-          <p className="mt-3 text-sm font-bold text-zinc-900">
+          <p className="mt-3 text-sm font-extrabold text-zinc-950">
             No products in your catalog yet
           </p>
           <p className="mt-1 text-xs text-zinc-500">
@@ -1115,14 +1132,14 @@ export default function BusinessProductsAndOrdersPage() {
           <button
             type="button"
             onClick={openCreateProductModal}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            className="mt-4 inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300]"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
             Add First Product
           </button>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {filteredProducts.map((product) => {
             const lowStock = product.stockQty > 0 && product.stockQty <= 5;
             const outOfStock = product.stockQty === 0;
@@ -1132,95 +1149,95 @@ export default function BusinessProductsAndOrdersPage() {
             return (
               <div
                 key={product.id}
-                className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-5 transition-colors hover:border-zinc-300"
+                className="flex flex-col justify-between border border-[#09090b] bg-white p-5 transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#09090b]"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
                             product.isActive
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-zinc-100 text-zinc-500"
+                              ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                              : "border-zinc-400 bg-zinc-200 text-zinc-700"
                           }`}
                         >
                           {product.isActive ? "Active" : "Hidden"}
                         </span>
                         {product.category && (
-                          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                          <span className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-zinc-700">
                             {product.category}
                           </span>
                         )}
                       </div>
-                      <h3 className="mt-2 truncate text-base font-bold text-zinc-950">
+                      <h3 className="mt-2 truncate text-base font-extrabold text-zinc-950">
                         {product.title}
                       </h3>
                       {product.sku && (
-                        <p className="font-mono text-[11px] text-zinc-400">
+                        <p className="font-mono text-[11px] font-semibold text-zinc-500">
                           SKU: {product.sku}
                         </p>
                       )}
                     </div>
 
                     <div className="shrink-0 text-right">
-                      <p className="text-lg font-extrabold text-zinc-950">
+                      <p className="font-mono text-lg font-extrabold text-zinc-950">
                         ₹{product.price.toLocaleString("en-IN")}
                       </p>
-                      <p className="text-[10px] text-zinc-400">
+                      <p className="font-mono text-[10px] uppercase text-zinc-500">
                         per {product.unit}
                       </p>
                     </div>
                   </div>
 
                   {product.description && (
-                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-zinc-500">
+                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-zinc-600">
                       {product.description}
                     </p>
                   )}
 
-                  <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-zinc-100 bg-slate-50/70 p-3 text-center text-xs">
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase text-zinc-400">
+                  <div className="mt-4 grid grid-cols-3 border border-zinc-300 bg-[#f5f6f2] text-center text-xs">
+                    <div className="p-2.5">
+                      <p className="font-mono text-[9px] font-bold uppercase text-zinc-500">
                         Stock
                       </p>
                       <p
-                        className={`mt-0.5 font-extrabold ${
+                        className={`mt-0.5 font-mono font-extrabold ${
                           outOfStock
                             ? "text-red-600"
                             : lowStock
-                            ? "text-amber-600"
-                            : "text-zinc-900"
+                            ? "text-amber-700"
+                            : "text-zinc-950"
                         }`}
                       >
                         {product.stockQty}
                       </p>
                     </div>
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase text-zinc-400">
+                    <div className="border-x border-zinc-300 p-2.5">
+                      <p className="font-mono text-[9px] font-bold uppercase text-zinc-500">
                         Tax / Ship
                       </p>
-                      <p className="mt-0.5 font-bold text-zinc-800">
+                      <p className="mt-0.5 font-mono font-bold text-zinc-900">
                         {product.taxRate}% · ₹{product.shippingFee}
                       </p>
                     </div>
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase text-zinc-400">
+                    <div className="p-2.5">
+                      <p className="font-mono text-[9px] font-bold uppercase text-zinc-500">
                         Sold
                       </p>
-                      <p className="mt-0.5 font-bold text-zinc-800">
+                      <p className="mt-0.5 font-mono font-bold text-zinc-900">
                         {product.totalSold}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-zinc-100 pt-3.5">
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-zinc-200 pt-3.5">
                   <button
                     type="button"
                     disabled={toggling}
                     onClick={() => handleToggleProductActive(product)}
-                    className="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
+                    className="border border-[#09090b] bg-white px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-zinc-900 hover:bg-[#f7ffe6] disabled:opacity-55"
                   >
                     {toggling
                       ? "Updating..."
@@ -1233,7 +1250,7 @@ export default function BusinessProductsAndOrdersPage() {
                     <button
                       type="button"
                       onClick={() => openEditProductModal(product)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:border-blue-300 hover:text-blue-700"
+                      className="inline-flex items-center gap-1 border border-[#09090b] bg-[#f7ffe6] px-3 py-1.5 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#b3fc00]"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                       Edit
@@ -1243,7 +1260,7 @@ export default function BusinessProductsAndOrdersPage() {
                       disabled={deleting}
                       onClick={() => handleDeleteProduct(product)}
                       aria-label={`Delete ${product.title}`}
-                      className="inline-flex items-center justify-center rounded-xl border border-zinc-200 p-2 text-zinc-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
+                      className="inline-flex items-center justify-center border border-red-600 bg-white p-2 text-red-600 hover:bg-red-50 disabled:opacity-55"
                     >
                       {deleting ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1268,24 +1285,29 @@ export default function BusinessProductsAndOrdersPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setProductModalOpen(false)}
-              className="fixed inset-0 bg-zinc-950/45 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-zinc-950/70"
             />
 
             <motion.form
-              initial={{ opacity: 0, scale: 0.97, y: 12 }}
+              initial={{ opacity: 0, scale: 0.98, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 12 }}
+              exit={{ opacity: 0, scale: 0.98, y: 10 }}
               onSubmit={handleSaveProduct}
-              className="relative z-10 flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl"
+              className="relative z-10 flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden border-2 border-[#09090b] bg-white shadow-[8px_8px_0px_#b3fc00]"
             >
-              <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4">
-                <h2 className="text-base font-extrabold text-zinc-950">
-                  {editingProductId ? "Edit Product" : "Add New Product"}
-                </h2>
+              <div className="flex items-center justify-between border-b-2 border-[#b3fc00] bg-[#09090b] px-6 py-4 text-white">
+                <div>
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#b3fc00]">
+                    INVENTORY ITEM
+                  </p>
+                  <h2 className="mt-0.5 text-base font-extrabold text-white">
+                    {editingProductId ? "Edit Product" : "Add New Product"}
+                  </h2>
+                </div>
                 <button
                   type="button"
                   onClick={() => setProductModalOpen(false)}
-                  className="rounded-xl border border-zinc-200 p-2 text-zinc-500 hover:bg-zinc-50"
+                  className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1293,14 +1315,14 @@ export default function BusinessProductsAndOrdersPage() {
 
               <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
                 {productFormError && (
-                  <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
+                  <div className="flex items-start gap-2 border border-red-600 bg-red-50 p-3 text-xs font-semibold text-red-700">
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{productFormError}</span>
                   </div>
                 )}
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                     Product Title *
                   </label>
                   <input
@@ -1314,13 +1336,13 @@ export default function BusinessProductsAndOrdersPage() {
                       }))
                     }
                     placeholder="e.g., Split AC Copper Pipe Kit (3m)"
-                    className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-950 focus:border-blue-600 focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                   />
                 </div>
 
                 <div className="grid gap-3.5 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                    <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                       Category
                     </label>
                     <input
@@ -1333,11 +1355,11 @@ export default function BusinessProductsAndOrdersPage() {
                         }))
                       }
                       placeholder="Spare Parts"
-                      className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-950 focus:border-blue-600 focus:outline-none"
+                      className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                    <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                       SKU
                     </label>
                     <input
@@ -1350,11 +1372,11 @@ export default function BusinessProductsAndOrdersPage() {
                         }))
                       }
                       placeholder="AC-PIPE-03"
-                      className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 font-mono text-sm uppercase text-zinc-950 focus:border-blue-600 focus:outline-none"
+                      className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-sm uppercase text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                    <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                       Unit
                     </label>
                     <AnimatedDropdown
@@ -1369,7 +1391,7 @@ export default function BusinessProductsAndOrdersPage() {
 
                 <div className="grid gap-3.5 sm:grid-cols-4">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                    <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                       Price (₹) *
                     </label>
                     <input
@@ -1384,11 +1406,11 @@ export default function BusinessProductsAndOrdersPage() {
                           price: e.target.value,
                         }))
                       }
-                      className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm text-zinc-950 focus:border-blue-600 focus:outline-none"
+                      className="w-full border border-zinc-300 bg-white px-3 py-2.5 font-mono text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                    <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                       Tax (%)
                     </label>
                     <input
@@ -1402,11 +1424,11 @@ export default function BusinessProductsAndOrdersPage() {
                           taxRate: e.target.value,
                         }))
                       }
-                      className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm text-zinc-950 focus:border-blue-600 focus:outline-none"
+                      className="w-full border border-zinc-300 bg-white px-3 py-2.5 font-mono text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                    <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                       Shipping (₹)
                     </label>
                     <input
@@ -1419,11 +1441,11 @@ export default function BusinessProductsAndOrdersPage() {
                           shippingFee: e.target.value,
                         }))
                       }
-                      className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm text-zinc-950 focus:border-blue-600 focus:outline-none"
+                      className="w-full border border-zinc-300 bg-white px-3 py-2.5 font-mono text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                    <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                       Stock Qty *
                     </label>
                     <input
@@ -1437,13 +1459,13 @@ export default function BusinessProductsAndOrdersPage() {
                           stockQty: e.target.value,
                         }))
                       }
-                      className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm text-zinc-950 focus:border-blue-600 focus:outline-none"
+                      className="w-full border border-zinc-300 bg-white px-3 py-2.5 font-mono text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                     Image URL (Optional)
                   </label>
                   <input
@@ -1456,12 +1478,12 @@ export default function BusinessProductsAndOrdersPage() {
                       }))
                     }
                     placeholder="https://..."
-                    className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-950 focus:border-blue-600 focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                     Description
                   </label>
                   <textarea
@@ -1474,11 +1496,11 @@ export default function BusinessProductsAndOrdersPage() {
                       }))
                     }
                     placeholder="Key specs, warranty, and compatibility..."
-                    className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-950 focus:border-blue-600 focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                   />
                 </div>
 
-                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-zinc-700">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-zinc-900">
                   <input
                     type="checkbox"
                     checked={productForm.isActive}
@@ -1488,24 +1510,24 @@ export default function BusinessProductsAndOrdersPage() {
                         isActive: e.target.checked,
                       }))
                     }
-                    className="h-4 w-4 rounded border-zinc-300 accent-blue-600"
+                    className="h-4 w-4 border-[#09090b] accent-[#09090b]"
                   />
                   Publish immediately on the customer marketplace
                 </label>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 border-t border-zinc-100 bg-slate-50/70 px-6 py-4">
+              <div className="flex items-center justify-end gap-2.5 border-t border-zinc-200 bg-[#f5f6f2] px-6 py-4">
                 <button
                   type="button"
                   onClick={() => setProductModalOpen(false)}
-                  className="rounded-xl border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                  className="border border-[#09090b] bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-zinc-900 hover:bg-zinc-100"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingProduct}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-5 py-2 text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                 >
                   {savingProduct && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1527,24 +1549,29 @@ export default function BusinessProductsAndOrdersPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShipModalOrder(null)}
-              className="fixed inset-0 bg-zinc-950/45 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-zinc-950/70"
             />
 
             <motion.form
-              initial={{ opacity: 0, scale: 0.97 }}
+              initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97 }}
+              exit={{ opacity: 0, scale: 0.98 }}
               onSubmit={handleConfirmShipModal}
-              className="relative z-10 w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl space-y-4"
+              className="relative z-10 w-full max-w-md space-y-4 border-2 border-[#09090b] bg-white p-6 shadow-[8px_8px_0px_#b3fc00]"
             >
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-extrabold text-zinc-950">
-                  Ship {shipModalOrder.orderNumber} via External Courier
-                </h2>
+              <div className="flex items-start justify-between border-b border-zinc-200 pb-3">
+                <div>
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#486500]">
+                    EXTERNAL LOGISTICS
+                  </p>
+                  <h2 className="mt-0.5 text-base font-extrabold text-zinc-950">
+                    Ship {shipModalOrder.orderNumber}
+                  </h2>
+                </div>
                 <button
                   type="button"
                   onClick={() => setShipModalOrder(null)}
-                  className="rounded-lg p-1 text-zinc-400 hover:text-zinc-700"
+                  className="border border-zinc-300 p-1.5 text-zinc-600 hover:border-[#09090b] hover:bg-[#f7ffe6] hover:text-[#09090b]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1552,7 +1579,7 @@ export default function BusinessProductsAndOrdersPage() {
 
               <div className="space-y-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                     Courier / Logistics Partner
                   </label>
                   <input
@@ -1560,11 +1587,11 @@ export default function BusinessProductsAndOrdersPage() {
                     value={courierName}
                     onChange={(e) => setCourierName(e.target.value)}
                     placeholder="e.g., Delhivery, BlueDart, India Post"
-                    className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-950 focus:border-blue-600 focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                     Tracking Number / AWB
                   </label>
                   <input
@@ -1572,23 +1599,23 @@ export default function BusinessProductsAndOrdersPage() {
                     value={trackingNumber}
                     onChange={(e) => setTrackingNumber(e.target.value)}
                     placeholder="Enter tracking ID"
-                    className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 font-mono text-sm text-zinc-950 focus:border-blue-600 focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 border-t border-zinc-200 pt-4">
                 <button
                   type="button"
                   onClick={() => setShipModalOrder(null)}
-                  className="rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                  className="border border-[#09090b] bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-zinc-900 hover:bg-[#f5f6f2]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={busyKey === `ord-${shipModalOrder.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                 >
                   {busyKey === `ord-${shipModalOrder.id}` && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1610,29 +1637,35 @@ export default function BusinessProductsAndOrdersPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setCancelModalOrder(null)}
-              className="fixed inset-0 bg-zinc-950/45 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-zinc-950/70"
             />
 
             <motion.form
-              initial={{ opacity: 0, scale: 0.97 }}
+              initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97 }}
+              exit={{ opacity: 0, scale: 0.98 }}
               onSubmit={handleConfirmCancelModal}
-              className="relative z-10 w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl space-y-4"
+              className="relative z-10 w-full max-w-md space-y-4 border-2 border-red-600 bg-white p-6 shadow-[8px_8px_0px_#09090b]"
             >
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-extrabold text-zinc-950">
-                  Cancel Order {cancelModalOrder.orderNumber}?
-                </h2>
+              <div className="flex items-start justify-between border-b border-zinc-200 pb-3">
+                <div>
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-red-600">
+                    ORDER CANCELLATION
+                  </p>
+                  <h2 className="mt-0.5 text-base font-extrabold text-zinc-950">
+                    Cancel Order {cancelModalOrder.orderNumber}?
+                  </h2>
+                </div>
                 <button
                   type="button"
                   onClick={() => setCancelModalOrder(null)}
-                  className="rounded-lg p-1 text-zinc-400 hover:text-zinc-700"
+                  className="border border-zinc-300 p-1.5 text-zinc-600 hover:border-[#09090b] hover:text-[#09090b]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className="text-xs text-zinc-500">
+
+              <p className="text-xs leading-relaxed text-zinc-600">
                 Stock quantities will be restored, any unpaid invoice will be
                 voided, and any assigned delivery partner slot will be freed.
               </p>
@@ -1643,21 +1676,21 @@ export default function BusinessProductsAndOrdersPage() {
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
                 placeholder="Reason for cancellation (sent to customer)..."
-                className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-950 focus:border-red-500 focus:outline-none"
+                className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 focus:border-red-600 focus:outline-none focus:ring-2 focus:ring-red-200"
               />
 
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-2 border-t border-zinc-200 pt-4">
                 <button
                   type="button"
                   onClick={() => setCancelModalOrder(null)}
-                  className="rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                  className="border border-[#09090b] bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-zinc-900 hover:bg-[#f5f6f2]"
                 >
                   Keep Order
                 </button>
                 <button
                   type="submit"
                   disabled={busyKey === `ord-${cancelModalOrder.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 border border-red-700 bg-red-600 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-red-700 disabled:opacity-55"
                 >
                   {busyKey === `ord-${cancelModalOrder.id}` && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />

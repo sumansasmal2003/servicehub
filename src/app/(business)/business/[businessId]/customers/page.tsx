@@ -67,7 +67,9 @@ export default function BusinessCustomersPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch(`/api/v1/business/${businessId}/customers`);
+      const res = await fetch(`/api/v1/business/${businessId}/customers`, {
+        cache: "no-store",
+      });
       const json = await res.json();
       if (!res.ok || !json.success) {
         setError(json.message || "Failed to load CRM customers.");
@@ -150,35 +152,40 @@ export default function BusinessCustomersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
+          <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+            CLIENT CRM
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
             Customer Directory (CRM)
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Automatically syncs marketplace clients and lets you track offline walk-in customers, GST info, and billing balances.
+          <p className="mt-1 text-sm text-zinc-600">
+            Automatically syncs marketplace &amp; storefront clients and lets
+            you track walk-in customers, GST info, and billing balances.
           </p>
         </div>
 
         <Link
           href={`/business/${businessId}/billing`}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+          className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b]"
         >
           <FileText className="h-4 w-4" />
-          Go to Quotations & Invoices
+          Quotations &amp; Invoices
         </Link>
       </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+        <div className="flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {notice && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-700">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex items-start gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
           <span>{notice}</span>
         </div>
       )}
@@ -186,16 +193,20 @@ export default function BusinessCustomersPage() {
       {/* Add Manual / Walk-in Customer Form */}
       <form
         onSubmit={handleAddCustomer}
-        className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6"
+        className="border border-[#09090b] bg-white p-5 sm:p-6"
       >
-        <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-zinc-950">
-          <UserPlus className="h-4 w-4 text-blue-600" />
-          Add Walk-in / Commercial Client
-        </h2>
+        <div className="mb-5 flex items-center gap-2.5 border-b border-zinc-200 pb-3.5">
+          <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#b3fc00] text-[#09090b]">
+            <UserPlus className="h-4 w-4" />
+          </span>
+          <h2 className="text-sm font-extrabold uppercase tracking-wider text-zinc-950">
+            Add Walk-in / Commercial Client
+          </h2>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
               Customer Name *
             </label>
             <input
@@ -204,12 +215,12 @@ export default function BusinessCustomersPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Anirban Roy"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="w-full border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
               Email Address *
             </label>
             <input
@@ -218,12 +229,12 @@ export default function BusinessCustomersPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="client@example.com"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="w-full border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
               Phone Number
             </label>
             <input
@@ -231,12 +242,12 @@ export default function BusinessCustomersPage() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+91 98765 43210"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="w-full border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
               Company Name (Optional)
             </label>
             <input
@@ -244,12 +255,12 @@ export default function BusinessCustomersPage() {
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
               placeholder="Roy Commercial Complex"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="w-full border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
               Customer GSTIN (Optional)
             </label>
             <input
@@ -257,12 +268,12 @@ export default function BusinessCustomersPage() {
               value={gstNumber}
               onChange={(e) => setGstNumber(e.target.value)}
               placeholder="19ABCDE1234F1Z5"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 font-mono text-sm uppercase focus:border-blue-600 focus:outline-none"
+              className="w-full border border-zinc-300 bg-white px-3 py-2.5 font-mono text-sm uppercase text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
 
           <div className="sm:col-span-2 lg:col-span-2">
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
               Street Address
             </label>
             <input
@@ -270,12 +281,12 @@ export default function BusinessCustomersPage() {
               value={line1}
               onChange={(e) => setLine1(e.target.value)}
               placeholder="Flat 4B, Lake View Residency"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+              className="w-full border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
               City / Pincode
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -284,20 +295,20 @@ export default function BusinessCustomersPage() {
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="City"
-                className="w-full rounded-lg border border-zinc-300 px-2.5 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                className="w-full border border-zinc-300 bg-white px-2.5 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
               />
               <input
                 type="text"
                 value={pincode}
                 onChange={(e) => setPincode(e.target.value)}
                 placeholder="PIN"
-                className="w-full rounded-lg border border-zinc-300 px-2.5 py-2 font-mono text-sm focus:border-blue-600 focus:outline-none"
+                className="w-full border border-zinc-300 bg-white px-2.5 py-2.5 font-mono text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
               State
             </label>
             <input
@@ -305,12 +316,12 @@ export default function BusinessCustomersPage() {
               value={stateName}
               onChange={(e) => setStateName(e.target.value)}
               placeholder="West Bengal"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+              className="w-full border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
               Tags (comma separated)
             </label>
             <input
@@ -318,12 +329,12 @@ export default function BusinessCustomersPage() {
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
               placeholder="AMC, Commercial, VIP"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+              className="w-full border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
               Internal Notes
             </label>
             <input
@@ -331,16 +342,16 @@ export default function BusinessCustomersPage() {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g., 4 Split ACs under annual maintenance, prefers weekend mornings"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+              className="w-full border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
         </div>
 
-        <div className="mt-4 flex justify-end">
+        <div className="mt-5 flex justify-end border-t border-zinc-200 pt-4">
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+            className="inline-flex items-center gap-2 border border-[#09090b] bg-[#b3fc00] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b] disabled:translate-x-0 disabled:translate-y-0 disabled:opacity-55 disabled:shadow-none"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             Save Customer to CRM
@@ -349,89 +360,92 @@ export default function BusinessCustomersPage() {
       </form>
 
       {/* Search & Customer Directory */}
-      <div className="rounded-xl border border-zinc-200 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-4">
-          <h2 className="text-sm font-bold text-zinc-950">
+      <div className="border border-[#09090b] bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#09090b] bg-[#f5f6f2] px-5 py-4">
+          <h2 className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-950">
             All Customers ({filtered.length})
           </h2>
           <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, email, phone..."
-              className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-2 pl-9 pr-3 text-xs focus:border-blue-600 focus:bg-white focus:outline-none"
+              className="w-full border border-zinc-300 bg-white py-2 pl-9 pr-3 text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-14 text-sm text-zinc-500">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <div className="flex items-center justify-center py-14 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
             Syncing customer directory...
           </div>
         ) : filtered.length === 0 ? (
           <div className="p-12 text-center">
-            <Users className="mx-auto mb-3 h-8 w-8 text-zinc-300" />
-            <p className="text-sm font-medium text-zinc-700">
+            <Users className="mx-auto mb-3 h-8 w-8 text-zinc-400" />
+            <p className="text-sm font-bold text-zinc-800">
               No customers found.
             </p>
             <p className="mt-1 text-xs text-zinc-500">
-              Add your first customer above or wait for marketplace bookings to sync automatically.
+              Add your first customer above or wait for storefront &amp;
+              marketplace bookings to sync automatically.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-zinc-100">
+          <div className="divide-y divide-zinc-200">
             {filtered.map((cust) => (
               <div
                 key={cust.id}
-                className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[#f7ffe6]/50 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-zinc-950">
+                    <span className="text-sm font-extrabold text-zinc-950">
                       {cust.name}
                     </span>
                     <span
-                      className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                      className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
                         cust.source === "marketplace"
-                          ? "bg-blue-50 text-blue-700"
-                          : "bg-zinc-100 text-zinc-700"
+                          ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                          : "border-zinc-300 bg-[#f5f6f2] text-zinc-700"
                       }`}
                     >
                       {cust.source}
                     </span>
                     {cust.companyName && (
-                      <span className="inline-flex items-center gap-1 text-xs text-zinc-500">
-                        <Building2 className="h-3 w-3" />
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600">
+                        <Building2 className="h-3 w-3 text-[#486500]" />
                         {cust.companyName}
                       </span>
                     )}
                   </div>
 
-                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
+                  <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
                     <span className="inline-flex items-center gap-1">
-                      <Mail className="h-3 w-3" />
+                      <Mail className="h-3 w-3 text-zinc-400" />
                       {cust.email}
                     </span>
                     {cust.phone && (
-                      <span className="inline-flex items-center gap-1">
-                        <Phone className="h-3 w-3" />
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px]">
+                        <Phone className="h-3 w-3 text-zinc-400" />
                         {cust.phone}
                       </span>
                     )}
                     {cust.address?.city && (
                       <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3 w-3" />
+                        <MapPin className="h-3 w-3 text-zinc-400" />
                         {cust.address.city}
-                        {cust.address.pincode ? ` (${cust.address.pincode})` : ""}
+                        {cust.address.pincode
+                          ? ` (${cust.address.pincode})`
+                          : ""}
                       </span>
                     )}
                   </div>
 
                   {cust.notes && (
-                    <p className="mt-1.5 text-xs text-zinc-600">{cust.notes}</p>
+                    <p className="mt-1.5 text-xs text-zinc-700">{cust.notes}</p>
                   )}
 
                   {cust.tags.length > 0 && (
@@ -439,7 +453,7 @@ export default function BusinessCustomersPage() {
                       {cust.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="rounded bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600"
+                          className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-zinc-700"
                         >
                           #{tag}
                         </span>
@@ -448,20 +462,24 @@ export default function BusinessCustomersPage() {
                   )}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-5 border-t border-zinc-100 pt-3 sm:border-t-0 sm:pt-0">
+                <div className="flex shrink-0 items-center gap-5 border-t border-zinc-200 pt-3 sm:border-t-0 sm:pt-0">
                   <div className="text-right">
-                    <p className="text-[11px] text-zinc-400">
+                    <p className="font-mono text-[10px] font-bold uppercase text-zinc-500">
                       Billed ({cust.invoiceCount})
                     </p>
-                    <p className="text-sm font-bold text-zinc-950">
+                    <p className="font-mono text-sm font-extrabold text-zinc-950">
                       ₹{cust.totalBilled.toLocaleString("en-IN")}
                     </p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-[11px] text-zinc-400">Outstanding</p>
+                  <div className="border-l border-zinc-200 pl-5 text-right">
+                    <p className="font-mono text-[10px] font-bold uppercase text-zinc-500">
+                      Outstanding
+                    </p>
                     <p
-                      className={`text-sm font-bold ${
-                        cust.outstanding > 0 ? "text-amber-700" : "text-emerald-700"
+                      className={`font-mono text-sm font-extrabold ${
+                        cust.outstanding > 0
+                          ? "text-amber-700"
+                          : "text-[#364c00]"
                       }`}
                     >
                       ₹{cust.outstanding.toLocaleString("en-IN")}

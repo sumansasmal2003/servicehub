@@ -59,7 +59,7 @@ export default function AdminTeamPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/v1/admin/admins");
+      const res = await fetch("/api/v1/admin/admins", { cache: "no-store" });
       const json = await res.json();
       if (!res.ok || !json.success) {
         setError(json.message || "Failed to load admin team.");
@@ -147,25 +147,30 @@ export default function AdminTeamPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
-          Admin Team & Permissions
+      {/* Header */}
+      <div className="border-b border-zinc-300 pb-5">
+        <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+          ACCESS CONTROL (RBAC)
+        </span>
+        <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
+          Admin Team &amp; Permissions
         </h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          Super Admin control: onboard Normal Admins and scope their operational permissions.
+        <p className="mt-1 text-sm text-zinc-600">
+          Super Admin control: onboard Normal Admins and scope their operational
+          permissions.
         </p>
       </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+        <div className="flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {notice && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-700">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex items-start gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
           <span>{notice}</span>
         </div>
       )}
@@ -173,17 +178,21 @@ export default function AdminTeamPage() {
       {/* Create Normal Admin Form */}
       <form
         onSubmit={handleCreateAdmin}
-        className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6"
+        className="border border-[#09090b] bg-white p-5 sm:p-6"
       >
-        <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-zinc-950">
-          <Plus className="h-4 w-4 text-blue-600" />
-          Add Normal Admin
-        </h2>
+        <div className="mb-5 flex items-center gap-2.5 border-b border-zinc-200 pb-3.5">
+          <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#b3fc00] text-[#09090b]">
+            <Plus className="h-4 w-4 stroke-[2.5]" />
+          </span>
+          <h2 className="text-sm font-extrabold uppercase tracking-wider text-zinc-950">
+            Add Normal Admin
+          </h2>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
-              Full Name
+            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
+              Full Name *
             </label>
             <input
               type="text"
@@ -191,12 +200,12 @@ export default function AdminTeamPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Operations Manager"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="w-full border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
-              Email Address
+            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
+              Email Address *
             </label>
             <input
               type="email"
@@ -204,11 +213,11 @@ export default function AdminTeamPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="ops@servicehub.local"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="w-full border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
               Phone (Optional)
             </label>
             <input
@@ -216,25 +225,25 @@ export default function AdminTeamPage() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+91 98765 43210"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="w-full border border-zinc-300 bg-white px-3 py-2.5 font-mono text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
-              Password (Leave blank to auto-generate)
+            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
+              Password (Optional)
             </label>
             <input
               type="text"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Auto-generated & emailed"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="w-full border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
             />
           </div>
         </div>
 
         <div className="mt-4">
-          <p className="mb-2 text-xs font-semibold text-zinc-700">
+          <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
             Assign Permissions
           </p>
           <div className="flex flex-wrap gap-2">
@@ -245,10 +254,10 @@ export default function AdminTeamPage() {
                   key={perm.key}
                   type="button"
                   onClick={() => toggleFormPermission(perm.key)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`border px-3 py-1.5 font-mono text-[11px] font-extrabold uppercase transition-colors ${
                     active
-                      ? "border-blue-600 bg-blue-50 text-blue-700"
-                      : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                      ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                      : "border-zinc-300 bg-white text-zinc-600 hover:border-[#09090b] hover:bg-[#f7ffe6] hover:text-[#09090b]"
                   }`}
                 >
                   {perm.label}
@@ -258,64 +267,68 @@ export default function AdminTeamPage() {
           </div>
         </div>
 
-        <div className="mt-5 flex justify-end">
+        <div className="mt-5 flex justify-end border-t border-zinc-200 pt-4">
           <button
             type="submit"
             disabled={saving || permissions.length === 0}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+            className="inline-flex items-center gap-2 border border-[#09090b] bg-[#b3fc00] px-5 py-2.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b] disabled:translate-x-0 disabled:translate-y-0 disabled:opacity-45 disabled:shadow-none"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            Create & Email Credentials
+            Create &amp; Email Credentials
           </button>
         </div>
       </form>
 
       {/* Admin List */}
-      <div className="rounded-xl border border-zinc-200 bg-white">
-        <div className="border-b border-zinc-200 px-5 py-4">
-          <h2 className="text-sm font-bold text-zinc-950">Existing Administrators</h2>
+      <div className="border border-[#09090b] bg-white">
+        <div className="border-b-2 border-[#b3fc00] bg-[#09090b] px-5 py-4 text-white">
+          <h2 className="font-mono text-xs font-extrabold uppercase tracking-[0.16em] text-[#b3fc00]">
+            Existing Administrators ({admins.length})
+          </h2>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center p-10 text-sm text-zinc-500">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <div className="flex items-center justify-center p-10 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
             Loading admins...
           </div>
         ) : (
-          <div className="divide-y divide-zinc-100">
+          <div className="divide-y divide-zinc-200">
             {admins.map((admin) => {
               const isSuper = admin.role === "super_admin";
               const isBusy = busyId === admin.id;
               return (
                 <div
                   key={admin.id}
-                  className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-4 px-5 py-4 transition-colors hover:bg-[#f7ffe6]/40 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-zinc-950">
+                      <span className="text-sm font-extrabold text-zinc-950">
                         {admin.name}
                       </span>
                       <span
-                        className={`rounded px-2 py-0.5 text-[11px] font-semibold uppercase ${
+                        className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
                           isSuper
-                            ? "bg-blue-100 text-blue-700"
-                            : "bg-zinc-100 text-zinc-700"
+                            ? "border-[#09090b] bg-[#09090b] text-[#b3fc00]"
+                            : "border-zinc-300 bg-[#f5f6f2] text-zinc-800"
                         }`}
                       >
                         {isSuper ? "Super Admin" : "Normal Admin"}
                       </span>
                       <span
-                        className={`rounded px-2 py-0.5 text-[11px] font-semibold uppercase ${
+                        className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
                           admin.status === "active"
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-red-100 text-red-700"
+                            ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                            : "border-red-600 bg-red-50 text-red-700"
                         }`}
                       >
                         {admin.status}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-zinc-500">{admin.email}</p>
+                    <p className="mt-1 font-mono text-xs text-zinc-600">
+                      {admin.email}
+                    </p>
 
                     {!isSuper && (
                       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -328,15 +341,19 @@ export default function AdminTeamPage() {
                               disabled={isBusy}
                               onClick={() => {
                                 const next = enabled
-                                  ? admin.permissions.filter((p) => p !== perm.key)
+                                  ? admin.permissions.filter(
+                                      (p) => p !== perm.key
+                                    )
                                   : [...admin.permissions, perm.key];
                                 if (next.length === 0) return;
-                                handleUpdateAdmin(admin.id, { permissions: next });
+                                handleUpdateAdmin(admin.id, {
+                                  permissions: next,
+                                });
                               }}
-                              className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                              className={`border px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition-colors ${
                                 enabled
-                                  ? "border-blue-200 bg-blue-50 text-blue-700"
-                                  : "border-zinc-200 bg-zinc-50 text-zinc-400 hover:text-zinc-700"
+                                  ? "border-[#09090b] bg-[#f7ffe6] text-[#121900] hover:bg-[#b3fc00]"
+                                  : "border-zinc-300 bg-white text-zinc-400 hover:border-[#09090b] hover:text-zinc-900"
                               }`}
                             >
                               {perm.label}
@@ -349,8 +366,8 @@ export default function AdminTeamPage() {
 
                   <div className="shrink-0">
                     {isSuper ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-                        <ShieldCheck className="h-4 w-4 text-blue-600" />
+                      <span className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#09090b] px-3 py-1.5 font-mono text-[10px] font-extrabold uppercase text-[#b3fc00]">
+                        <ShieldCheck className="h-3.5 w-3.5" />
                         Unrestricted
                       </span>
                     ) : (
@@ -359,13 +376,16 @@ export default function AdminTeamPage() {
                         disabled={isBusy}
                         onClick={() =>
                           handleUpdateAdmin(admin.id, {
-                            status: admin.status === "active" ? "suspended" : "active",
+                            status:
+                              admin.status === "active"
+                                ? "suspended"
+                                : "active",
                           })
                         }
-                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        className={`inline-flex items-center gap-1.5 border px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase transition-colors disabled:opacity-55 ${
                           admin.status === "active"
-                            ? "border-red-200 bg-white text-red-600 hover:bg-red-50"
-                            : "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50"
+                            ? "border-red-600 bg-white text-red-600 hover:bg-red-50"
+                            : "border-[#09090b] bg-[#b3fc00] text-[#09090b] hover:bg-[#a1e300]"
                         }`}
                       >
                         {admin.status === "active" ? (

@@ -72,14 +72,14 @@ const STATUS_OPTIONS: DropdownOption[] = [
 ];
 
 const STATUS_STYLES: Record<string, string> = {
-  pending: "bg-amber-100 text-amber-800",
-  confirmed: "bg-blue-100 text-blue-700",
-  offer_sent: "bg-indigo-100 text-indigo-700",
-  assigned: "bg-sky-100 text-sky-700",
-  en_route: "bg-purple-100 text-purple-700",
-  in_progress: "bg-cyan-100 text-cyan-800",
-  completed: "bg-emerald-100 text-emerald-700",
-  cancelled: "bg-red-100 text-red-700",
+  pending: "border-amber-600 bg-amber-50 text-amber-900",
+  confirmed: "border-[#09090b] bg-[#f7ffe6] text-[#121900]",
+  offer_sent: "border-indigo-700 bg-indigo-50 text-indigo-900",
+  assigned: "border-sky-700 bg-sky-50 text-sky-900",
+  en_route: "border-purple-700 bg-purple-50 text-purple-900",
+  in_progress: "border-[#09090b] bg-[#b3fc00] text-[#09090b]",
+  completed: "border-emerald-700 bg-emerald-50 text-emerald-900",
+  cancelled: "border-red-600 bg-red-50 text-red-700",
 };
 
 function getGateForRow(b: BookingRow): BookingDispatchGate {
@@ -260,19 +260,23 @@ export default function BusinessBookingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
+          <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+            DISPATCH BOARD
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
             Bookings &amp; Technician Dispatch
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="mt-1 text-sm text-zinc-600">
             Confirm incoming customer bookings and dispatch job offers to your
             onboarded technicians. Quote-based bookings require customer
             quotation approval first.
           </p>
         </div>
 
-        <div className="w-56">
+        <div className="w-60">
           <AnimatedDropdown
             options={STATUS_OPTIONS}
             value={statusFilter}
@@ -282,33 +286,33 @@ export default function BusinessBookingsPage() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+        <div className="flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {notice && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-700">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex items-start gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
           <span>{notice}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-16 text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        <div className="flex items-center justify-center py-16 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading bookings...
         </div>
       ) : bookings.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-12 text-center">
-          <Briefcase className="mx-auto mb-3 h-8 w-8 text-zinc-300" />
-          <p className="text-sm font-medium text-zinc-700">
+        <div className="border-2 border-dashed border-[#09090b] bg-white p-12 text-center">
+          <Briefcase className="mx-auto mb-3 h-8 w-8 text-zinc-400" />
+          <p className="text-sm font-bold text-zinc-800">
             No bookings found for this filter.
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {bookings.map((b) => {
             const isBusy = busyId === b.id;
             const canDispatch =
@@ -345,68 +349,75 @@ export default function BusinessBookingsPage() {
             return (
               <div
                 key={b.id}
-                className="rounded-xl border border-zinc-200 bg-white p-5"
+                className="border border-[#09090b] bg-white p-5 transition-shadow hover:shadow-[4px_4px_0px_#09090b]"
               >
+                {/* Top Header */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-zinc-500">
+                      <span className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[11px] font-extrabold text-zinc-900">
                         {b.bookingNumber}
                       </span>
                       <span
-                        className={`rounded px-2 py-0.5 text-[11px] font-semibold uppercase ${
-                          STATUS_STYLES[b.status] ?? "bg-zinc-100 text-zinc-700"
+                        className={`border px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase ${
+                          STATUS_STYLES[b.status] ??
+                          "border-zinc-300 bg-zinc-100 text-zinc-800"
                         }`}
                       >
                         {b.status.replace(/_/g, " ")}
                       </span>
                       {gate.isQuoteBased && (
-                        <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase text-blue-700">
+                        <span className="border border-[#09090b] bg-[#09090b] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#b3fc00]">
                           Quote Based
                         </span>
                       )}
                     </div>
-                    <h3 className="mt-1.5 text-base font-bold text-zinc-950">
+                    <h3 className="mt-2 text-base font-extrabold text-zinc-950">
                       {b.serviceSnapshot.title}
                     </h3>
                   </div>
 
                   <div className="text-right">
-                    <p className="text-lg font-extrabold text-zinc-950">
+                    <p className="font-mono text-xl font-extrabold text-zinc-950">
                       ₹{b.pricing.totalAmount.toLocaleString("en-IN")}
                     </p>
                     {b.pricing.technicianPayoutAmount > 0 && (
-                      <p className="text-[11px] text-zinc-500">
+                      <p className="font-mono text-[11px] font-semibold text-zinc-500">
                         Tech payout: ₹{b.pricing.technicianPayoutAmount}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="mt-4 grid gap-3 rounded-lg bg-zinc-50 p-3.5 text-xs sm:grid-cols-3">
+                {/* Details Grid */}
+                <div className="mt-4 grid gap-3 border border-zinc-300 bg-[#f5f6f2] p-3.5 text-xs sm:grid-cols-3">
                   <div>
-                    <p className="font-semibold text-zinc-500">Customer</p>
-                    <p className="mt-0.5 font-semibold text-zinc-900">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                      Customer
+                    </p>
+                    <p className="mt-1 font-bold text-zinc-950">
                       {b.customer.name}
                     </p>
-                    <p className="mt-0.5 flex items-center gap-1 text-zinc-600">
-                      <Phone className="h-3 w-3" />
+                    <p className="mt-0.5 flex items-center gap-1 font-mono text-[11px] text-zinc-700">
+                      <Phone className="h-3 w-3 text-[#486500]" />
                       {b.customer.phone}
                     </p>
                   </div>
                   <div>
-                    <p className="font-semibold text-zinc-500">Schedule</p>
-                    <p className="mt-0.5 flex items-center gap-1 font-medium text-zinc-900">
-                      <Calendar className="h-3 w-3 text-blue-600" />
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                      Schedule
+                    </p>
+                    <p className="mt-1 flex items-center gap-1 font-semibold text-zinc-950">
+                      <Calendar className="h-3.5 w-3.5 text-[#486500]" />
                       {b.scheduledDate} · {b.scheduledSlot}
                     </p>
                   </div>
                   <div>
-                    <p className="font-semibold text-zinc-500">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                       Service Address
                     </p>
-                    <p className="mt-0.5 flex items-start gap-1 text-zinc-800">
-                      <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-zinc-400" />
+                    <p className="mt-1 flex items-start gap-1 text-zinc-800">
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#486500]" />
                       <span>
                         {b.address.line1}, {b.address.city} ({b.address.pincode}
                         )
@@ -416,8 +427,10 @@ export default function BusinessBookingsPage() {
                 </div>
 
                 {b.customerNotes && (
-                  <p className="mt-3 text-xs text-zinc-600">
-                    <strong className="text-zinc-800">Customer Notes:</strong>{" "}
+                  <p className="mt-3 text-xs text-zinc-700">
+                    <strong className="font-mono text-[11px] uppercase text-zinc-950">
+                      Customer Notes:
+                    </strong>{" "}
                     {b.customerNotes}
                   </p>
                 )}
@@ -425,26 +438,26 @@ export default function BusinessBookingsPage() {
                 {/* Quote-Based Gate Banner */}
                 {b.status !== "cancelled" && gate.isQuoteBased && (
                   <div
-                    className={`mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs ${
+                    className={`mt-3.5 flex flex-wrap items-center justify-between gap-3 border-2 px-4 py-3 text-xs ${
                       !isQuoteLocked
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                        ? "border-[#09090b] bg-[#f7ffe6] text-[#121900]"
                         : gate.state === "rejected" ||
                           gate.state === "revision_requested" ||
                           gate.state === "expired"
-                        ? "border-red-200 bg-red-50 text-red-900"
-                        : "border-amber-200 bg-amber-50 text-amber-900"
+                        ? "border-red-600 bg-red-50 text-red-900"
+                        : "border-amber-600 bg-amber-50 text-amber-950"
                     }`}
                   >
-                    <div className="flex min-w-0 flex-1 items-start gap-2">
+                    <div className="flex min-w-0 flex-1 items-start gap-2.5">
                       {!isQuoteLocked ? (
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
                       ) : gate.state === "sent" ? (
-                        <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                        <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                       ) : (
-                        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
                       )}
                       <div className="min-w-0">
-                        <p className="font-bold">
+                        <p className="font-extrabold">
                           {gate.state === "approved" &&
                             `Quotation ${gate.quoteNumber} Approved — Ready to Confirm & Assign Technician`}
                           {gate.state === "not_sent" &&
@@ -471,19 +484,19 @@ export default function BusinessBookingsPage() {
                     {isQuoteLocked && needsNewOrRevisedQuote && (
                       <Link
                         href={quoteBuilderHref}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-blue-700"
+                        className="inline-flex shrink-0 items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3 py-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300]"
                       >
                         <FileSpreadsheet className="h-3.5 w-3.5" />
                         {gate.state === "not_sent"
-                          ? "Create & Send Quotation"
-                          : "Send Revised Quotation"}
+                          ? "Create & Send Quote"
+                          : "Send Revised Quote"}
                       </Link>
                     )}
 
                     {isQuoteLocked && gate.state === "draft" && (
                       <Link
                         href={`/business/${businessId}/billing?tab=quotations`}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-amber-700"
+                        className="inline-flex shrink-0 items-center gap-1.5 border border-[#09090b] bg-[#09090b] px-3 py-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#b3fc00] hover:bg-zinc-900"
                       >
                         <Send className="h-3.5 w-3.5" />
                         Send Draft Quote
@@ -493,19 +506,19 @@ export default function BusinessBookingsPage() {
                 )}
 
                 {b.offerStatus === "declined" && b.offerDeclineReason && (
-                  <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  <div className="mt-3 border border-amber-600 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
                     <strong>Previous technician declined:</strong>{" "}
                     {b.offerDeclineReason} — Select another technician below.
                   </div>
                 )}
 
                 {b.technician && b.offerStatus !== "declined" && (
-                  <p className="mt-3 text-xs text-zinc-600">
-                    <strong className="text-zinc-800">
+                  <p className="mt-3 text-xs text-zinc-700">
+                    <strong className="text-zinc-950">
                       Assigned Technician:
                     </strong>{" "}
                     {b.technician.name} ({b.technician.phone}) · Offer:{" "}
-                    <span className="font-semibold uppercase">
+                    <span className="font-mono font-extrabold uppercase text-[#364c00]">
                       {b.offerStatus}
                     </span>
                   </p>
@@ -513,14 +526,14 @@ export default function BusinessBookingsPage() {
 
                 {/* Connected Billing Bar (Quotation / Invoice / PDF) */}
                 {b.status !== "cancelled" && (
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border border-zinc-300 bg-[#f5f6f2] px-3.5 py-2.5 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
                       {b.linkedQuotation ? (
                         <a
                           href={`/api/v1/documents/quotation/${b.linkedQuotation.id}/pdf`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 hover:bg-blue-100"
+                          className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#f7ffe6] px-2.5 py-1 font-mono text-[11px] font-bold text-[#121900] hover:bg-[#b3fc00]"
                         >
                           <FileSpreadsheet className="h-3.5 w-3.5" />
                           {b.linkedQuotation.quoteNumber} (
@@ -531,7 +544,7 @@ export default function BusinessBookingsPage() {
                       {(!b.linkedQuotation || needsNewOrRevisedQuote) && (
                         <Link
                           href={quoteBuilderHref}
-                          className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-white px-2.5 py-1 font-semibold text-blue-700 hover:bg-blue-50"
+                          className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-[#09090b] hover:bg-[#b3fc00]"
                         >
                           <FileSpreadsheet className="h-3.5 w-3.5" />
                           {b.linkedQuotation
@@ -545,7 +558,7 @@ export default function BusinessBookingsPage() {
                           href={`/api/v1/documents/invoice/${b.linkedInvoice.id}/pdf`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-100"
+                          className="inline-flex items-center gap-1.5 border border-emerald-700 bg-emerald-50 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
                         >
                           <Download className="h-3.5 w-3.5" />
                           {b.linkedInvoice.invoiceNumber} PDF (
@@ -557,15 +570,15 @@ export default function BusinessBookingsPage() {
                           disabled={isBusy || isQuoteLocked}
                           title={isQuoteLocked ? gate.reason : undefined}
                           onClick={() => generateBookingInvoice(b.id)}
-                          className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-white px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 border border-zinc-900 bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-zinc-900 hover:bg-[#f7ffe6] disabled:cursor-not-allowed disabled:opacity-45"
                         >
-                          <FileText className="h-3.5 w-3.5" />
+                          <FileText className="h-3.5 w-3.5 text-[#486500]" />
                           Generate &amp; Email Invoice
                         </button>
                       )}
                     </div>
 
-                    <span className="text-[11px] text-zinc-500">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                       Pricing: {b.serviceSnapshot.pricingType}
                     </span>
                   </div>
@@ -573,9 +586,9 @@ export default function BusinessBookingsPage() {
 
                 {/* Dispatch Controls */}
                 {canDispatch && (
-                  <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-zinc-100 pt-4">
-                    <div className="flex flex-1 flex-wrap items-end gap-2">
-                      <div className="min-w-[230px] flex-1 sm:max-w-xs">
+                  <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-zinc-200 pt-4">
+                    <div className="flex flex-1 flex-wrap items-end gap-2.5">
+                      <div className="min-w-[240px] flex-1 sm:max-w-xs">
                         <AnimatedDropdown
                           placeholder={
                             isQuoteLocked
@@ -606,7 +619,7 @@ export default function BusinessBookingsPage() {
                             technicianProfileId: chosenTech,
                           })
                         }
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b] disabled:translate-x-0 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
                       >
                         {isBusy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -628,7 +641,7 @@ export default function BusinessBookingsPage() {
                           onClick={() =>
                             dispatchAction(b.id, { action: "confirm" })
                           }
-                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex items-center gap-1 border border-[#09090b] bg-[#f7ffe6] px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#09090b] hover:bg-[#b3fc00] disabled:cursor-not-allowed disabled:opacity-45"
                         >
                           {isQuoteLocked && <Lock className="h-3 w-3" />}
                           Confirm Only
@@ -640,7 +653,7 @@ export default function BusinessBookingsPage() {
                         onClick={() =>
                           dispatchAction(b.id, { action: "cancel" })
                         }
-                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
+                        className="inline-flex items-center gap-1 border border-red-600 bg-white px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-red-600 hover:bg-red-50 disabled:opacity-55"
                       >
                         <XCircle className="h-3.5 w-3.5" />
                         Cancel

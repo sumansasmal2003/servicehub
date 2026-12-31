@@ -46,15 +46,42 @@ const CATEGORY_META: Record<
   CategoryKey,
   { icon: LucideIcon; wrapClass: string }
 > = {
-  booking: { icon: Briefcase, wrapClass: "bg-blue-50 text-blue-600" },
-  quotation: { icon: FileText, wrapClass: "bg-indigo-50 text-indigo-600" },
-  invoice: { icon: ReceiptText, wrapClass: "bg-sky-50 text-sky-600" },
-  order: { icon: Package, wrapClass: "bg-purple-50 text-purple-600" },
-  review: { icon: Star, wrapClass: "bg-amber-50 text-amber-600" },
-  payout: { icon: Wallet, wrapClass: "bg-emerald-50 text-emerald-600" },
-  kyc: { icon: ShieldCheck, wrapClass: "bg-emerald-50 text-emerald-700" },
-  moderation: { icon: Ban, wrapClass: "bg-red-50 text-red-600" },
-  system: { icon: Info, wrapClass: "bg-zinc-100 text-zinc-600" },
+  booking: {
+    icon: Briefcase,
+    wrapClass: "border-[#09090b] bg-[#b3fc00] text-[#09090b]",
+  },
+  quotation: {
+    icon: FileText,
+    wrapClass: "border-[#09090b] bg-[#f7ffe6] text-[#121900]",
+  },
+  invoice: {
+    icon: ReceiptText,
+    wrapClass: "border-[#09090b] bg-[#09090b] text-[#b3fc00]",
+  },
+  order: {
+    icon: Package,
+    wrapClass: "border-[#09090b] bg-[#f7ffe6] text-[#364c00]",
+  },
+  review: {
+    icon: Star,
+    wrapClass: "border-amber-600 bg-amber-50 text-amber-800",
+  },
+  payout: {
+    icon: Wallet,
+    wrapClass: "border-[#09090b] bg-[#b3fc00] text-[#09090b]",
+  },
+  kyc: {
+    icon: ShieldCheck,
+    wrapClass: "border-[#09090b] bg-[#09090b] text-[#b3fc00]",
+  },
+  moderation: {
+    icon: Ban,
+    wrapClass: "border-red-600 bg-red-50 text-red-700",
+  },
+  system: {
+    icon: Info,
+    wrapClass: "border-zinc-400 bg-[#f5f6f2] text-zinc-800",
+  },
 };
 
 function formatRelativeTime(isoDate: string, nowMs: number): string {
@@ -70,7 +97,7 @@ function formatRelativeTime(isoDate: string, nowMs: number): string {
   if (diffHr < 24) return `${diffHr}h ago`;
   const diffDay = Math.floor(diffHr / 24);
   if (diffDay < 7) return `${diffDay}d ago`;
-  return new Date(createdMs).toLocaleDateString();
+  return new Date(createdMs).toLocaleDateString("en-IN");
 }
 
 export function NotificationBell() {
@@ -260,12 +287,14 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
+        aria-label={`Notifications${
+          unreadCount > 0 ? ` (${unreadCount} unread)` : ""
+        }`}
         aria-expanded={open}
-        className={`relative inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
+        className={`relative inline-flex h-10 w-10 items-center justify-center border transition-all ${
           open
-            ? "border-blue-300 bg-blue-50 text-blue-700"
-            : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
+            ? "border-[#09090b] bg-[#b3fc00] text-[#09090b] shadow-[3px_3px_0px_#09090b]"
+            : "border-[#09090b] bg-white text-zinc-900 hover:bg-[#f7ffe6]"
         }`}
       >
         <Bell className="h-[18px] w-[18px]" />
@@ -275,7 +304,7 @@ export function NotificationBell() {
             initial={{ scale: 0.7 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 500, damping: 24 }}
-            className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-extrabold text-white ring-2 ring-white"
+            className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center border border-[#09090b] bg-[#09090b] px-1 font-mono text-[10px] font-black text-[#b3fc00]"
           >
             {unreadCount > 9 ? "9+" : unreadCount}
           </motion.span>
@@ -285,33 +314,33 @@ export function NotificationBell() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.98 }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
-            className="fixed inset-x-3 top-[74px] z-50 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl shadow-slate-200/80 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-[400px]"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 4 }}
+            transition={{ duration: 0.14, ease: "easeOut" }}
+            className="fixed inset-x-3 top-[70px] z-50 overflow-hidden border-2 border-[#09090b] bg-white shadow-[8px_8px_0px_#09090b] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-[410px]"
           >
-            {/* Header */}
-            <div className="border-b border-zinc-100 px-4 pb-3 pt-4">
+            {/* Obsidian Header */}
+            <div className="border-b-2 border-[#b3fc00] bg-[#09090b] px-4 pb-3.5 pt-4 text-white">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-extrabold text-zinc-950">
+                  <h3 className="font-mono text-xs font-extrabold uppercase tracking-[0.16em] text-white">
                     Notifications
                   </h3>
                   {unreadCount > 0 && (
-                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
+                    <span className="bg-[#b3fc00] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#09090b]">
                       {unreadCount} new
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   {unreadCount > 0 && (
                     <button
                       type="button"
                       disabled={actionBusy}
                       onClick={handleMarkAllRead}
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-blue-600 hover:bg-blue-50 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 border border-zinc-700 bg-zinc-900 px-2 py-1 font-mono text-[10px] font-bold uppercase text-[#b3fc00] hover:border-[#b3fc00] disabled:opacity-50"
                     >
                       <CheckCheck className="h-3.5 w-3.5" />
                       Mark all
@@ -321,15 +350,15 @@ export function NotificationBell() {
                     type="button"
                     onClick={() => setOpen(false)}
                     aria-label="Close notifications"
-                    className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                    className="border border-zinc-700 bg-zinc-900 p-1 text-zinc-300 hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b]"
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </div>
               </div>
 
-              {/* Animated Segmented Filter */}
-              <div className="mt-3 grid grid-cols-2 rounded-xl border border-zinc-200/80 bg-zinc-50 p-1">
+              {/* Sharp Segmented Filter */}
+              <div className="mt-3 grid grid-cols-2 border border-zinc-800 bg-zinc-950 p-0.5">
                 {(["all", "unread"] as const).map((tabKey) => {
                   const active = filter === tabKey;
                   return (
@@ -340,26 +369,13 @@ export function NotificationBell() {
                         setFilter(tabKey);
                         fetchNotifications({ overrideFilter: tabKey });
                       }}
-                      className={`relative rounded-lg py-1.5 text-xs font-semibold capitalize transition-colors ${
+                      className={`py-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider transition-colors ${
                         active
-                          ? "text-zinc-950"
-                          : "text-zinc-500 hover:text-zinc-800"
+                          ? "bg-[#b3fc00] text-[#09090b]"
+                          : "text-zinc-400 hover:text-white"
                       }`}
                     >
-                      {active && (
-                        <motion.span
-                          layoutId="notification-filter-pill"
-                          transition={{
-                            type: "spring",
-                            stiffness: 420,
-                            damping: 32,
-                          }}
-                          className="absolute inset-0 rounded-lg bg-white shadow-2xs"
-                        />
-                      )}
-                      <span className="relative z-10">
-                        {tabKey === "all" ? "All Updates" : "Unread Only"}
-                      </span>
+                      {tabKey === "all" ? "All Updates" : "Unread Only"}
                     </button>
                   );
                 })}
@@ -367,23 +383,23 @@ export function NotificationBell() {
             </div>
 
             {/* Notification List */}
-            <div className="max-h-[380px] overflow-y-auto divide-y divide-zinc-100">
+            <div className="max-h-[380px] divide-y divide-zinc-200 overflow-y-auto">
               {loading && notifications.length === 0 ? (
-                <div className="flex items-center justify-center py-12 text-xs text-zinc-500">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+                <div className="flex items-center justify-center py-12 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
                   Loading updates...
                 </div>
               ) : notifications.length === 0 ? (
                 <div className="px-6 py-12 text-center">
-                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-zinc-400">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-zinc-700">
                     <Bell className="h-5 w-5" />
                   </div>
-                  <p className="mt-3 text-sm font-bold text-zinc-800">
+                  <p className="mt-3 text-sm font-extrabold text-zinc-950">
                     {filter === "unread"
                       ? "You're all caught up"
                       : "No notifications yet"}
                   </p>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-600">
                     {filter === "unread"
                       ? "All recent alerts have been read."
                       : "Booking updates, quotes, orders, and payouts will appear here."}
@@ -400,8 +416,8 @@ export function NotificationBell() {
                       key={item.id}
                       className={`group relative flex items-start gap-3 px-4 py-3.5 transition-colors ${
                         item.isRead
-                          ? "bg-white hover:bg-zinc-50/80"
-                          : "bg-blue-50/45 hover:bg-blue-50/75"
+                          ? "bg-white hover:bg-[#f5f6f2]"
+                          : "bg-[#f7ffe6] hover:bg-[#f0fecc]"
                       }`}
                     >
                       <button
@@ -410,7 +426,7 @@ export function NotificationBell() {
                         className="flex min-w-0 flex-1 items-start gap-3 text-left"
                       >
                         <div
-                          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${meta.wrapClass}`}
+                          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border ${meta.wrapClass}`}
                         >
                           <Icon className="h-4 w-4" />
                         </div>
@@ -420,20 +436,20 @@ export function NotificationBell() {
                             <p
                               className={`text-xs leading-snug ${
                                 item.isRead
-                                  ? "font-semibold text-zinc-800"
-                                  : "font-bold text-zinc-950"
+                                  ? "font-bold text-zinc-800"
+                                  : "font-extrabold text-zinc-950"
                               }`}
                             >
                               {item.title}
                             </p>
                             {!item.isRead && (
-                              <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-blue-600" />
+                              <span className="mt-1 h-2 w-2 shrink-0 border border-[#09090b] bg-[#b3fc00]" />
                             )}
                           </div>
-                          <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-600">
+                          <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-700">
                             {item.message}
                           </p>
-                          <p className="mt-1.5 text-[10px] font-medium text-zinc-400">
+                          <p className="mt-1.5 font-mono text-[10px] font-semibold uppercase text-zinc-500">
                             {formatRelativeTime(item.createdAt, nowMs)}
                           </p>
                         </div>
@@ -446,7 +462,7 @@ export function NotificationBell() {
                           handleDeleteOne(item.id);
                         }}
                         aria-label="Remove notification"
-                        className="mt-0.5 shrink-0 rounded-lg p-1 text-zinc-300 opacity-100 transition-colors hover:bg-red-50 hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100"
+                        className="mt-0.5 shrink-0 border border-transparent p-1 text-zinc-400 opacity-100 transition-colors hover:border-red-600 hover:bg-red-50 hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -458,15 +474,16 @@ export function NotificationBell() {
 
             {/* Footer */}
             {hasReadItems && filter === "all" && (
-              <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50/70 px-4 py-2.5">
-                <span className="text-[11px] text-zinc-400">
+              <div className="flex items-center justify-between border-t border-[#09090b] bg-[#f5f6f2] px-4 py-2.5">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-zinc-500">
+                  <span className="h-1.5 w-1.5 bg-[#486500]" />
                   Live updates active
                 </span>
                 <button
                   type="button"
                   disabled={actionBusy}
                   onClick={handleClearRead}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-600 hover:text-red-600 disabled:opacity-50"
+                  className="inline-flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase text-zinc-700 hover:text-red-600 disabled:opacity-50"
                 >
                   <Trash2 className="h-3 w-3" />
                   Clear read

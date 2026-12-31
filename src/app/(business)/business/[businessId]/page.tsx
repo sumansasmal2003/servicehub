@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   AlertTriangle,
+  ArrowUpRight,
   CheckCircle2,
   Clock,
   FileText,
   Loader2,
+  MapPin,
   Package,
   Settings,
   UserPlus,
@@ -27,9 +29,9 @@ interface WorkspaceData {
     address: { line1: string; city: string; state: string; pincode: string };
     servicePincodes: string[];
     kyc: { status: "pending" | "approved" | "rejected"; rejectionReason?: string };
-    commissionRate: number;
+    commissionRate?: number;
     walletBalance: number;
-    sector: { name: string } | null;
+    sector: { name: string; defaultCommissionRate?: number } | null;
   };
   stats: {
     totalTechnicians: number;
@@ -38,8 +40,10 @@ interface WorkspaceData {
     activeBookings: number;
     activeProducts: number;
     pendingOrders: number;
-    openQuotations: number;
-    pendingInvoices: number;
+    openQuotations?: number;
+    totalQuotations?: number;
+    pendingInvoices?: number;
+    unpaidInvoices?: number;
   };
 }
 
@@ -56,7 +60,9 @@ export default function BusinessWorkspaceOverviewPage() {
       setLoading(true);
       setError("");
       try {
-        const res = await fetch(`/api/v1/business/${businessId}`);
+        const res = await fetch(`/api/v1/business/${businessId}`, {
+          cache: "no-store",
+        });
         const json = await res.json();
         if (!res.ok || !json.success) {
           setError(json.message || "Unable to load business workspace.");
@@ -74,8 +80,8 @@ export default function BusinessWorkspaceOverviewPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      <div className="flex items-center justify-center py-20 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
         Loading business workspace...
       </div>
     );
@@ -83,43 +89,54 @@ export default function BusinessWorkspaceOverviewPage() {
 
   if (error || !data) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+      <div className="border border-red-600 bg-red-50 p-5 text-xs font-semibold text-red-700">
         {error || "Workspace unavailable."}
       </div>
     );
   }
 
   const { business, stats } = data;
+  const commissionRate =
+    business.commissionRate ?? business.sector?.defaultCommissionRate ?? 10;
+  const quoteCount = stats.openQuotations ?? stats.totalQuotations ?? 0;
+  const unpaidCount = stats.pendingInvoices ?? stats.unpaidInvoices ?? 0;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
-              {business.name}
-            </h1>
-            <span className="rounded-md bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
-              {business.sector?.name}
+            <span className="border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+              {business.sector?.name || "WORKSPACE"}
+            </span>
+            <span className="border border-zinc-300 bg-white px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
+              COMMISSION: {commissionRate}%
             </span>
           </div>
-          <p className="mt-1 text-sm text-zinc-500">
-            {business.address.line1}, {business.address.city}, {business.address.state} ·{" "}
-            Platform Commission: <strong className="text-zinc-800">{business.commissionRate}%</strong>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
+            {business.name}
+          </h1>
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-600">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#486500]" />
+            <span>
+              {business.address.line1}, {business.address.city},{" "}
+              {business.address.state} ({business.address.pincode})
+            </span>
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href={`/business/${business.id}/technicians`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b]"
           >
             <UserPlus className="h-4 w-4" />
             Onboard Technician
           </Link>
           <Link
             href={`/business/${business.id}/settings`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-zinc-950 transition-colors hover:bg-[#f7ffe6]"
           >
             <Settings className="h-4 w-4" />
             Settings
@@ -129,80 +146,106 @@ export default function BusinessWorkspaceOverviewPage() {
 
       {/* KYC Status Banner */}
       {business.kyc.status === "pending" && (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+        <div className="flex items-start gap-3 border-2 border-amber-600 bg-amber-50 p-4 text-xs text-amber-950">
+          <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
           <div>
-            <p className="font-semibold">KYC Verification Pending</p>
-            <p className="mt-0.5 text-xs text-amber-800">
-              An admin is reviewing your business submission. You can onboard technicians and configure your workspace now; public marketplace visibility unlocks upon approval.
+            <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider">
+              KYC Verification Pending
+            </p>
+            <p className="mt-1 leading-relaxed text-amber-900">
+              An admin is reviewing your business submission. You can onboard
+              technicians and configure your workspace now; public marketplace
+              visibility unlocks upon approval.
             </p>
           </div>
         </div>
       )}
 
       {business.kyc.status === "approved" && (
-        <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-          <span>
-            <strong>Verified Business:</strong> KYC approved and ready for live operations.
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-[#09090b] bg-[#f7ffe6] px-4 py-3 text-xs text-[#121900]">
+          <span className="flex items-center gap-2 font-semibold">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#486500]" />
+            <span>
+              <strong className="font-extrabold uppercase">
+                Verified Business:
+              </strong>{" "}
+              KYC approved and ready for live operations.
+            </span>
           </span>
+          {business.slug && (
+            <Link
+              href={`/store/${business.slug}`}
+              target="_blank"
+              className="inline-flex items-center gap-1 border border-[#09090b] bg-[#b3fc00] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300]"
+            >
+              Open Live Storefront
+              <ArrowUpRight className="h-3 w-3" />
+            </Link>
+          )}
         </div>
       )}
 
       {business.kyc.status === "rejected" && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-red-600 bg-red-50 p-4 text-xs text-red-900">
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
             <div>
-              <p className="font-semibold">KYC Verification Rejected</p>
-              <p className="mt-0.5 text-xs">
-                {business.kyc.rejectionReason || "Please review your business details and resubmit."}
+              <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider">
+                KYC Verification Rejected
+              </p>
+              <p className="mt-1">
+                {business.kyc.rejectionReason ||
+                  "Please review your business details and resubmit."}
               </p>
             </div>
           </div>
           <Link
             href={`/business/${business.id}/settings`}
-            className="rounded-lg bg-red-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-700"
+            className="border border-red-700 bg-red-600 px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase tracking-wider text-white hover:bg-red-700"
           >
-            Fix & Resubmit KYC
+            Fix &amp; Resubmit KYC
           </Link>
         </div>
       )}
 
-            {/* Workspace KPIs */}
+      {/* Workspace KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Link
           href={`/business/${business.id}/technicians`}
-          className="rounded-xl border border-zinc-200 bg-white p-5 transition-colors hover:border-blue-300"
+          className="group border border-[#09090b] bg-white p-5 transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#09090b]"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
               Active Technicians
             </span>
-            <Wrench className="h-4 w-4 text-blue-600" />
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-[#09090b] transition-colors group-hover:bg-[#b3fc00]">
+              <Wrench className="h-4 w-4" />
+            </span>
           </div>
-          <p className="mt-3 text-3xl font-bold text-zinc-950">
+          <p className="mt-4 font-mono text-3xl font-extrabold text-zinc-950">
             {stats.totalTechnicians}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1.5 text-xs font-medium text-zinc-600">
             {stats.availableTechnicians} currently available
           </p>
         </Link>
 
         <Link
           href={`/business/${business.id}/bookings`}
-          className="rounded-xl border border-zinc-200 bg-white p-5 transition-colors hover:border-blue-300"
+          className="group border border-[#09090b] bg-white p-5 transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#09090b]"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-              Services & Bookings
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Services &amp; Bookings
             </span>
-            <CheckCircle2 className="h-4 w-4 text-blue-600" />
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-[#09090b] transition-colors group-hover:bg-[#b3fc00]">
+              <CheckCircle2 className="h-4 w-4" />
+            </span>
           </div>
-          <p className="mt-3 text-3xl font-bold text-zinc-950">
+          <p className="mt-4 font-mono text-3xl font-extrabold text-zinc-950">
             {stats.activeServices}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1.5 text-xs font-medium text-zinc-600">
             {stats.activeBookings} active booking
             {stats.activeBookings === 1 ? "" : "s"}
           </p>
@@ -210,69 +253,86 @@ export default function BusinessWorkspaceOverviewPage() {
 
         <Link
           href={`/business/${business.id}/products`}
-          className="rounded-xl border border-zinc-200 bg-white p-5 transition-colors hover:border-blue-300"
+          className="group border border-[#09090b] bg-white p-5 transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#09090b]"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-              Products & Orders
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Products &amp; Orders
             </span>
-            <Package className="h-4 w-4 text-blue-600" />
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-[#09090b] transition-colors group-hover:bg-[#b3fc00]">
+              <Package className="h-4 w-4" />
+            </span>
           </div>
-          <p className="mt-3 text-3xl font-bold text-zinc-950">
+          <p className="mt-4 font-mono text-3xl font-extrabold text-zinc-950">
             {stats.activeProducts}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1.5 text-xs font-medium text-zinc-600">
             {stats.pendingOrders} open order
-            {stats.pendingOrders === 1 ? "" : "s"} · {stats.openQuotations} quote
-            {stats.openQuotations === 1 ? "" : "s"}
+            {stats.pendingOrders === 1 ? "" : "s"} · {quoteCount} quote
+            {quoteCount === 1 ? "" : "s"}
           </p>
         </Link>
 
         <Link
           href={`/business/${business.id}/billing`}
-          className="rounded-xl border border-zinc-200 bg-white p-5 transition-colors hover:border-blue-300"
+          className="group border border-[#09090b] bg-[#09090b] p-5 text-white transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#b3fc00]"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400">
               Wallet Balance
             </span>
-            <Wallet className="h-4 w-4 text-emerald-600" />
+            <span className="flex h-8 w-8 items-center justify-center bg-[#b3fc00] text-[#09090b]">
+              <Wallet className="h-4 w-4" />
+            </span>
           </div>
-          <p className="mt-3 text-3xl font-bold text-zinc-950">
-            ₹{business.walletBalance.toLocaleString("en-IN")}
+          <p className="mt-4 font-mono text-3xl font-extrabold text-[#b3fc00]">
+            ₹{(business.walletBalance ?? 0).toLocaleString("en-IN")}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
-            {stats.pendingInvoices} unpaid invoice
-            {stats.pendingInvoices === 1 ? "" : "s"}
+          <p className="mt-1.5 text-xs font-medium text-zinc-400">
+            {unpaidCount} unpaid invoice{unpaidCount === 1 ? "" : "s"}
           </p>
         </Link>
       </div>
 
-
       {/* Service Coverage */}
-      <div className="rounded-xl border border-zinc-200 bg-white p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-zinc-950">
-            <FileText className="h-4 w-4 text-blue-600" />
-            Serviceable Pincodes
+      <div className="border border-[#09090b] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3.5">
+          <h2 className="flex items-center gap-2 text-sm font-extrabold text-zinc-950">
+            <span className="flex h-7 w-7 items-center justify-center border border-[#09090b] bg-[#b3fc00] text-[#09090b]">
+              <FileText className="h-3.5 w-3.5" />
+            </span>
+            Serviceable Pincodes ({business.servicePincodes.length})
           </h2>
           <Link
             href={`/business/${business.id}/settings`}
-            className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+            className="border border-[#09090b] bg-[#f7ffe6] px-3 py-1 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#b3fc00]"
           >
-            Edit coverage
+            Edit Coverage
           </Link>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {business.servicePincodes.map((pin) => (
-            <span
-              key={pin}
-              className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono text-xs font-medium text-zinc-700"
-            >
-              {pin}
-            </span>
-          ))}
-        </div>
+
+        {business.servicePincodes.length === 0 ? (
+          <p className="mt-4 text-xs text-zinc-500">
+            No service pincodes configured yet. Open Settings to auto-fill a
+            100 km radius from your store GPS.
+          </p>
+        ) : (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {business.servicePincodes.slice(0, 60).map((pin) => (
+              <span
+                key={pin}
+                className="border border-zinc-300 bg-[#f5f6f2] px-2.5 py-1 font-mono text-xs font-bold text-zinc-900"
+              >
+                {pin}
+              </span>
+            ))}
+            {business.servicePincodes.length > 60 && (
+              <span className="border border-[#09090b] bg-[#b3fc00] px-2.5 py-1 font-mono text-xs font-extrabold text-[#09090b]">
+                +{business.servicePincodes.length - 60} MORE
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -17,7 +17,6 @@ import {
   Loader2,
   MapPin,
   Package,
-  Phone,
   Radar,
   RefreshCw,
   ShieldCheck,
@@ -191,28 +190,28 @@ const PAYOUT_TYPE_OPTIONS: DropdownOption[] = [
 function approvalBadgeClass(status: string): string {
   switch (status) {
     case "approved":
-      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+      return "border-[#09090b] bg-[#b3fc00] text-[#09090b]";
     case "pending":
-      return "bg-amber-50 text-amber-700 border-amber-200";
+      return "border-amber-600 bg-amber-50 text-amber-900";
     case "rejected":
-      return "bg-red-50 text-red-700 border-red-200";
+      return "border-red-600 bg-red-50 text-red-700";
     default:
-      return "bg-zinc-100 text-zinc-700 border-zinc-200";
+      return "border-zinc-400 bg-zinc-200 text-zinc-700";
   }
 }
 
 function deliveryStatusBadge(status: string): string {
   switch (status) {
     case "delivered":
-      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+      return "border-[#09090b] bg-[#b3fc00] text-[#09090b]";
     case "out_for_delivery":
     case "picked_up":
-      return "bg-blue-50 text-blue-700 border-blue-200";
+      return "border-[#09090b] bg-[#09090b] text-[#b3fc00]";
     case "assigned":
     case "accepted":
-      return "bg-indigo-50 text-indigo-700 border-indigo-200";
+      return "border-[#09090b] bg-[#f7ffe6] text-[#121900]";
     default:
-      return "bg-amber-50 text-amber-700 border-amber-200";
+      return "border-amber-600 bg-amber-50 text-amber-900";
   }
 }
 
@@ -247,9 +246,9 @@ export default function BusinessDeliveryFleetPage() {
   const [drawerError, setDrawerError] = useState("");
 
   // Approval / Terms Form State inside Drawer
-  const [payoutType, setPayoutType] = useState<"fixed_per_delivery" | "base_plus_km">(
-    "fixed_per_delivery"
-  );
+  const [payoutType, setPayoutType] = useState<
+    "fixed_per_delivery" | "base_plus_km"
+  >("fixed_per_delivery");
   const [basePayoutAmount, setBasePayoutAmount] = useState("40");
   const [perKmRate, setPerKmRate] = useState("6");
   const [maxConcurrentOrders, setMaxConcurrentOrders] = useState("3");
@@ -340,7 +339,10 @@ export default function BusinessDeliveryFleetPage() {
     if (!detail) return;
     setDrawerError("");
 
-    if ((action === "reject" || action === "suspend") && actionReason.trim().length < 4) {
+    if (
+      (action === "reject" || action === "suspend") &&
+      actionReason.trim().length < 4
+    ) {
       setDrawerError("Enter a clear reason (at least 4 characters).");
       return;
     }
@@ -417,14 +419,17 @@ export default function BusinessDeliveryFleetPage() {
   return (
     <div className="space-y-6">
       {/* Header & Invite Link */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
+          <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+            HYPERLOCAL LOGISTICS
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
             Delivery Fleet &amp; Smart Dispatch
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Verify partner PAN, Aadhaar, and bank details, configure per-order
-            payouts, and dispatch product orders by live proximity.
+          <p className="mt-1 text-sm text-zinc-600">
+            Verify partner KYC and bank details, configure per-order payouts,
+            and dispatch product orders by live GPS proximity.
           </p>
         </div>
 
@@ -432,20 +437,20 @@ export default function BusinessDeliveryFleetPage() {
           <button
             type="button"
             onClick={handleCopyInviteLink}
-            className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100"
+            className="inline-flex items-center gap-2 border border-[#09090b] bg-[#b3fc00] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b]"
           >
             {copiedInvite ? (
-              <Check className="h-3.5 w-3.5" />
+              <Check className="h-3.5 w-3.5 stroke-[2.5]" />
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
-            {copiedInvite ? "Registration Link Copied!" : "Copy Rider Signup Link"}
+            {copiedInvite ? "Signup Link Copied" : "Copy Rider Signup Link"}
           </button>
 
           <button
             type="button"
             onClick={loadData}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-zinc-950 hover:bg-[#f7ffe6]"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -455,78 +460,90 @@ export default function BusinessDeliveryFleetPage() {
 
       {/* KPI Strip */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          {
-            label: "Pending KYC Approvals",
-            value: summary.pending,
-            sub: "Awaiting verification",
-            icon: Clock,
-            tone: "text-amber-600 bg-amber-50",
-          },
-          {
-            label: "Approved Fleet",
-            value: summary.approved,
-            sub: `${summary.total} total applications`,
-            icon: UserCheck,
-            tone: "text-blue-600 bg-blue-50",
-          },
-          {
-            label: "Online Right Now",
-            value: summary.onlineNow,
-            sub: "Ready for smart dispatch",
-            icon: Radar,
-            tone: "text-emerald-600 bg-emerald-50",
-          },
-          {
-            label: "Orders Awaiting Rider",
-            value: unassignedOrdersCount,
-            sub: `${orders.length} active product orders`,
-            icon: Package,
-            tone: "text-indigo-600 bg-indigo-50",
-          },
-        ].map((card) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={card.label}
-              className="rounded-2xl border border-zinc-200 bg-white p-5"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-zinc-500">
-                  {card.label}
-                </p>
-                <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl ${card.tone}`}
-                >
-                  <Icon className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="mt-3 text-3xl font-extrabold tracking-tight text-zinc-950">
-                {card.value}
-              </p>
-              <p className="mt-1 text-xs text-zinc-500">{card.sub}</p>
-            </div>
-          );
-        })}
+        <div className="border border-[#09090b] bg-white p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Pending KYC Approvals
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center border border-amber-600 bg-amber-50 text-amber-800">
+              <Clock className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-amber-700">
+            {summary.pending}
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">Awaiting verification</p>
+        </div>
+
+        <div className="border border-[#09090b] bg-white p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Approved Fleet
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-[#09090b]">
+              <UserCheck className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-zinc-950">
+            {summary.approved}
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">
+            {summary.total} total applications
+          </p>
+        </div>
+
+        <div className="border border-[#09090b] bg-[#09090b] p-5 text-white">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              Online Right Now
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center bg-[#b3fc00] text-[#09090b]">
+              <Radar className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-[#b3fc00]">
+            {summary.onlineNow}
+          </p>
+          <p className="mt-1 text-xs text-zinc-400">
+            Ready for smart dispatch
+          </p>
+        </div>
+
+        <div className="border border-[#09090b] bg-white p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Orders Awaiting Rider
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f7ffe6] text-[#364c00]">
+              <Package className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-zinc-950">
+            {unassignedOrdersCount}
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">
+            {orders.length} active product orders
+          </p>
+        </div>
       </div>
 
       {/* Feedback Alerts */}
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+        <div className="flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
       {notice && (
-        <div className="flex items-start justify-between gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
+        <div className="flex items-start justify-between gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#486500]" />
             {notice}
           </span>
           <button
             type="button"
             onClick={() => setNotice("")}
-            className="text-emerald-700 hover:text-emerald-950"
+            className="text-[#364c00] hover:text-[#09090b]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -534,14 +551,14 @@ export default function BusinessDeliveryFleetPage() {
       )}
 
       {/* Tabs & Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-3">
-        <div className="inline-flex rounded-xl border border-zinc-200 bg-white p-1">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#09090b] pb-3.5">
+        <div className="inline-flex border border-[#09090b] bg-white p-0.5">
           <button
             type="button"
             onClick={() => setActiveTab("fleet")}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition-colors ${
               activeTab === "fleet"
-                ? "bg-blue-600 text-white"
+                ? "bg-[#b3fc00] text-[#09090b]"
                 : "text-zinc-600 hover:text-zinc-950"
             }`}
           >
@@ -549,10 +566,10 @@ export default function BusinessDeliveryFleetPage() {
             Fleet &amp; Approvals
             {summary.pending > 0 && (
               <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                className={`px-1.5 py-0.5 font-mono text-[10px] font-bold ${
                   activeTab === "fleet"
-                    ? "bg-white/20 text-white"
-                    : "bg-amber-100 text-amber-800"
+                    ? "bg-[#09090b] text-[#b3fc00]"
+                    : "bg-amber-100 text-amber-900"
                 }`}
               >
                 {summary.pending}
@@ -563,9 +580,9 @@ export default function BusinessDeliveryFleetPage() {
           <button
             type="button"
             onClick={() => setActiveTab("dispatch")}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition-colors ${
               activeTab === "dispatch"
-                ? "bg-blue-600 text-white"
+                ? "bg-[#b3fc00] text-[#09090b]"
                 : "text-zinc-600 hover:text-zinc-950"
             }`}
           >
@@ -573,10 +590,10 @@ export default function BusinessDeliveryFleetPage() {
             Order Dispatch Queue
             {unassignedOrdersCount > 0 && (
               <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                className={`px-1.5 py-0.5 font-mono text-[10px] font-bold ${
                   activeTab === "dispatch"
-                    ? "bg-white/20 text-white"
-                    : "bg-blue-100 text-blue-800"
+                    ? "bg-[#09090b] text-[#b3fc00]"
+                    : "bg-zinc-200 text-zinc-900"
                 }`}
               >
                 {unassignedOrdersCount}
@@ -586,7 +603,7 @@ export default function BusinessDeliveryFleetPage() {
         </div>
 
         {activeTab === "fleet" && (
-          <div className="w-52">
+          <div className="w-56">
             <AnimatedDropdown
               options={STATUS_FILTER_OPTIONS}
               value={statusFilter}
@@ -598,48 +615,48 @@ export default function BusinessDeliveryFleetPage() {
 
       {/* Content */}
       {loading ? (
-        <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+        <div className="flex items-center justify-center py-20 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading delivery operations...
         </div>
       ) : activeTab === "fleet" ? (
         partners.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-14 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-zinc-400">
+          <div className="border-2 border-dashed border-[#09090b] bg-white p-14 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center border border-[#09090b] bg-[#b3fc00] text-[#09090b]">
               <Bike className="h-6 w-6" />
             </div>
-            <p className="mt-4 text-sm font-bold text-zinc-900">
+            <p className="mt-4 text-sm font-extrabold text-zinc-950">
               No delivery partners found
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
-              Share your rider signup link above so delivery boys can apply with
-              their PAN, Aadhaar, vehicle, and bank details.
+            <p className="mt-1 text-xs text-zinc-600">
+              Share your rider signup link above so delivery partners can apply
+              with their KYC, vehicle, and bank payout details.
             </p>
             <button
               type="button"
               onClick={handleCopyInviteLink}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+              className="mt-4 inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300]"
             >
               <Copy className="h-3.5 w-3.5" />
               Copy Rider Signup Link
             </button>
           </div>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-5 lg:grid-cols-2">
             {partners.map((p) => (
               <div
                 key={p.id}
-                className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-5 transition-colors hover:border-zinc-300"
+                className="flex flex-col justify-between border border-[#09090b] bg-white p-5 transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#09090b]"
               >
                 <div>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-bold text-zinc-950">
+                        <h3 className="text-base font-extrabold text-zinc-950">
                           {p.name}
                         </h3>
                         <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${approvalBadgeClass(
+                          className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${approvalBadgeClass(
                             p.approvalStatus
                           )}`}
                         >
@@ -647,49 +664,49 @@ export default function BusinessDeliveryFleetPage() {
                         </span>
                         {p.approvalStatus === "approved" && (
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                            className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
                               p.availabilityStatus === "online"
-                                ? "bg-emerald-100 text-emerald-700"
+                                ? "border-[#09090b] bg-[#09090b] text-[#b3fc00]"
                                 : p.availabilityStatus === "busy"
-                                ? "bg-amber-100 text-amber-700"
-                                : "bg-zinc-100 text-zinc-500"
+                                ? "border-amber-600 bg-amber-50 text-amber-900"
+                                : "border-zinc-300 bg-zinc-100 text-zinc-600"
                             }`}
                           >
                             {p.availabilityStatus}
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-xs text-zinc-500">
-                        {p.email} · {p.phone}
+                      <p className="mt-1 text-xs text-zinc-600">
+                        {p.email} · <span className="font-mono">{p.phone}</span>
                       </p>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => openInspectDrawer(p.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+                      className={`inline-flex items-center gap-1.5 border border-[#09090b] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase transition-colors ${
                         p.approvalStatus === "pending"
-                          ? "bg-blue-600 text-white hover:bg-blue-700"
-                          : "border border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50"
+                          ? "bg-[#b3fc00] text-[#09090b] hover:bg-[#a1e300]"
+                          : "bg-white text-zinc-950 hover:bg-[#f7ffe6]"
                       }`}
                     >
                       <ShieldCheck className="h-3.5 w-3.5" />
                       {p.approvalStatus === "pending"
                         ? "Review & Approve"
-                        : "Inspect KYC / Edit"}
+                        : "Inspect / Edit"}
                     </button>
                   </div>
 
                   {/* Masked Details Grid */}
-                  <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-zinc-100 bg-slate-50/70 p-3 text-xs">
+                  <div className="mt-4 grid grid-cols-2 gap-3 border border-zinc-300 bg-[#f5f6f2] p-3.5 text-xs">
                     <div>
-                      <span className="text-[10px] font-semibold uppercase text-zinc-400">
+                      <span className="font-mono text-[9px] font-bold uppercase text-zinc-500">
                         Vehicle
                       </span>
-                      <p className="mt-0.5 font-semibold text-zinc-800 capitalize">
+                      <p className="mt-0.5 font-bold capitalize text-zinc-950">
                         {p.vehicle.vehicleType.replace(/_/g, " ")}{" "}
                         {p.vehicle.vehicleNumber && (
-                          <span className="font-mono text-[11px] text-zinc-500">
+                          <span className="font-mono text-[11px] text-zinc-600">
                             ({p.vehicle.vehicleNumber})
                           </span>
                         )}
@@ -697,28 +714,29 @@ export default function BusinessDeliveryFleetPage() {
                     </div>
 
                     <div>
-                      <span className="text-[10px] font-semibold uppercase text-zinc-400">
+                      <span className="font-mono text-[9px] font-bold uppercase text-zinc-500">
                         KYC (Encrypted)
                       </span>
-                      <p className="mt-0.5 font-mono text-[11px] font-semibold text-zinc-700">
+                      <p className="mt-0.5 font-mono text-[11px] font-bold text-zinc-900">
                         PAN {p.kyc.panMasked}
                       </p>
                     </div>
 
                     <div>
-                      <span className="text-[10px] font-semibold uppercase text-zinc-400">
+                      <span className="font-mono text-[9px] font-bold uppercase text-zinc-500">
                         Bank Payout
                       </span>
-                      <p className="mt-0.5 truncate font-semibold text-zinc-800">
-                        {p.bankDetails.bankName} ({p.bankDetails.accountNumberMasked})
+                      <p className="mt-0.5 truncate font-bold text-zinc-950">
+                        {p.bankDetails.bankName} (
+                        {p.bankDetails.accountNumberMasked})
                       </p>
                     </div>
 
                     <div>
-                      <span className="text-[10px] font-semibold uppercase text-zinc-400">
+                      <span className="font-mono text-[9px] font-bold uppercase text-zinc-500">
                         Payout Terms
                       </span>
-                      <p className="mt-0.5 font-semibold text-emerald-700">
+                      <p className="mt-0.5 font-mono font-extrabold text-[#364c00]">
                         {p.payoutType === "base_plus_km"
                           ? `₹${p.basePayoutAmount} + ₹${p.perKmRate}/km`
                           : `₹${p.basePayoutAmount} / delivery`}
@@ -728,19 +746,19 @@ export default function BusinessDeliveryFleetPage() {
 
                   {/* Zones & Live GPS */}
                   <div className="mt-3.5 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 px-2.5 py-1 text-[11px] font-semibold text-zinc-700">
-                      <MapPin className="h-3 w-3 text-blue-600" />
+                    <span className="inline-flex items-center gap-1 border border-zinc-300 bg-[#f5f6f2] px-2.5 py-1 font-mono text-[10px] font-bold text-zinc-800">
+                      <MapPin className="h-3 w-3 text-[#486500]" />
                       {p.servicePincodes.slice(0, 4).join(", ")}
                       {p.servicePincodes.length > 4
                         ? ` +${p.servicePincodes.length - 4}`
                         : ""}
                     </span>
-                    <span className="rounded-lg bg-zinc-100 px-2.5 py-1 text-[11px] font-medium text-zinc-600">
-                      Radius: {p.maxRadiusKm} km
+                    <span className="border border-zinc-300 bg-white px-2.5 py-1 font-mono text-[10px] font-bold text-zinc-700">
+                      RADIUS: {p.maxRadiusKm} KM
                     </span>
                     {p.gpsFresh && (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                      <span className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#f7ffe6] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase text-[#121900]">
+                        <span className="h-2 w-2 bg-[#09090b]" />
                         Live GPS
                       </span>
                     )}
@@ -748,29 +766,29 @@ export default function BusinessDeliveryFleetPage() {
                 </div>
 
                 {/* Footer Stats */}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-[11px] text-zinc-500">
-                  <div className="flex items-center gap-3">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-3 font-mono text-[11px] text-zinc-600">
+                  <div className="flex items-center gap-3.5">
                     <span>
                       Active:{" "}
-                      <strong className="text-zinc-900">
+                      <strong className="text-zinc-950">
                         {p.activeOrderCount}/{p.maxConcurrentOrders}
                       </strong>
                     </span>
                     <span>
                       Delivered:{" "}
-                      <strong className="text-zinc-900">
+                      <strong className="text-zinc-950">
                         {p.totalDeliveriesCompleted}
                       </strong>
                     </span>
                     {p.ratingAvg > 0 && (
-                      <span className="inline-flex items-center gap-0.5 font-semibold text-amber-600">
-                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                      <span className="inline-flex items-center gap-0.5 font-extrabold text-amber-700">
+                        <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
                         {p.ratingAvg.toFixed(1)}
                       </span>
                     )}
                   </div>
-                  <span className="inline-flex items-center gap-1 font-semibold text-zinc-700">
-                    <Wallet className="h-3 w-3 text-blue-600" />
+                  <span className="inline-flex items-center gap-1 font-extrabold text-zinc-950">
+                    <Wallet className="h-3.5 w-3.5 text-[#486500]" />
                     ₹{p.walletBalance.toLocaleString("en-IN")}
                   </span>
                 </div>
@@ -779,9 +797,9 @@ export default function BusinessDeliveryFleetPage() {
           </div>
         )
       ) : orders.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-14 text-center">
+        <div className="border-2 border-dashed border-[#09090b] bg-white p-14 text-center">
           <Package className="mx-auto h-8 w-8 text-zinc-400" />
-          <p className="mt-3 text-sm font-bold text-zinc-900">
+          <p className="mt-3 text-sm font-extrabold text-zinc-950">
             No active product orders to dispatch
           </p>
           <p className="mt-1 text-xs text-zinc-500">
@@ -790,7 +808,7 @@ export default function BusinessDeliveryFleetPage() {
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           {orders.map((order) => {
             const canReassign =
               order.deliveryStatus === "unassigned" ||
@@ -800,18 +818,18 @@ export default function BusinessDeliveryFleetPage() {
             return (
               <div
                 key={order.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-5"
+                className="flex flex-wrap items-center justify-between gap-4 border border-[#09090b] bg-white p-5 transition-shadow hover:shadow-[4px_4px_0px_#09090b]"
               >
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm font-extrabold text-zinc-950">
+                    <span className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-xs font-extrabold text-zinc-950">
                       {order.orderNumber}
                     </span>
-                    <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-zinc-700">
+                    <span className="border border-zinc-300 bg-white px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-zinc-700">
                       {order.fulfillmentStatus}
                     </span>
                     <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${deliveryStatusBadge(
+                      className={`border px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase ${deliveryStatusBadge(
                         order.deliveryStatus
                       )}`}
                     >
@@ -820,28 +838,30 @@ export default function BusinessDeliveryFleetPage() {
                   </div>
 
                   <p className="text-xs text-zinc-600">
-                    <strong className="text-zinc-900">
+                    <strong className="text-zinc-950">
                       {order.customer.name}
                     </strong>{" "}
-                    ({order.customer.phone}) · {order.items.length} item
+                    (<span className="font-mono">{order.customer.phone}</span>)
+                    · {order.items.length} item
                     {order.items.length === 1 ? "" : "s"} ·{" "}
-                    <strong className="text-zinc-950">
+                    <strong className="font-mono text-zinc-950">
                       ₹{order.pricing.grandTotal.toLocaleString("en-IN")}
                     </strong>{" "}
                     ({order.paymentMethod.toUpperCase()})
                   </p>
 
-                  <p className="flex items-center gap-1.5 text-xs text-zinc-500">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-blue-600" />
-                    {order.shippingAddress.line1}, {order.shippingAddress.city} —{" "}
-                    <span className="font-mono font-semibold text-zinc-800">
+                  <p className="flex items-center gap-1.5 text-xs text-zinc-700">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#486500]" />
+                    {order.shippingAddress.line1}, {order.shippingAddress.city}{" "}
+                    —{" "}
+                    <span className="font-mono font-bold text-zinc-950">
                       {order.shippingAddress.pincode}
                     </span>
                   </p>
 
                   {order.deliveryPartner && (
-                    <div className="inline-flex flex-wrap items-center gap-2 rounded-lg bg-blue-50/70 px-3 py-1 text-xs text-blue-900">
-                      <Bike className="h-3.5 w-3.5 text-blue-600" />
+                    <div className="inline-flex flex-wrap items-center gap-2 border border-[#09090b] bg-[#f7ffe6] px-3 py-1 font-mono text-[11px] text-[#121900]">
+                      <Bike className="h-3.5 w-3.5 text-[#486500]" />
                       <span>
                         Rider: <strong>{order.deliveryPartner.name}</strong> (
                         {order.deliveryPartner.phone})
@@ -850,7 +870,7 @@ export default function BusinessDeliveryFleetPage() {
                         <span>· ~{order.deliveryDistanceKm} km</span>
                       )}
                       {order.deliveryPayoutAmount > 0 && (
-                        <span className="font-semibold text-emerald-700">
+                        <span className="font-extrabold text-[#364c00]">
                           · Payout ₹{order.deliveryPayoutAmount}
                         </span>
                       )}
@@ -863,14 +883,16 @@ export default function BusinessDeliveryFleetPage() {
                     type="button"
                     disabled={!canReassign}
                     onClick={() => setDispatchOrderId(order.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                    className={`inline-flex items-center gap-1.5 border border-[#09090b] px-4 py-2.5 font-mono text-xs font-extrabold uppercase transition-all disabled:cursor-not-allowed disabled:opacity-45 ${
                       order.deliveryPartner
-                        ? "border border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50"
-                        : "bg-blue-600 text-white hover:bg-blue-700"
+                        ? "bg-white text-zinc-950 hover:bg-[#f7ffe6]"
+                        : "bg-[#b3fc00] text-[#09090b] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b]"
                     }`}
                   >
                     <Radar className="h-3.5 w-3.5" />
-                    {order.deliveryPartner ? "Reassign Rider" : "Smart Dispatch"}
+                    {order.deliveryPartner
+                      ? "Reassign Rider"
+                      : "Smart Dispatch"}
                   </button>
                 </div>
               </div>
@@ -888,30 +910,31 @@ export default function BusinessDeliveryFleetPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setInspectId(null)}
-              className="fixed inset-0 bg-zinc-950/40 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-zinc-950/70"
             />
 
             <motion.aside
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
-              transition={{ type: "spring", stiffness: 360, damping: 34 }}
-              className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-zinc-200 bg-white shadow-2xl"
+              transition={{ type: "tween", duration: 0.2 }}
+              className="relative z-10 flex h-full w-full max-w-xl flex-col border-l-2 border-[#09090b] bg-white shadow-[-8px_0px_0px_#b3fc00]"
             >
-              <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4">
+              {/* Obsidian Drawer Header */}
+              <div className="flex items-center justify-between border-b-2 border-[#b3fc00] bg-[#09090b] px-6 py-4 text-white">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-700">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#b3fc00]">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     Encrypted KYC &amp; Bank Vault
                   </span>
-                  <h2 className="mt-0.5 text-lg font-extrabold text-zinc-950">
+                  <h2 className="mt-0.5 text-lg font-extrabold text-white">
                     {detail?.name || "Inspect Delivery Partner"}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setInspectId(null)}
-                  className="rounded-xl border border-zinc-200 p-2 text-zinc-500 hover:bg-zinc-50"
+                  className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -919,32 +942,33 @@ export default function BusinessDeliveryFleetPage() {
 
               <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
                 {drawerError && (
-                  <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
+                  <div className="flex items-start gap-2 border border-red-600 bg-red-50 p-3 text-xs font-semibold text-red-700">
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{drawerError}</span>
                   </div>
                 )}
 
                 {inspectLoading || !detail ? (
-                  <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+                  <div className="flex items-center justify-center py-20 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
                     Decrypting partner vault...
                   </div>
                 ) : (
                   <>
                     {/* Identity Header */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-slate-50/70 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border border-[#09090b] bg-[#f5f6f2] p-4">
                       <div>
-                        <p className="text-sm font-bold text-zinc-950">
+                        <p className="text-sm font-extrabold text-zinc-950">
                           {detail.name}
                         </p>
-                        <p className="text-xs text-zinc-500">
-                          {detail.email} · {detail.phone}
+                        <p className="text-xs text-zinc-600">
+                          {detail.email} ·{" "}
+                          <span className="font-mono">{detail.phone}</span>
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
                         <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${approvalBadgeClass(
+                          className={`border px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase ${approvalBadgeClass(
                             detail.approvalStatus
                           )}`}
                         >
@@ -953,7 +977,7 @@ export default function BusinessDeliveryFleetPage() {
                         <button
                           type="button"
                           onClick={() => setRevealSecrets((prev) => !prev)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50"
+                          className="inline-flex items-center gap-1 border border-[#09090b] bg-white px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase text-zinc-950 hover:bg-[#b3fc00]"
                         >
                           {revealSecrets ? (
                             <>
@@ -963,7 +987,7 @@ export default function BusinessDeliveryFleetPage() {
                           ) : (
                             <>
                               <Eye className="h-3.5 w-3.5" />
-                              Reveal Decrypted
+                              Reveal
                             </>
                           )}
                         </button>
@@ -971,36 +995,44 @@ export default function BusinessDeliveryFleetPage() {
                     </div>
 
                     {/* KYC Details */}
-                    <div className="rounded-2xl border border-zinc-200 p-4 space-y-3">
-                      <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                    <div className="space-y-3 border border-[#09090b] bg-white p-4">
+                      <p className="border-b border-zinc-200 pb-2 font-mono text-[10px] font-extrabold uppercase tracking-wider text-zinc-600">
                         KYC &amp; Vehicle Verification
                       </p>
                       <div className="grid grid-cols-2 gap-3 text-xs">
                         <div>
-                          <span className="text-zinc-400">PAN Number</span>
-                          <p className="mt-0.5 font-mono font-bold text-zinc-950">
+                          <span className="font-mono text-[10px] uppercase text-zinc-500">
+                            PAN Number
+                          </span>
+                          <p className="mt-0.5 font-mono font-extrabold text-zinc-950">
                             {revealSecrets
                               ? detail.kyc.panNumber
                               : detail.kyc.panMasked}
                           </p>
                         </div>
                         <div>
-                          <span className="text-zinc-400">Aadhaar Number</span>
-                          <p className="mt-0.5 font-mono font-bold text-zinc-950">
+                          <span className="font-mono text-[10px] uppercase text-zinc-500">
+                            Aadhaar Number
+                          </span>
+                          <p className="mt-0.5 font-mono font-extrabold text-zinc-950">
                             {revealSecrets
                               ? detail.kyc.aadhaarNumber
                               : detail.kyc.aadhaarMasked}
                           </p>
                         </div>
                         <div>
-                          <span className="text-zinc-400">Driving License</span>
-                          <p className="mt-0.5 font-mono font-semibold text-zinc-800">
+                          <span className="font-mono text-[10px] uppercase text-zinc-500">
+                            Driving License
+                          </span>
+                          <p className="mt-0.5 font-mono font-bold text-zinc-900">
                             {detail.kyc.drivingLicenseNumber || "Not provided"}
                           </p>
                         </div>
                         <div>
-                          <span className="text-zinc-400">Vehicle</span>
-                          <p className="mt-0.5 font-semibold text-zinc-800 capitalize">
+                          <span className="font-mono text-[10px] uppercase text-zinc-500">
+                            Vehicle
+                          </span>
+                          <p className="mt-0.5 font-bold capitalize text-zinc-900">
                             {detail.vehicle.vehicleType.replace(/_/g, " ")}{" "}
                             {detail.vehicle.vehicleNumber &&
                               `(${detail.vehicle.vehicleNumber})`}
@@ -1010,44 +1042,57 @@ export default function BusinessDeliveryFleetPage() {
                     </div>
 
                     {/* Bank Details */}
-                    <div className="rounded-2xl border border-zinc-200 p-4 space-y-3">
-                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-500">
-                        <CreditCard className="h-3.5 w-3.5 text-blue-600" />
+                    <div className="space-y-3 border border-[#09090b] bg-white p-4">
+                      <p className="flex items-center gap-1.5 border-b border-zinc-200 pb-2 font-mono text-[10px] font-extrabold uppercase tracking-wider text-zinc-600">
+                        <CreditCard className="h-3.5 w-3.5 text-[#486500]" />
                         Bank Account &amp; Payout Details
                       </p>
                       <div className="grid grid-cols-2 gap-3 text-xs">
                         <div>
-                          <span className="text-zinc-400">Account Holder</span>
-                          <p className="mt-0.5 font-semibold text-zinc-950">
+                          <span className="font-mono text-[10px] uppercase text-zinc-500">
+                            Account Holder
+                          </span>
+                          <p className="mt-0.5 font-bold text-zinc-950">
                             {detail.bankDetails.accountHolderName}
                           </p>
                         </div>
                         <div>
-                          <span className="text-zinc-400">Bank Name</span>
-                          <p className="mt-0.5 font-semibold text-zinc-950">
+                          <span className="font-mono text-[10px] uppercase text-zinc-500">
+                            Bank Name
+                          </span>
+                          <p className="mt-0.5 font-bold text-zinc-950">
                             {detail.bankDetails.bankName}
                           </p>
                         </div>
                         <div>
-                          <span className="text-zinc-400">Account Number</span>
-                          <p className="mt-0.5 font-mono font-bold text-zinc-950">
+                          <span className="font-mono text-[10px] uppercase text-zinc-500">
+                            Account Number
+                          </span>
+                          <p className="mt-0.5 font-mono font-extrabold text-zinc-950">
                             {revealSecrets
                               ? detail.bankDetails.accountNumber
                               : detail.bankDetails.accountNumberMasked}
                           </p>
                         </div>
                         <div>
-                          <span className="text-zinc-400">IFSC Code</span>
-                          <p className="mt-0.5 font-mono font-bold text-zinc-950">
+                          <span className="font-mono text-[10px] uppercase text-zinc-500">
+                            IFSC Code
+                          </span>
+                          <p className="mt-0.5 font-mono font-extrabold text-zinc-950">
                             {detail.bankDetails.ifscCode}
                           </p>
                         </div>
                         <div className="col-span-2">
-                          <span className="text-zinc-400">UPI / Preferred Method</span>
-                          <p className="mt-0.5 font-semibold text-zinc-800">
+                          <span className="font-mono text-[10px] uppercase text-zinc-500">
+                            UPI / Preferred Method
+                          </span>
+                          <p className="mt-0.5 font-semibold text-zinc-900">
                             {detail.bankDetails.upiId || "No UPI"} · Preferred:{" "}
-                            <span className="uppercase text-blue-700">
-                              {detail.bankDetails.preferredMethod.replace(/_/g, " ")}
+                            <span className="font-mono font-extrabold uppercase text-[#364c00]">
+                              {detail.bankDetails.preferredMethod.replace(
+                                /_/g,
+                                " "
+                              )}
                             </span>
                           </p>
                         </div>
@@ -1055,13 +1100,13 @@ export default function BusinessDeliveryFleetPage() {
                     </div>
 
                     {/* Payout & Zone Configuration */}
-                    <div className="rounded-2xl border border-zinc-200 bg-slate-50/50 p-4 space-y-3.5">
-                      <p className="text-xs font-bold uppercase tracking-wider text-zinc-600">
+                    <div className="space-y-3.5 border border-[#09090b] bg-[#f5f6f2] p-4">
+                      <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-zinc-800">
                         Payout Rates &amp; Coverage Limits
                       </p>
 
                       <div>
-                        <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                        <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                           Payout Structure
                         </label>
                         <AnimatedDropdown
@@ -1077,7 +1122,7 @@ export default function BusinessDeliveryFleetPage() {
 
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                          <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                             {payoutType === "base_plus_km"
                               ? "Base Pay (₹)"
                               : "Flat Payout / Delivery (₹)"}
@@ -1086,14 +1131,16 @@ export default function BusinessDeliveryFleetPage() {
                             type="number"
                             min={0}
                             value={basePayoutAmount}
-                            onChange={(e) => setBasePayoutAmount(e.target.value)}
-                            className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-blue-600 focus:outline-none"
+                            onChange={(e) =>
+                              setBasePayoutAmount(e.target.value)
+                            }
+                            className="w-full border border-zinc-300 bg-white px-3 py-2 font-mono text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                           />
                         </div>
 
                         {payoutType === "base_plus_km" && (
                           <div>
-                            <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                            <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                               Per-Km Rate (₹)
                             </label>
                             <input
@@ -1101,7 +1148,7 @@ export default function BusinessDeliveryFleetPage() {
                               min={0}
                               value={perKmRate}
                               onChange={(e) => setPerKmRate(e.target.value)}
-                              className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-blue-600 focus:outline-none"
+                              className="w-full border border-zinc-300 bg-white px-3 py-2 font-mono text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                             />
                           </div>
                         )}
@@ -1109,7 +1156,7 @@ export default function BusinessDeliveryFleetPage() {
 
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                          <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                             Max Concurrent Orders
                           </label>
                           <input
@@ -1120,12 +1167,12 @@ export default function BusinessDeliveryFleetPage() {
                             onChange={(e) =>
                               setMaxConcurrentOrders(e.target.value)
                             }
-                            className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-blue-600 focus:outline-none"
+                            className="w-full border border-zinc-300 bg-white px-3 py-2 font-mono text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                           />
                         </div>
 
                         <div>
-                          <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                          <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                             Max Radius (km)
                           </label>
                           <input
@@ -1134,20 +1181,20 @@ export default function BusinessDeliveryFleetPage() {
                             max={60}
                             value={maxRadiusKm}
                             onChange={(e) => setMaxRadiusKm(e.target.value)}
-                            className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-blue-600 focus:outline-none"
+                            className="w-full border border-zinc-300 bg-white px-3 py-2 font-mono text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                           />
                         </div>
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                        <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                           Service Pincodes (comma-separated)
                         </label>
                         <input
                           type="text"
                           value={pincodesInput}
                           onChange={(e) => setPincodesInput(e.target.value)}
-                          className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-xs text-zinc-950 focus:border-blue-600 focus:outline-none"
+                          className="w-full border border-zinc-300 bg-white px-3 py-2 font-mono text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                         />
                       </div>
                     </div>
@@ -1156,7 +1203,7 @@ export default function BusinessDeliveryFleetPage() {
                     {(detail.approvalStatus === "pending" ||
                       detail.approvalStatus === "approved") && (
                       <div>
-                        <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                        <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                           {detail.approvalStatus === "pending"
                             ? "Rejection Reason (only if rejecting)"
                             : "Suspension Reason (only if pausing access)"}
@@ -1166,7 +1213,7 @@ export default function BusinessDeliveryFleetPage() {
                           value={actionReason}
                           onChange={(e) => setActionReason(e.target.value)}
                           placeholder="Enter a clear note for the delivery partner..."
-                          className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
+                          className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                         />
                       </div>
                     )}
@@ -1176,14 +1223,14 @@ export default function BusinessDeliveryFleetPage() {
 
               {/* Drawer Footer Actions */}
               {detail && (
-                <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-zinc-100 bg-slate-50/70 px-6 py-4">
+                <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#09090b] bg-[#f5f6f2] px-6 py-4">
                   {detail.approvalStatus === "pending" && (
                     <>
                       <button
                         type="button"
                         disabled={drawerBusy}
                         onClick={() => runPartnerAction("reject")}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-red-600 bg-white px-4 py-2.5 font-mono text-xs font-extrabold uppercase text-red-600 hover:bg-red-50 disabled:opacity-55"
                       >
                         <XCircle className="h-3.5 w-3.5" />
                         Reject
@@ -1192,7 +1239,7 @@ export default function BusinessDeliveryFleetPage() {
                         type="button"
                         disabled={drawerBusy}
                         onClick={() => runPartnerAction("approve")}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-5 py-2.5 font-mono text-xs font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                       >
                         {drawerBusy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1210,7 +1257,7 @@ export default function BusinessDeliveryFleetPage() {
                         type="button"
                         disabled={drawerBusy}
                         onClick={() => runPartnerAction("suspend")}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-red-600 bg-white px-4 py-2.5 font-mono text-xs font-extrabold uppercase text-red-600 hover:bg-red-50 disabled:opacity-55"
                       >
                         <Ban className="h-3.5 w-3.5" />
                         Suspend
@@ -1219,12 +1266,12 @@ export default function BusinessDeliveryFleetPage() {
                         type="button"
                         disabled={drawerBusy}
                         onClick={() => runPartnerAction("update_terms")}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-5 py-2.5 font-mono text-xs font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                       >
                         {drawerBusy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <Check className="h-3.5 w-3.5" />
+                          <Check className="h-3.5 w-3.5 stroke-[2.5]" />
                         )}
                         Save Terms
                       </button>
@@ -1243,7 +1290,7 @@ export default function BusinessDeliveryFleetPage() {
                             : "reactivate"
                         )
                       }
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-5 py-2.5 font-mono text-xs font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                     >
                       {drawerBusy ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />

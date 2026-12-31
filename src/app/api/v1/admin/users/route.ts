@@ -4,12 +4,15 @@ import { handleApiError } from "@/lib/api-response";
 import { User } from "@/models/User";
 import { Business } from "@/models/Business";
 import { TechnicianProfile } from "@/models/TechnicianProfile";
+import { DeliveryPartnerProfile } from "@/models/DeliveryPartnerProfile";
 import { Booking } from "@/models/Booking";
 import { Order } from "@/models/Order";
 
 export async function GET(request: Request) {
   try {
-    const guard = await requireAdmin(request, { permission: "manage_moderation" });
+    const guard = await requireAdmin(request, {
+      permission: "manage_moderation",
+    });
     if (!guard.ok) return guard.response;
 
     const { searchParams } = new URL(request.url);
@@ -18,10 +21,15 @@ export async function GET(request: Request) {
     const q = (searchParams.get("q") || "").trim();
 
     const query: Record<string, unknown> = {
-      portal: { $in: ["customer", "business", "technician"] },
+      portal: { $in: ["customer", "business", "technician", "delivery"] },
     };
 
-    if (portal === "customer" || portal === "business" || portal === "technician") {
+    if (
+      portal === "customer" ||
+      portal === "business" ||
+      portal === "technician" ||
+      portal === "delivery"
+    ) {
       query.portal = portal;
     }
 
@@ -35,7 +43,9 @@ export async function GET(request: Request) {
     }
 
     const users = await User.find(query)
-      .select("name email phone portal role status isEmailVerified lastLoginAt createdAt")
+      .select(
+        "name email phone portal role status isEmailVerified lastLoginAt createdAt"
+      )
       .sort({ createdAt: -1 })
       .limit(120)
       .lean();
@@ -49,12 +59,16 @@ export async function GET(request: Request) {
     const techIds = users
       .filter((u) => u.portal === "technician")
       .map((u) => u._id);
+    const deliveryIds = users
+      .filter((u) => u.portal === "delivery")
+      .map((u) => u._id);
 
     const [
       customerBookingsAgg,
       customerOrdersAgg,
       ownerBusinessesAgg,
       techProfiles,
+      deliveryProfiles,
     ] = await Promise.all([
       customerIds.length > 0
         ? Booking.aggregate([
@@ -79,6 +93,14 @@ export async function GET(request: Request) {
             .populate("businessId", "name")
             .select(
               "userId businessId designation availabilityStatus totalJobsCompleted ratingAvg isActive"
+            )
+            .lean()
+        : Promise.resolve([]),
+      deliveryIds.length > 0
+        ? DeliveryPartnerProfile.find({ userId: { $in: deliveryIds } })
+            .populate("businessId", "name")
+            .select(
+              "userId businessId vehicle approvalStatus availabilityStatus totalDeliveriesCompleted ratingAvg"
             )
             .lean()
         : Promise.resolve([]),
@@ -123,6 +145,37 @@ export async function GET(request: Request) {
       techProfilesByUser.set(uid, list);
     }
 
+    const deliveryProfilesByUser = new Map<
+      string,
+      Array<{
+        profileId: string;
+        businessName: string;
+        vehicleType: string;
+        vehicleNumber: string;
+        approvalStatus: string;
+        availabilityStatus: string;
+        totalDeliveriesCompleted: number;
+        ratingAvg: number;
+      }>
+    >();
+
+    for (const dp of deliveryProfiles) {
+      const uid = dp.userId.toString();
+      const biz = dp.businessId as unknown as { name?: string } | null;
+      const list = deliveryProfilesByUser.get(uid) ?? [];
+      list.push({
+        profileId: dp._id.toString(),
+        businessName: biz?.name ?? "Business",
+        vehicleType: dp.vehicle?.vehicleType ?? "two_wheeler",
+        vehicleNumber: dp.vehicle?.vehicleNumber ?? "",
+        approvalStatus: dp.approvalStatus ?? "pending",
+        availabilityStatus: dp.availabilityStatus ?? "offline",
+        totalDeliveriesCompleted: Number(dp.totalDeliveriesCompleted ?? 0),
+        ratingAvg: Number(dp.ratingAvg ?? 0),
+      });
+      deliveryProfilesByUser.set(uid, list);
+    }
+
     return NextResponse.json(
       {
         success: true,
@@ -154,6 +207,10 @@ export async function GET(request: Request) {
               technicianProfiles:
                 u.portal === "technician"
                   ? techProfilesByUser.get(id) ?? []
+                  : [],
+              deliveryProfiles:
+                u.portal === "delivery"
+                  ? deliveryProfilesByUser.get(id) ?? []
                   : [],
             };
           }),

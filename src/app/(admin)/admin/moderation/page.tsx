@@ -142,18 +142,22 @@ export default function AdminModerationPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
-            Catalog & Reviews Moderation
+          <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+            TRUST &amp; SAFETY
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
+            Catalog &amp; Reviews Moderation
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="mt-1 text-sm text-zinc-600">
             Pause or restore public marketplace listings and moderate abusive
             reviews with automatic star-rating recalculation.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="inline-flex border border-[#09090b] bg-white p-0.5">
           {[
             { key: "services" as const, label: "Services", icon: Layers },
             { key: "products" as const, label: "Products", icon: Package },
@@ -168,10 +172,10 @@ export default function AdminModerationPage() {
                   setTab(item.key);
                   setPromptTarget(null);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold ${
+                className={`inline-flex items-center gap-1.5 px-4 py-2 font-mono text-xs font-extrabold uppercase tracking-wider transition-colors ${
                   tab === item.key
-                    ? "bg-blue-600 text-white"
-                    : "border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+                    ? "bg-[#b3fc00] text-[#09090b]"
+                    : "text-zinc-600 hover:text-zinc-950"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -183,44 +187,46 @@ export default function AdminModerationPage() {
       </div>
 
       {tab !== "reviews" && (
-        <div className="relative max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-          <input
-            type="text"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={`Search ${tab} by title...`}
-            className="w-full rounded-lg border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-          />
+        <div className="border border-[#09090b] bg-white p-4">
+          <div className="relative max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <input
+              type="text"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={`Search ${tab} by title...`}
+              className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+            />
+          </div>
         </div>
       )}
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+        <div className="flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {notice && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-700">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex items-start gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
           <span>{notice}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        <div className="flex items-center justify-center py-20 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading {tab}...
         </div>
       ) : tab === "services" ? (
         services.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-12 text-center text-sm text-zinc-500">
+          <div className="border-2 border-dashed border-[#09090b] bg-white p-12 text-center text-xs font-bold text-zinc-600">
             No services found.
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {services.map((s) => {
               const isBusy = busyId === s.id;
               const isPrompt =
@@ -230,36 +236,38 @@ export default function AdminModerationPage() {
               return (
                 <div
                   key={s.id}
-                  className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5"
+                  className="border border-[#09090b] bg-white p-4 transition-shadow hover:shadow-[4px_4px_0px_#09090b] sm:p-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-zinc-950">
+                        <span className="text-sm font-extrabold text-zinc-950">
                           {s.title}
                         </span>
-                        <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                        <span className="border border-[#09090b] bg-[#f7ffe6] px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase text-[#121900]">
                           {s.sectorName}
                         </span>
                         <span
-                          className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
                             s.isActive
-                              ? "bg-emerald-100 text-emerald-700"
-                              : "bg-red-100 text-red-700"
+                              ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                              : "border-red-600 bg-red-50 text-red-700"
                           }`}
                         >
                           {s.isActive ? "Active" : "Paused"}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-zinc-500">
+                      <p className="mt-1.5 text-xs text-zinc-600">
                         Business:{" "}
-                        <strong className="text-zinc-800">
+                        <strong className="text-zinc-950">
                           {s.businessName}
                         </strong>{" "}
                         ·{" "}
-                        {s.pricingType === "quote"
-                          ? "Quote-based"
-                          : `₹${s.basePrice.toLocaleString("en-IN")} (${s.pricingType})`}{" "}
+                        <span className="font-mono font-bold text-zinc-900">
+                          {s.pricingType === "quote"
+                            ? "Quote-based"
+                            : `₹${s.basePrice.toLocaleString("en-IN")} (${s.pricingType})`}
+                        </span>{" "}
                         · {s.totalBookings} bookings
                       </p>
                     </div>
@@ -275,7 +283,7 @@ export default function AdminModerationPage() {
                           });
                           setReason("");
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
+                        className="inline-flex items-center gap-1.5 border border-red-600 bg-white px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-red-600 hover:bg-red-50 disabled:opacity-55"
                       >
                         <Power className="h-3.5 w-3.5" />
                         Pause Listing
@@ -285,7 +293,7 @@ export default function AdminModerationPage() {
                         type="button"
                         disabled={isBusy}
                         onClick={() => moderate("service", s.id, true)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                       >
                         <Power className="h-3.5 w-3.5" />
                         Restore Listing
@@ -294,19 +302,19 @@ export default function AdminModerationPage() {
                   </div>
 
                   {isPrompt && (
-                    <div className="mt-3 rounded-xl border border-red-200 bg-red-50/70 p-3">
+                    <div className="mt-3.5 border-2 border-red-600 bg-red-50 p-3.5">
                       <input
                         type="text"
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
                         placeholder="Reason for pausing this service (emailed to business)..."
-                        className="w-full rounded-lg border border-red-200 bg-white px-3 py-2 text-xs focus:outline-none"
+                        className="w-full border border-red-400 bg-white px-3 py-2 text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                       />
-                      <div className="mt-2 flex justify-end gap-2">
+                      <div className="mt-2.5 flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setPromptTarget(null)}
-                          className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700"
+                          className="border border-[#09090b] bg-white px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-zinc-900"
                         >
                           Cancel
                         </button>
@@ -316,7 +324,7 @@ export default function AdminModerationPage() {
                           onClick={() =>
                             moderate("service", s.id, false, reason.trim())
                           }
-                          className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                          className="border border-red-700 bg-red-600 px-3.5 py-1.5 font-mono text-[11px] font-extrabold uppercase text-white hover:bg-red-700 disabled:opacity-55"
                         >
                           Confirm Pause
                         </button>
@@ -330,11 +338,11 @@ export default function AdminModerationPage() {
         )
       ) : tab === "products" ? (
         products.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-12 text-center text-sm text-zinc-500">
+          <div className="border-2 border-dashed border-[#09090b] bg-white p-12 text-center text-xs font-bold text-zinc-600">
             No products found.
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {products.map((p) => {
               const isBusy = busyId === p.id;
               const isPrompt =
@@ -344,34 +352,40 @@ export default function AdminModerationPage() {
               return (
                 <div
                   key={p.id}
-                  className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5"
+                  className="border border-[#09090b] bg-white p-4 transition-shadow hover:shadow-[4px_4px_0px_#09090b] sm:p-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-zinc-950">
+                        <span className="text-sm font-extrabold text-zinc-950">
                           {p.title}
                         </span>
-                        <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                        <span className="border border-[#09090b] bg-[#f7ffe6] px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase text-[#121900]">
                           {p.sectorName}
                         </span>
                         <span
-                          className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
                             p.isActive
-                              ? "bg-emerald-100 text-emerald-700"
-                              : "bg-red-100 text-red-700"
+                              ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                              : "border-red-600 bg-red-50 text-red-700"
                           }`}
                         >
                           {p.isActive ? "Active" : "Paused"}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-zinc-500">
+                      <p className="mt-1.5 text-xs text-zinc-600">
                         Seller:{" "}
-                        <strong className="text-zinc-800">
+                        <strong className="text-zinc-950">
                           {p.businessName}
                         </strong>{" "}
-                        {p.brand ? `· ${p.brand} ` : ""}· ₹
-                        {p.price.toLocaleString("en-IN")} · Stock: {p.stockQty}
+                        {p.brand ? `· ${p.brand} ` : ""}·{" "}
+                        <span className="font-mono font-bold text-zinc-900">
+                          ₹{p.price.toLocaleString("en-IN")}
+                        </span>{" "}
+                        · Stock:{" "}
+                        <span className="font-mono font-bold text-zinc-900">
+                          {p.stockQty}
+                        </span>
                       </p>
                     </div>
 
@@ -386,7 +400,7 @@ export default function AdminModerationPage() {
                           });
                           setReason("");
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
+                        className="inline-flex items-center gap-1.5 border border-red-600 bg-white px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-red-600 hover:bg-red-50 disabled:opacity-55"
                       >
                         <Power className="h-3.5 w-3.5" />
                         Pause Product
@@ -396,7 +410,7 @@ export default function AdminModerationPage() {
                         type="button"
                         disabled={isBusy}
                         onClick={() => moderate("product", p.id, true)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                       >
                         <Power className="h-3.5 w-3.5" />
                         Restore Product
@@ -405,19 +419,19 @@ export default function AdminModerationPage() {
                   </div>
 
                   {isPrompt && (
-                    <div className="mt-3 rounded-xl border border-red-200 bg-red-50/70 p-3">
+                    <div className="mt-3.5 border-2 border-red-600 bg-red-50 p-3.5">
                       <input
                         type="text"
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
                         placeholder="Reason for pausing this product (emailed to seller)..."
-                        className="w-full rounded-lg border border-red-200 bg-white px-3 py-2 text-xs focus:outline-none"
+                        className="w-full border border-red-400 bg-white px-3 py-2 text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                       />
-                      <div className="mt-2 flex justify-end gap-2">
+                      <div className="mt-2.5 flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setPromptTarget(null)}
-                          className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700"
+                          className="border border-[#09090b] bg-white px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-zinc-900"
                         >
                           Cancel
                         </button>
@@ -427,7 +441,7 @@ export default function AdminModerationPage() {
                           onClick={() =>
                             moderate("product", p.id, false, reason.trim())
                           }
-                          className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                          className="border border-red-700 bg-red-600 px-3.5 py-1.5 font-mono text-[11px] font-extrabold uppercase text-white hover:bg-red-700 disabled:opacity-55"
                         >
                           Confirm Pause
                         </button>
@@ -440,11 +454,11 @@ export default function AdminModerationPage() {
           </div>
         )
       ) : reviews.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-12 text-center text-sm text-zinc-500">
+        <div className="border-2 border-dashed border-[#09090b] bg-white p-12 text-center text-xs font-bold text-zinc-600">
           No customer reviews submitted yet.
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {reviews.map((r) => {
             const isBusy = busyId === r.id;
             const isPrompt =
@@ -454,47 +468,47 @@ export default function AdminModerationPage() {
             return (
               <div
                 key={r.id}
-                className="rounded-xl border border-zinc-200 bg-white p-5"
+                className="border border-[#09090b] bg-white p-5 transition-shadow hover:shadow-[4px_4px_0px_#09090b]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-zinc-950">
+                      <span className="text-sm font-extrabold text-zinc-950">
                         {r.customerName}
                       </span>
-                      <span className="text-xs text-zinc-400">→</span>
-                      <span className="font-semibold text-zinc-800">
+                      <span className="font-mono text-xs text-zinc-400">→</span>
+                      <span className="text-sm font-bold text-zinc-900">
                         {r.businessName}
                       </span>
-                      <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-zinc-600">
+                      <span className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[10px] font-bold text-zinc-800">
                         {r.sourceNumber}
                       </span>
                       <span
-                        className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
                           r.status === "published"
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-zinc-200 text-zinc-700"
+                            ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                            : "border-zinc-400 bg-zinc-200 text-zinc-700"
                         }`}
                       >
                         {r.status}
                       </span>
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
                       <StarRating value={r.businessRating} readOnly size="sm" />
                       {r.technicianName && r.technicianRating && (
-                        <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-                          <Wrench className="h-3 w-3" />
+                        <span className="inline-flex items-center gap-1 border border-[#09090b] bg-[#f7ffe6] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#121900]">
+                          <Wrench className="h-3 w-3 text-[#486500]" />
                           {r.technicianName}: {r.technicianRating}★
                         </span>
                       )}
-                      <span className="text-[11px] text-zinc-400">
-                        {new Date(r.createdAt).toLocaleDateString()}
+                      <span className="font-mono text-[10px] font-semibold text-zinc-500">
+                        {new Date(r.createdAt).toLocaleDateString("en-IN")}
                       </span>
                     </div>
 
                     {r.comment && (
-                      <p className="mt-2 text-xs leading-relaxed text-zinc-700">
+                      <p className="mt-2.5 border-l-2 border-[#09090b] bg-[#f5f6f2] px-3 py-2 text-xs leading-relaxed text-zinc-800">
                         {r.comment}
                       </p>
                     )}
@@ -511,7 +525,7 @@ export default function AdminModerationPage() {
                         });
                         setReason("");
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
+                      className="inline-flex items-center gap-1.5 border border-red-600 bg-white px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-red-600 hover:bg-red-50 disabled:opacity-55"
                     >
                       <EyeOff className="h-3.5 w-3.5" />
                       Hide Review
@@ -521,7 +535,7 @@ export default function AdminModerationPage() {
                       type="button"
                       disabled={isBusy}
                       onClick={() => moderate("review", r.id, true)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                     >
                       <Eye className="h-3.5 w-3.5" />
                       Restore Review
@@ -530,19 +544,19 @@ export default function AdminModerationPage() {
                 </div>
 
                 {isPrompt && (
-                  <div className="mt-3 rounded-xl border border-red-200 bg-red-50/70 p-3">
+                  <div className="mt-3.5 border-2 border-red-600 bg-red-50 p-3.5">
                     <input
                       type="text"
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
                       placeholder="Moderation reason (hiding automatically recalculates star averages)..."
-                      className="w-full rounded-lg border border-red-200 bg-white px-3 py-2 text-xs focus:outline-none"
+                      className="w-full border border-red-400 bg-white px-3 py-2 text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                     />
-                    <div className="mt-2 flex justify-end gap-2">
+                    <div className="mt-2.5 flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setPromptTarget(null)}
-                        className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700"
+                        className="border border-[#09090b] bg-white px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-zinc-900"
                       >
                         Cancel
                       </button>
@@ -552,7 +566,7 @@ export default function AdminModerationPage() {
                         onClick={() =>
                           moderate("review", r.id, false, reason.trim())
                         }
-                        className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                        className="border border-red-700 bg-red-600 px-3.5 py-1.5 font-mono text-[11px] font-extrabold uppercase text-white hover:bg-red-700 disabled:opacity-55"
                       >
                         Confirm Hide
                       </button>

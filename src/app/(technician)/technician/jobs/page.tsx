@@ -122,18 +122,22 @@ export default function TechnicianJobsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
-            My Jobs & Field Execution
+          <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+            FIELD EXECUTION
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
+            My Jobs &amp; Field Execution
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="mt-1 text-sm text-zinc-600">
             Navigate to sites, verify arrival and sign-off with customer OTPs,
             and communicate directly.
           </p>
         </div>
 
-        <div className="w-56">
+        <div className="w-60">
           <AnimatedDropdown
             options={TAB_OPTIONS}
             value={tab}
@@ -143,33 +147,33 @@ export default function TechnicianJobsPage() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+        <div className="flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {notice && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-700">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex items-start gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
           <span>{notice}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        <div className="flex items-center justify-center py-20 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading jobs...
         </div>
       ) : jobs.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-12 text-center">
-          <Briefcase className="mx-auto mb-3 h-8 w-8 text-zinc-300" />
-          <p className="text-sm font-semibold text-zinc-700">
+        <div className="border-2 border-dashed border-[#09090b] bg-white p-12 text-center">
+          <Briefcase className="mx-auto mb-3 h-8 w-8 text-zinc-400" />
+          <p className="text-sm font-extrabold text-zinc-950">
             No jobs in this view.
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {jobs.map((job) => {
             const isBusy = busyId === job.id;
             const chatOpen = openChatId === job.id;
@@ -181,57 +185,67 @@ export default function TechnicianJobsPage() {
             return (
               <div
                 key={job.id}
-                className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6"
+                className="border border-[#09090b] bg-white p-5 transition-shadow hover:shadow-[4px_4px_0px_#09090b] sm:p-6"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-zinc-500">
+                      <span className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-xs font-extrabold text-zinc-950">
                         {job.bookingNumber}
                       </span>
-                      <span className="rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold uppercase text-blue-700">
+                      <span
+                        className={`border px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase ${
+                          job.status === "completed"
+                            ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                            : "border-[#09090b] bg-[#09090b] text-[#b3fc00]"
+                        }`}
+                      >
                         {job.status.replace(/_/g, " ")}
                       </span>
                       {job.startGate?.quoteNumber && (
                         <span
-                          className={`rounded px-2 py-0.5 text-[11px] font-semibold uppercase ${
+                          className={`border px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase ${
                             startAllowed
-                              ? "bg-emerald-100 text-emerald-700"
-                              : "bg-amber-100 text-amber-800"
+                              ? "border-[#09090b] bg-[#f7ffe6] text-[#121900]"
+                              : "border-amber-600 bg-amber-50 text-amber-900"
                           }`}
                         >
                           {job.startGate.quoteNumber}:{" "}
                           {(job.startGate.quoteStatus || "").replace(/_/g, " ")}
                         </span>
                       )}
-                      <span className="text-xs text-zinc-400">
+                      <span className="font-mono text-[11px] font-semibold text-zinc-500">
                         via {job.business.name}
                       </span>
                     </div>
-                    <h3 className="mt-1.5 text-lg font-bold text-zinc-950">
+                    <h3 className="mt-2 text-lg font-extrabold text-zinc-950">
                       {job.serviceSnapshot.title}
                     </h3>
                   </div>
 
-                  <div className="text-right">
-                    <p className="text-xs text-zinc-400">Your Payout</p>
-                    <p className="text-lg font-extrabold text-emerald-700">
+                  <div className="border border-[#09090b] bg-[#09090b] px-4 py-2 text-right text-white">
+                    <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-zinc-400">
+                      Your Payout
+                    </p>
+                    <p className="font-mono text-lg font-extrabold text-[#b3fc00]">
                       ₹{job.estimatedPayout.toLocaleString("en-IN")}
                     </p>
                   </div>
                 </div>
 
                 {/* Customer & Location Details */}
-                <div className="mt-4 grid gap-3 rounded-xl bg-zinc-50 p-4 text-xs sm:grid-cols-3">
+                <div className="mt-4 grid gap-3 border border-zinc-300 bg-[#f5f6f2] p-4 text-xs sm:grid-cols-3">
                   <div>
-                    <p className="font-semibold text-zinc-500">Customer</p>
-                    <p className="mt-1 font-semibold text-zinc-900">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                      Customer
+                    </p>
+                    <p className="mt-1 font-extrabold text-zinc-950">
                       {job.customer.name}
                     </p>
                     {job.customer.phone && (
                       <a
                         href={`tel:${job.customer.phone}`}
-                        className="mt-1 inline-flex items-center gap-1 font-semibold text-blue-600 hover:underline"
+                        className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#364c00] hover:text-[#09090b]"
                       >
                         <Phone className="h-3 w-3" />
                         {job.customer.phone}
@@ -240,28 +254,35 @@ export default function TechnicianJobsPage() {
                   </div>
 
                   <div>
-                    <p className="font-semibold text-zinc-500">Scheduled Slot</p>
-                    <p className="mt-1 flex items-center gap-1 font-medium text-zinc-900">
-                      <Calendar className="h-3.5 w-3.5 text-blue-600" />
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                      Scheduled Slot
+                    </p>
+                    <p className="mt-1 flex items-center gap-1.5 font-bold text-zinc-950">
+                      <Calendar className="h-3.5 w-3.5 text-[#486500]" />
                       {job.scheduledDate} · {job.scheduledSlot}
                     </p>
                   </div>
 
                   <div>
-                    <p className="font-semibold text-zinc-500">Location</p>
-                    <p className="mt-1 flex items-start gap-1 text-zinc-800">
-                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                      Location
+                    </p>
+                    <p className="mt-1 flex items-start gap-1.5 text-zinc-800">
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#486500]" />
                       <span>
                         {job.address.line1}, {job.address.city} (
-                        {job.address.pincode})
+                        <strong className="font-mono text-zinc-950">
+                          {job.address.pincode}
+                        </strong>
+                        )
                       </span>
                     </p>
                   </div>
                 </div>
 
                 {job.customerNotes && (
-                  <p className="mt-3 text-xs text-zinc-600">
-                    <strong className="text-zinc-800">
+                  <p className="mt-3 text-xs text-zinc-700">
+                    <strong className="font-mono text-[11px] uppercase text-zinc-950">
                       Customer Instructions:
                     </strong>{" "}
                     {job.customerNotes}
@@ -271,21 +292,21 @@ export default function TechnicianJobsPage() {
                 {/* Execution Controls (Start Gate Aware) */}
                 {(job.status === "assigned" || job.status === "en_route") && (
                   <div
-                    className={`mt-4 rounded-xl border p-4 ${
+                    className={`mt-4 border-2 p-4 ${
                       startAllowed
-                        ? "border-blue-200 bg-blue-50/50"
-                        : "border-amber-200 bg-amber-50/70"
+                        ? "border-[#09090b] bg-[#f7ffe6]"
+                        : "border-amber-600 bg-amber-50"
                     }`}
                   >
                     {!startAllowed ? (
                       <div className="space-y-3">
                         <div className="flex items-start gap-2.5 text-xs text-amber-950">
-                          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                           <div>
-                            <p className="font-bold">
+                            <p className="font-extrabold uppercase">
                               Service Start Locked — Awaiting Quotation Approval
                             </p>
-                            <p className="mt-1 leading-relaxed text-amber-800">
+                            <p className="mt-1 leading-relaxed text-amber-900">
                               {job.startGate.reason}
                             </p>
                           </div>
@@ -299,13 +320,13 @@ export default function TechnicianJobsPage() {
                               onClick={() =>
                                 runProgress(job.id, "mark_en_route")
                               }
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-50"
+                              className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-zinc-950 hover:bg-[#b3fc00]"
                             >
                               <Navigation className="h-3.5 w-3.5" />
                               Mark En Route (Site Inspection)
                             </button>
                           )}
-                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-xs font-semibold text-zinc-500">
+                          <span className="inline-flex items-center gap-1.5 border border-zinc-400 bg-zinc-200 px-3 py-2 font-mono text-[10px] font-bold uppercase text-zinc-700">
                             <Lock className="h-3.5 w-3.5" />
                             Start OTP unlocks after customer approves quotation
                           </span>
@@ -313,9 +334,9 @@ export default function TechnicianJobsPage() {
                       </div>
                     ) : (
                       <>
-                        <p className="flex items-center gap-1.5 text-xs font-bold text-blue-950">
-                          <KeyRound className="h-4 w-4 text-blue-600" />
-                          Arrival & Start Job Verification
+                        <p className="flex items-center gap-1.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#121900]">
+                          <KeyRound className="h-4 w-4 text-[#486500]" />
+                          Arrival &amp; Start Job Verification
                         </p>
                         <div className="mt-3 flex flex-wrap items-center gap-2.5">
                           {job.status === "assigned" && (
@@ -325,9 +346,9 @@ export default function TechnicianJobsPage() {
                               onClick={() =>
                                 runProgress(job.id, "mark_en_route")
                               }
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-white px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                              className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-zinc-100"
                             >
-                              <Navigation className="h-3.5 w-3.5" />
+                              <Navigation className="h-3.5 w-3.5 text-[#486500]" />
                               Mark En Route
                             </button>
                           )}
@@ -346,21 +367,21 @@ export default function TechnicianJobsPage() {
                               }))
                             }
                             placeholder="4-digit Start OTP"
-                            className="w-40 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-center font-mono text-sm font-bold tracking-widest focus:border-blue-600 focus:outline-none"
+                            className="w-44 border border-[#09090b] bg-white px-3 py-2 text-center font-mono text-sm font-extrabold tracking-[0.3em] text-zinc-950 placeholder:tracking-normal placeholder:font-sans placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                           />
 
                           <button
                             type="button"
                             disabled={isBusy || otpVal.length !== 4}
                             onClick={() => runProgress(job.id, "start_job")}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2 font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300] disabled:opacity-45"
                           >
                             {isBusy ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
                               <Play className="h-3.5 w-3.5" />
                             )}
-                            Verify Start OTP & Begin Work
+                            Verify Start OTP &amp; Begin Work
                           </button>
                         </div>
                       </>
@@ -369,10 +390,10 @@ export default function TechnicianJobsPage() {
                 )}
 
                 {job.status === "in_progress" && (
-                  <div className="mt-4 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
-                    <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-950">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                      Complete Work & Collect Completion OTP
+                  <div className="mt-4 space-y-3 border-2 border-[#09090b] bg-[#09090b] p-4 text-white">
+                    <p className="flex items-center gap-1.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#b3fc00]">
+                      <CheckCircle2 className="h-4 w-4" />
+                      Complete Work &amp; Collect Completion OTP
                     </p>
                     <textarea
                       rows={2}
@@ -384,7 +405,7 @@ export default function TechnicianJobsPage() {
                         }))
                       }
                       placeholder="Optional work summary (e.g., cleaned indoor filter & outdoor coil, verified cooling at 16°C)..."
-                      className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
+                      className="w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-[#b3fc00] focus:outline-none"
                     />
                     <div className="flex flex-wrap items-center gap-2.5">
                       <input
@@ -401,41 +422,43 @@ export default function TechnicianJobsPage() {
                           }))
                         }
                         placeholder="4-digit Complete OTP"
-                        className="w-44 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-center font-mono text-sm font-bold tracking-widest focus:border-emerald-600 focus:outline-none"
+                        className="w-48 border border-[#b3fc00] bg-zinc-950 px-3 py-2 text-center font-mono text-sm font-extrabold tracking-[0.3em] text-[#b3fc00] placeholder:tracking-normal placeholder:font-sans placeholder:font-normal placeholder:text-zinc-500 focus:outline-none"
                       />
                       <button
                         type="button"
                         disabled={isBusy || otpVal.length !== 4}
                         onClick={() => runProgress(job.id, "complete_job")}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-[#b3fc00] bg-[#b3fc00] px-4 py-2 font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300] disabled:opacity-45"
                       >
                         {isBusy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
                           <CheckCircle2 className="h-3.5 w-3.5" />
                         )}
-                        Verify & Complete Job
+                        Verify &amp; Complete Job
                       </button>
                     </div>
                   </div>
                 )}
 
                 {job.status === "completed" && job.technicianNotes && (
-                  <p className="mt-3 text-xs text-zinc-600">
-                    <strong className="text-zinc-800">Completion Notes:</strong>{" "}
+                  <p className="mt-3 text-xs text-zinc-700">
+                    <strong className="font-mono text-[11px] uppercase text-zinc-950">
+                      Completion Notes:
+                    </strong>{" "}
                     {job.technicianNotes}
                   </p>
                 )}
 
                 {/* Chat Toggle */}
                 {canChat && (
-                  <div className="mt-4 border-t border-zinc-100 pt-4">
+                  <div className="mt-4 border-t border-zinc-200 pt-4">
                     <button
                       type="button"
                       onClick={() => setOpenChatId(chatOpen ? null : job.id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                      className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
                     >
-                      <MessageSquare className="h-3.5 w-3.5 text-blue-600" />
+                      <MessageSquare className="h-3.5 w-3.5 text-[#486500]" />
                       {chatOpen ? "Hide Customer Chat" : "Chat with Customer"}
                     </button>
 

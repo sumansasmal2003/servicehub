@@ -343,12 +343,16 @@ export default function CustomerProductsStorefrontPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
+          <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+            PARTS &amp; HARDWARE STORE
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
             Shop Verified Products
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="mt-1 text-sm text-zinc-600">
             Order genuine spare parts, paints, stabilizers, and hardware with
             GPS-matched hyperlocal delivery and automatic tax invoices.
           </p>
@@ -357,9 +361,9 @@ export default function CustomerProductsStorefrontPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/customer/orders"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-zinc-950 hover:bg-[#f7ffe6]"
           >
-            <Truck className="h-3.5 w-3.5 text-blue-600" />
+            <Truck className="h-3.5 w-3.5 text-[#486500]" />
             My Orders
           </Link>
 
@@ -369,11 +373,11 @@ export default function CustomerProductsStorefrontPage() {
               setCheckoutError("");
               setCartOpen(true);
             }}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+            className="inline-flex items-center gap-2 border border-[#09090b] bg-[#b3fc00] px-4 py-2.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b]"
           >
             <ShoppingCart className="h-4 w-4" />
             Cart
-            <span className="rounded-full bg-blue-500 px-2 py-0.5 text-xs font-bold">
+            <span className="bg-[#09090b] px-2 py-0.5 font-mono text-[11px] font-extrabold text-[#b3fc00]">
               {totalCartItems}
             </span>
           </button>
@@ -381,15 +385,15 @@ export default function CustomerProductsStorefrontPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="grid gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-3">
+      <div className="grid gap-3 border border-[#09090b] bg-white p-4 sm:grid-cols-3">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <input
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search stabilizers, paints, filters..."
-            className="w-full rounded-lg border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+            className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
           />
         </div>
 
@@ -400,32 +404,32 @@ export default function CustomerProductsStorefrontPage() {
         />
 
         <div className="relative">
-          <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+          <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#486500]" />
           <input
             type="text"
             value={pincode}
             onChange={(e) => setPincode(e.target.value.replace(/\s+/g, ""))}
             placeholder="Filter by seller pincode"
-            className="w-full rounded-lg border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+            className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 font-mono text-xs text-zinc-950 placeholder:font-sans placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
           />
         </div>
       </div>
 
       {/* Product Grid */}
       {loading ? (
-        <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+        <div className="flex items-center justify-center py-20 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading marketplace catalog...
         </div>
       ) : products.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-12 text-center">
-          <Package className="mx-auto mb-3 h-8 w-8 text-zinc-300" />
-          <p className="text-sm font-semibold text-zinc-800">
+        <div className="border-2 border-dashed border-[#09090b] bg-white p-12 text-center">
+          <Package className="mx-auto mb-3 h-8 w-8 text-zinc-400" />
+          <p className="text-sm font-extrabold text-zinc-950">
             No products match your search
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
-            Try clearing your filters. Only in-stock products from Admin-verified
-            businesses appear here.
+          <p className="mt-1 text-xs text-zinc-600">
+            Try clearing your filters. Only in-stock products from
+            Admin-verified businesses appear here.
           </p>
         </div>
       ) : (
@@ -438,11 +442,11 @@ export default function CustomerProductsStorefrontPage() {
             return (
               <div
                 key={prod.id}
-                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-colors hover:border-blue-300"
+                className="flex flex-col justify-between overflow-hidden border border-[#09090b] bg-white transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_#09090b]"
               >
                 <div>
                   {prod.imageUrl ? (
-                    <div className="h-44 w-full overflow-hidden border-b border-zinc-100 bg-zinc-100">
+                    <div className="h-44 w-full overflow-hidden border-b border-[#09090b] bg-zinc-100">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={prod.imageUrl}
@@ -451,89 +455,89 @@ export default function CustomerProductsStorefrontPage() {
                       />
                     </div>
                   ) : (
-                    <div className="flex h-32 items-center justify-center border-b border-zinc-100 bg-zinc-50 text-zinc-300">
+                    <div className="flex h-32 items-center justify-center border-b border-zinc-200 bg-[#f5f6f2] text-zinc-400">
                       <Package className="h-10 w-10" />
                     </div>
                   )}
 
                   <div className="p-5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                      <span className="border border-[#09090b] bg-[#f7ffe6] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#121900]">
                         {prod.sector?.name || prod.category || "General"}
                       </span>
-                      <span className="text-[11px] font-semibold text-emerald-700">
-                        {prod.stockQty} in stock
+                      <span className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[10px] font-bold text-[#364c00]">
+                        {prod.stockQty} IN STOCK
                       </span>
                     </div>
 
-                    <h3 className="mt-2.5 text-base font-bold text-zinc-950">
+                    <h3 className="mt-3 text-base font-extrabold text-zinc-950">
                       {prod.title}
                     </h3>
 
                     {prod.business && (
-                      <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-500">
-                        <Building2 className="h-3.5 w-3.5 text-zinc-400" />
+                      <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-zinc-600">
+                        <Building2 className="h-3.5 w-3.5 text-[#486500]" />
                         {prod.business.name} · {prod.business.city}
                       </p>
                     )}
 
                     {prod.description && (
-                      <p className="mt-2 line-clamp-2 text-xs text-zinc-600">
+                      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-zinc-600">
                         {prod.description}
                       </p>
                     )}
 
-                    <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-zinc-500">
+                    <div className="mt-3 flex flex-wrap gap-2 border border-zinc-200 bg-[#f5f6f2] px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase text-zinc-700">
                       {prod.warrantyMonths > 0 && (
-                        <span className="inline-flex items-center gap-1 text-emerald-700">
-                          <ShieldCheck className="h-3.5 w-3.5" />
-                          {prod.warrantyMonths}m warranty
+                        <span className="inline-flex items-center gap-1 text-[#364c00]">
+                          <ShieldCheck className="h-3 w-3" />
+                          {prod.warrantyMonths}M WARRANTY
                         </span>
                       )}
                       <span>
                         {prod.shippingFee > 0
-                          ? `₹${prod.shippingFee} shipping`
-                          : "Free shipping"}
+                          ? `₹${prod.shippingFee} SHIPPING`
+                          : "FREE SHIPPING"}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-zinc-100 px-5 py-4">
+                <div className="flex items-center justify-between border-t border-zinc-200 bg-[#f5f6f2] px-5 py-3.5">
                   <div>
                     <div className="flex items-baseline gap-1.5">
-                      <span className="text-lg font-extrabold text-zinc-950">
+                      <span className="font-mono text-lg font-extrabold text-zinc-950">
                         ₹{prod.price.toLocaleString("en-IN")}
                       </span>
                       {hasDiscount && (
-                        <span className="text-xs text-zinc-400 line-through">
+                        <span className="font-mono text-xs text-zinc-400 line-through">
                           ₹{prod.compareAtPrice.toLocaleString("en-IN")}
                         </span>
                       )}
                     </div>
-                    <p className="text-[10px] text-zinc-400">
+                    <p className="font-mono text-[10px] uppercase text-zinc-500">
                       +{prod.taxRate}% GST / {prod.unit}
                     </p>
                   </div>
 
                   {inCart ? (
-                    <div className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1">
+                    <div className="inline-flex items-center gap-2 border border-[#09090b] bg-[#b3fc00] px-2 py-1">
                       <button
                         type="button"
                         onClick={() => adjustCartQty(prod.id, -1)}
-                        className="rounded p-1 text-blue-700 hover:bg-blue-100"
+                        className="p-1 text-[#09090b] hover:bg-[#09090b] hover:text-[#b3fc00]"
                         aria-label="Decrease quantity"
                       >
                         <Minus className="h-3.5 w-3.5" />
                       </button>
-                      <span className="min-w-[20px] text-center text-xs font-bold text-blue-950">
+                      <span className="min-w-[20px] text-center font-mono text-xs font-extrabold text-[#09090b]">
                         {inCart.quantity}
                       </span>
                       <button
                         type="button"
                         disabled={inCart.quantity >= prod.stockQty}
                         onClick={() => adjustCartQty(prod.id, 1)}
-                        className="rounded p-1 text-blue-700 hover:bg-blue-100 disabled:opacity-40"
+                        className="p-1 text-[#09090b] hover:bg-[#09090b] hover:text-[#b3fc00] disabled:opacity-40"
                         aria-label="Increase quantity"
                       >
                         <Plus className="h-3.5 w-3.5" />
@@ -544,9 +548,9 @@ export default function CustomerProductsStorefrontPage() {
                       type="button"
                       disabled={prod.stockQty <= 0}
                       onClick={() => addToCart(prod)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:opacity-45"
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
                       Add to Cart
                     </button>
                   )}
@@ -566,21 +570,25 @@ export default function CustomerProductsStorefrontPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setCartOpen(false)}
-              className="fixed inset-0 bg-zinc-950/50 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-zinc-950/70"
             />
             <motion.aside
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
-              transition={{ type: "tween", duration: 0.22 }}
-              className="relative z-10 flex h-full w-full max-w-xl flex-col bg-white shadow-2xl"
+              transition={{ type: "tween", duration: 0.2 }}
+              className="relative z-10 flex h-full w-full max-w-xl flex-col border-l-2 border-[#09090b] bg-white shadow-[-8px_0px_0px_#b3fc00]"
             >
-              <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4">
+              {/* Obsidian Drawer Header */}
+              <div className="flex items-center justify-between border-b-2 border-[#b3fc00] bg-[#09090b] px-5 py-4 text-white">
                 <div>
-                  <h2 className="text-base font-bold text-zinc-950">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#b3fc00]">
+                    MULTI-VENDOR CHECKOUT
+                  </p>
+                  <h2 className="mt-0.5 text-base font-extrabold text-white">
                     Shopping Cart ({totalCartItems})
                   </h2>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-[11px] text-zinc-400">
                     {vendorGroups.length > 1
                       ? `Split automatically across ${vendorGroups.length} sellers`
                       : "Pin your exact GPS location for smart nearby rider matching."}
@@ -589,15 +597,15 @@ export default function CustomerProductsStorefrontPage() {
                 <button
                   type="button"
                   onClick={() => setCartOpen(false)}
-                  className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100"
+                  className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b]"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 
               <div className="flex-1 space-y-5 overflow-y-auto p-5">
                 {cart.length === 0 ? (
-                  <div className="py-16 text-center text-sm text-zinc-500">
+                  <div className="border-2 border-dashed border-[#09090b] bg-[#f5f6f2] py-16 text-center text-xs font-bold text-zinc-600">
                     Your cart is empty. Add products from the storefront to
                     check out.
                   </div>
@@ -608,23 +616,23 @@ export default function CustomerProductsStorefrontPage() {
                       {vendorGroups.map((group) => (
                         <div
                           key={group.businessId}
-                          className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5"
+                          className="border border-[#09090b] bg-[#f5f6f2] p-3.5"
                         >
-                          <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-zinc-800">
-                            <Building2 className="h-3.5 w-3.5 text-blue-600" />
+                          <p className="mb-2.5 flex items-center gap-1.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-zinc-950">
+                            <Building2 className="h-3.5 w-3.5 text-[#486500]" />
                             Seller: {group.businessName}
                           </p>
-                          <div className="space-y-2.5">
+                          <div className="space-y-2">
                             {group.entries.map(({ product, quantity }) => (
                               <div
                                 key={product.id}
-                                className="flex items-center justify-between gap-3 rounded-lg bg-white p-2.5 text-xs"
+                                className="flex items-center justify-between gap-3 border border-zinc-300 bg-white p-2.5 text-xs"
                               >
                                 <div className="min-w-0 flex-1">
-                                  <p className="truncate font-semibold text-zinc-900">
+                                  <p className="truncate font-extrabold text-zinc-950">
                                     {product.title}
                                   </p>
-                                  <p className="text-zinc-500">
+                                  <p className="font-mono text-[11px] text-zinc-600">
                                     ₹{product.price.toLocaleString("en-IN")} ×{" "}
                                     {quantity} (+{product.taxRate}% GST)
                                   </p>
@@ -635,27 +643,27 @@ export default function CustomerProductsStorefrontPage() {
                                     onClick={() =>
                                       adjustCartQty(product.id, -1)
                                     }
-                                    className="rounded border border-zinc-200 p-1 hover:bg-zinc-50"
+                                    className="border border-[#09090b] bg-white p-1 hover:bg-[#b3fc00]"
                                   >
                                     <Minus className="h-3 w-3" />
                                   </button>
-                                  <span className="w-5 text-center font-bold">
+                                  <span className="w-5 text-center font-mono font-extrabold">
                                     {quantity}
                                   </span>
                                   <button
                                     type="button"
                                     disabled={quantity >= product.stockQty}
                                     onClick={() => adjustCartQty(product.id, 1)}
-                                    className="rounded border border-zinc-200 p-1 hover:bg-zinc-50 disabled:opacity-40"
+                                    className="border border-[#09090b] bg-white p-1 hover:bg-[#b3fc00] disabled:opacity-40"
                                   >
                                     <Plus className="h-3 w-3" />
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => removeCartItem(product.id)}
-                                    className="ml-1 text-red-500 hover:text-red-700"
+                                    className="ml-1 border border-red-600 p-1 text-red-600 hover:bg-red-50"
                                   >
-                                    <Trash2 className="h-3.5 w-3.5" />
+                                    <Trash2 className="h-3 w-3" />
                                   </button>
                                 </div>
                               </div>
@@ -672,7 +680,7 @@ export default function CustomerProductsStorefrontPage() {
                       className="space-y-4 border-t border-zinc-200 pt-4"
                     >
                       {checkoutError && (
-                        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                        <div className="flex items-start gap-2 border border-red-600 bg-red-50 p-3 text-xs font-semibold text-red-700">
                           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                           <span>{checkoutError}</span>
                         </div>
@@ -686,24 +694,24 @@ export default function CustomerProductsStorefrontPage() {
 
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div>
-                          <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                          <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                             Delivery Phone Number *
                           </label>
                           <div className="relative">
-                            <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                            <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                             <input
                               type="tel"
                               required
                               value={customerPhone}
                               onChange={(e) => setCustomerPhone(e.target.value)}
                               placeholder="10-digit mobile number"
-                              className="w-full rounded-xl border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-xs text-zinc-950 focus:border-blue-600 focus:outline-none"
+                              className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 font-mono text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                          <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                             Delivery Notes (Optional)
                           </label>
                           <input
@@ -711,29 +719,29 @@ export default function CustomerProductsStorefrontPage() {
                             value={customerNotes}
                             onChange={(e) => setCustomerNotes(e.target.value)}
                             placeholder="Gate code, call on arrival..."
-                            className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-xs text-zinc-950 focus:border-blue-600 focus:outline-none"
+                            className="w-full border border-zinc-300 bg-white px-3 py-2.5 text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                           />
                         </div>
                       </div>
 
                       <div>
-                        <p className="mb-2 text-xs font-semibold text-zinc-700">
+                        <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                           Payment Method
                         </p>
                         <div className="grid grid-cols-2 gap-2.5">
                           <button
                             type="button"
                             onClick={() => setPaymentMethod("cod")}
-                            className={`flex items-center gap-2 rounded-xl border p-2.5 text-left text-xs font-semibold ${
+                            className={`flex items-center gap-2.5 border p-3 text-left text-xs transition-colors ${
                               paymentMethod === "cod"
-                                ? "border-blue-600 bg-blue-50 text-blue-800"
-                                : "border-zinc-200 bg-white text-zinc-600"
+                                ? "border-2 border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                                : "border-zinc-300 bg-white text-zinc-700 hover:border-[#09090b]"
                             }`}
                           >
-                            <Banknote className="h-4 w-4 shrink-0 text-blue-600" />
+                            <Banknote className="h-4 w-4 shrink-0" />
                             <div>
-                              <p className="font-bold">Cash on Delivery</p>
-                              <p className="text-[10px] font-normal text-zinc-500">
+                              <p className="font-extrabold">Cash on Delivery</p>
+                              <p className="text-[10px] opacity-80">
                                 Pay rider on OTP handoff
                               </p>
                             </div>
@@ -742,16 +750,16 @@ export default function CustomerProductsStorefrontPage() {
                           <button
                             type="button"
                             onClick={() => setPaymentMethod("online")}
-                            className={`flex items-center gap-2 rounded-xl border p-2.5 text-left text-xs font-semibold ${
+                            className={`flex items-center gap-2.5 border p-3 text-left text-xs transition-colors ${
                               paymentMethod === "online"
-                                ? "border-blue-600 bg-blue-50 text-blue-800"
-                                : "border-zinc-200 bg-white text-zinc-600"
+                                ? "border-2 border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                                : "border-zinc-300 bg-white text-zinc-700 hover:border-[#09090b]"
                             }`}
                           >
-                            <CreditCard className="h-4 w-4 shrink-0 text-blue-600" />
+                            <CreditCard className="h-4 w-4 shrink-0" />
                             <div>
-                              <p className="font-bold">Pay Online</p>
-                              <p className="text-[10px] font-normal text-zinc-500">
+                              <p className="font-extrabold">Pay Online</p>
+                              <p className="text-[10px] opacity-80">
                                 Instant prepaid checkout
                               </p>
                             </div>
@@ -764,9 +772,9 @@ export default function CustomerProductsStorefrontPage() {
               </div>
 
               {cart.length > 0 && (
-                <div className="border-t border-zinc-200 bg-zinc-50 p-5">
-                  <div className="space-y-1.5 text-xs">
-                    <div className="flex justify-between text-zinc-600">
+                <div className="border-t-2 border-[#b3fc00] bg-[#09090b] p-5 text-white">
+                  <div className="space-y-1.5 font-mono text-xs">
+                    <div className="flex justify-between text-zinc-400">
                       <span>Subtotal</span>
                       <span>
                         ₹
@@ -775,7 +783,7 @@ export default function CustomerProductsStorefrontPage() {
                         })}
                       </span>
                     </div>
-                    <div className="flex justify-between text-zinc-600">
+                    <div className="flex justify-between text-zinc-400">
                       <span>Estimated GST</span>
                       <span>
                         ₹
@@ -784,16 +792,16 @@ export default function CustomerProductsStorefrontPage() {
                         })}
                       </span>
                     </div>
-                    <div className="flex justify-between text-zinc-600">
+                    <div className="flex justify-between text-zinc-400">
                       <span>Shipping</span>
                       <span>
                         {cartShipping > 0
                           ? `₹${cartShipping.toLocaleString("en-IN")}`
-                          : "Free"}
+                          : "FREE"}
                       </span>
                     </div>
-                    <div className="flex justify-between border-t border-zinc-200 pt-2 text-sm font-extrabold text-zinc-950">
-                      <span>Total Payable</span>
+                    <div className="flex justify-between border-t border-zinc-800 pt-2.5 text-base font-extrabold text-[#b3fc00]">
+                      <span>TOTAL PAYABLE</span>
                       <span>
                         ₹
                         {cartGrandTotal.toLocaleString("en-IN", {
@@ -807,7 +815,7 @@ export default function CustomerProductsStorefrontPage() {
                     type="submit"
                     form="checkout-form"
                     disabled={checkingOut}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                    className="mt-4 flex w-full items-center justify-center gap-2 border border-[#b3fc00] bg-[#b3fc00] px-4 py-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                   >
                     {checkingOut ? (
                       <>

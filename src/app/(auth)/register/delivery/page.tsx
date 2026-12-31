@@ -150,7 +150,7 @@ function DeliveryRegisterContent() {
     })`,
   }));
 
-    function handleDetectLocation() {
+  function handleDetectLocation() {
     if (typeof window === "undefined" || !navigator.geolocation) {
       setNotice(
         "Geolocation is not supported in this browser. Your address will be geocoded automatically when you submit."
@@ -197,13 +197,11 @@ function DeliveryRegisterContent() {
         return;
       }
 
-      // POSITION_UNAVAILABLE (common on desktops with OS Location Services off)
       setNotice(
         "Device location is currently unavailable (check OS Location Services). You can continue—your address will be geocoded automatically on submit."
       );
     };
 
-    // Pass 1: Fast cached / network-assisted fix first (works reliably on desktops & phones)
     navigator.geolocation.getCurrentPosition(
       onSuccess,
       (firstErr) => {
@@ -211,7 +209,6 @@ function DeliveryRegisterContent() {
           onFinalError(firstErr);
           return;
         }
-        // Pass 2: Retry with high-accuracy GPS and a longer timeout
         navigator.geolocation.getCurrentPosition(onSuccess, onFinalError, {
           enableHighAccuracy: true,
           timeout: 15000,
@@ -225,7 +222,6 @@ function DeliveryRegisterContent() {
       }
     );
   }
-
 
   function validateStep1(): boolean {
     if (!businessId) {
@@ -420,18 +416,18 @@ function DeliveryRegisterContent() {
   return (
     <AuthSplitLayout mode="register" activePortal="delivery">
       <div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-700">
+        <span className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#09090b]">
           <Bike className="h-3.5 w-3.5" />
           Delivery Partner Onboarding
         </span>
-        <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-zinc-950">
+        <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-zinc-950">
           {step === 4
             ? "Verify your email"
             : step === 5
             ? "Application submitted"
             : "Join a delivery fleet"}
         </h1>
-        <p className="mt-1.5 text-sm text-zinc-500">
+        <p className="mt-1.5 text-sm text-zinc-600">
           {step === 4
             ? `Enter the 6-digit verification code sent to ${email.trim().toLowerCase()}.`
             : step === 5
@@ -440,28 +436,30 @@ function DeliveryRegisterContent() {
         </p>
       </div>
 
-      {/* Progress Stepper (Steps 1–3) */}
+      {/* Sharp Rectangular Stepper (Steps 1–3) */}
       {step <= 3 && (
-        <div className="mt-6 grid grid-cols-3 gap-2">
+        <div className="mt-6 grid grid-cols-3 border border-[#09090b]">
           {[
-            { num: 1, label: "Account" },
-            { num: 2, label: "KYC & Vehicle" },
-            { num: 3, label: "Bank & Location" },
-          ].map((item) => {
+            { num: 1, label: "01. Account" },
+            { num: 2, label: "02. KYC & Bike" },
+            { num: 3, label: "03. Bank & GPS" },
+          ].map((item, idx) => {
             const active = step === item.num;
             const done = step > item.num;
             return (
               <div
                 key={item.num}
-                className={`rounded-xl border px-3 py-2 text-center text-xs font-semibold transition-colors ${
+                className={`px-2.5 py-2.5 text-center font-mono text-[10px] font-extrabold uppercase tracking-wider transition-colors ${
+                  idx !== 0 ? "border-l border-[#09090b]" : ""
+                } ${
                   active
-                    ? "border-blue-600 bg-blue-50 text-blue-700"
+                    ? "bg-[#b3fc00] text-[#09090b]"
                     : done
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border-zinc-200 bg-zinc-50 text-zinc-400"
+                    ? "bg-[#09090b] text-[#b3fc00]"
+                    : "bg-[#f5f6f2] text-zinc-500"
                 }`}
               >
-                {item.num}. {item.label}
+                {item.label}
               </div>
             );
           })}
@@ -469,15 +467,15 @@ function DeliveryRegisterContent() {
       )}
 
       {error && (
-        <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-700">
+        <div className="mt-5 flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {notice && (
-        <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-700">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="mt-5 flex items-start gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
           <span>{notice}</span>
         </div>
       )}
@@ -489,20 +487,20 @@ function DeliveryRegisterContent() {
             initial={{ opacity: 0, x: 10 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -10 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
             className="mt-6 space-y-4"
           >
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+              <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                 Select Product Business *
               </label>
               {loadingBiz ? (
-                <div className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-3 text-xs text-zinc-500">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
+                <div className="flex items-center gap-2 border border-zinc-300 bg-[#f5f6f2] px-3.5 py-3 text-xs text-zinc-600">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#09090b]" />
                   Loading verified product businesses...
                 </div>
               ) : businessOptions.length === 0 ? (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
+                <div className="border border-amber-600 bg-amber-50 p-3.5 text-xs font-medium text-amber-900">
                   No KYC-approved businesses have active products listed yet.
                 </div>
               ) : (
@@ -516,53 +514,53 @@ function DeliveryRegisterContent() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+              <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                 Full Legal Name *
               </label>
               <div className="relative">
-                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Name as on PAN / Aadhaar"
-                  className="w-full rounded-xl border border-zinc-300 bg-white py-3 pl-10 pr-4 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white py-3 pl-10 pr-4 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
             </div>
 
             <div className="grid gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                   Email Address *
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="w-full rounded-xl border border-zinc-300 bg-white py-3 pl-10 pr-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    className="w-full border border-zinc-300 bg-white py-3 pl-10 pr-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                   Mobile Number *
                 </label>
                 <div className="relative">
-                  <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                  <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                   <input
                     type="tel"
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="10-digit mobile number"
-                    className="w-full rounded-xl border border-zinc-300 bg-white py-3 pl-10 pr-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    className="w-full border border-zinc-300 bg-white py-3 pl-10 pr-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                   />
                 </div>
               </div>
@@ -570,23 +568,23 @@ function DeliveryRegisterContent() {
 
             <div className="grid gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                   Password *
                 </label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                   <input
                     type={showPassword ? "text" : "password"}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Min 8 characters"
-                    className="w-full rounded-xl border border-zinc-300 bg-white py-3 pl-10 pr-10 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    className="w-full border border-zinc-300 bg-white py-3 pl-10 pr-10 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-700"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-[#09090b]"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -598,7 +596,7 @@ function DeliveryRegisterContent() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                   Confirm Password *
                 </label>
                 <input
@@ -607,7 +605,7 @@ function DeliveryRegisterContent() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter password"
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
             </div>
@@ -616,9 +614,9 @@ function DeliveryRegisterContent() {
               type="button"
               disabled={businessOptions.length === 0}
               onClick={handleNextStep}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+              className="mt-2 flex w-full items-center justify-center gap-2 border border-[#09090b] bg-[#b3fc00] px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b] disabled:translate-x-0 disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none"
             >
-              Continue to KYC & Vehicle
+              Continue to KYC &amp; Vehicle
               <ArrowRight className="h-4 w-4" />
             </button>
           </motion.div>
@@ -630,11 +628,11 @@ function DeliveryRegisterContent() {
             initial={{ opacity: 0, x: 10 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -10 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
             className="mt-6 space-y-4"
           >
-            <div className="flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-xs text-blue-800">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+            <div className="flex items-start gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3 text-xs font-medium text-[#121900]">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
               <span>
                 Your PAN, Aadhaar, and bank details are encrypted with
                 AES-256-GCM and shared only with your selected business for
@@ -644,7 +642,7 @@ function DeliveryRegisterContent() {
 
             <div className="grid gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                   PAN Number *
                 </label>
                 <input
@@ -654,12 +652,12 @@ function DeliveryRegisterContent() {
                   value={panNumber}
                   onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
                   placeholder="10-character PAN"
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-3 font-mono text-sm uppercase text-zinc-950 placeholder:font-sans placeholder:normal-case placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-3 font-mono text-sm uppercase text-zinc-950 placeholder:font-sans placeholder:normal-case placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                   Aadhaar Number *
                 </label>
                 <input
@@ -669,17 +667,19 @@ function DeliveryRegisterContent() {
                   required
                   value={aadhaarNumber}
                   onChange={(e) =>
-                    setAadhaarNumber(e.target.value.replace(/\D/g, "").slice(0, 12))
+                    setAadhaarNumber(
+                      e.target.value.replace(/\D/g, "").slice(0, 12)
+                    )
                   }
                   placeholder="Enter 12-digit Aadhaar number"
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-3 font-mono text-sm text-zinc-950 placeholder:font-sans placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-3 font-mono text-sm text-zinc-950 placeholder:font-sans placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
             </div>
 
             <div className="grid gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                   Driving License (Optional)
                 </label>
                 <input
@@ -689,25 +689,25 @@ function DeliveryRegisterContent() {
                     setDrivingLicenseNumber(e.target.value.toUpperCase())
                   }
                   placeholder="DL number"
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-3 text-sm uppercase text-zinc-950 placeholder:normal-case placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-3 text-sm uppercase text-zinc-950 placeholder:normal-case placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                   Date of Birth
                 </label>
                 <input
                   type="date"
                   value={dateOfBirth}
                   onChange={(e) => setDateOfBirth(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-3 text-sm text-zinc-950 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-3 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+              <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                 Vehicle Type *
               </label>
               <AnimatedDropdown
@@ -719,8 +719,9 @@ function DeliveryRegisterContent() {
 
             <div className="grid gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
-                  Vehicle Number {vehicleType !== "bicycle" ? "*" : "(Optional)"}
+                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
+                  Vehicle Number{" "}
+                  {vehicleType !== "bicycle" ? "*" : "(Optional)"}
                 </label>
                 <input
                   type="text"
@@ -729,12 +730,12 @@ function DeliveryRegisterContent() {
                     setVehicleNumber(e.target.value.toUpperCase())
                   }
                   placeholder="Registration plate"
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-3 font-mono text-sm uppercase text-zinc-950 placeholder:font-sans placeholder:normal-case placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-3 font-mono text-sm uppercase text-zinc-950 placeholder:font-sans placeholder:normal-case placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                   Vehicle Model (Optional)
                 </label>
                 <input
@@ -742,7 +743,7 @@ function DeliveryRegisterContent() {
                   value={vehicleModel}
                   onChange={(e) => setVehicleModel(e.target.value)}
                   placeholder="e.g., Honda Activa"
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
             </div>
@@ -754,7 +755,7 @@ function DeliveryRegisterContent() {
                   setError("");
                   setStep(1);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-700 hover:bg-zinc-50"
+                className="inline-flex items-center justify-center gap-1.5 border border-[#09090b] bg-white px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-zinc-900 hover:bg-[#f7ffe6]"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back
@@ -762,9 +763,9 @@ function DeliveryRegisterContent() {
               <button
                 type="button"
                 onClick={handleNextStep}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700"
+                className="flex flex-1 items-center justify-center gap-2 border border-[#09090b] bg-[#b3fc00] px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b]"
               >
-                Continue to Bank & Location
+                Continue to Bank &amp; Location
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
@@ -777,15 +778,15 @@ function DeliveryRegisterContent() {
             initial={{ opacity: 0, x: 10 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -10 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
             onSubmit={handleSubmitApplication}
             className="mt-6 space-y-4"
           >
             {/* Bank Payout Section */}
-            <div className="rounded-2xl border border-zinc-200 bg-slate-50/60 p-4 space-y-3.5">
-              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-600">
-                <CreditCard className="h-3.5 w-3.5 text-blue-600" />
-                Bank Account & Payout Details
+            <div className="space-y-3.5 border border-[#09090b] bg-[#f5f6f2] p-4">
+              <p className="flex items-center gap-1.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-zinc-900">
+                <CreditCard className="h-3.5 w-3.5 text-[#486500]" />
+                Bank Account &amp; Payout Details
               </p>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -795,7 +796,7 @@ function DeliveryRegisterContent() {
                   value={accountHolderName}
                   onChange={(e) => setAccountHolderName(e.target.value)}
                   placeholder="Account Holder Name *"
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
                 <input
                   type="text"
@@ -803,7 +804,7 @@ function DeliveryRegisterContent() {
                   value={bankName}
                   onChange={(e) => setBankName(e.target.value)}
                   placeholder="Bank Name *"
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
 
@@ -817,7 +818,7 @@ function DeliveryRegisterContent() {
                     setAccountNumber(e.target.value.replace(/\D/g, ""))
                   }
                   placeholder="Bank Account Number *"
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-sm text-zinc-950 placeholder:font-sans placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-sm text-zinc-950 placeholder:font-sans placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
                 <input
                   type="text"
@@ -826,7 +827,7 @@ function DeliveryRegisterContent() {
                   value={ifscCode}
                   onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
                   placeholder="IFSC Code (11 chars) *"
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-sm uppercase text-zinc-950 placeholder:font-sans placeholder:normal-case placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-sm uppercase text-zinc-950 placeholder:font-sans placeholder:normal-case placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
 
@@ -845,23 +846,27 @@ function DeliveryRegisterContent() {
                       ? "UPI ID (Required) *"
                       : "UPI ID (Optional)"
                   }
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
             </div>
 
             {/* Location & Zone Section */}
-            <div className="rounded-2xl border border-zinc-200 bg-slate-50/60 p-4 space-y-3.5">
+            <div className="space-y-3.5 border border-[#09090b] bg-[#f5f6f2] p-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-600">
-                  <MapPin className="h-3.5 w-3.5 text-blue-600" />
-                  Location & Delivery Zone
+                <p className="flex items-center gap-1.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-zinc-900">
+                  <MapPin className="h-3.5 w-3.5 text-[#486500]" />
+                  Location &amp; Delivery Zone
                 </p>
                 <button
                   type="button"
                   disabled={locating}
                   onClick={handleDetectLocation}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-60"
+                  className={`inline-flex items-center gap-1.5 border border-[#09090b] px-2.5 py-1.5 font-mono text-[10px] font-extrabold uppercase transition-colors disabled:opacity-60 ${
+                    coords
+                      ? "bg-[#b3fc00] text-[#09090b]"
+                      : "bg-white text-[#09090b] hover:bg-[#b3fc00]"
+                  }`}
                 >
                   {locating ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -878,7 +883,7 @@ function DeliveryRegisterContent() {
                 value={line1}
                 onChange={(e) => setLine1(e.target.value)}
                 placeholder="Street / Area Address *"
-                className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
               />
 
               <div className="grid gap-3 sm:grid-cols-3">
@@ -888,7 +893,7 @@ function DeliveryRegisterContent() {
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="City *"
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
                 <input
                   type="text"
@@ -896,7 +901,7 @@ function DeliveryRegisterContent() {
                   value={stateName}
                   onChange={(e) => setStateName(e.target.value)}
                   placeholder="State *"
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
                 <input
                   type="text"
@@ -908,7 +913,7 @@ function DeliveryRegisterContent() {
                     setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))
                   }
                   placeholder="Pincode *"
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-sm text-zinc-950 placeholder:font-sans placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-sm text-zinc-950 placeholder:font-sans placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
 
@@ -919,7 +924,7 @@ function DeliveryRegisterContent() {
                     value={extraPincodesText}
                     onChange={(e) => setExtraPincodesText(e.target.value)}
                     placeholder="Extra Service Pincodes (comma separated)"
-                    className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                   />
                 </div>
                 <input
@@ -929,7 +934,7 @@ function DeliveryRegisterContent() {
                   value={maxRadiusKm}
                   onChange={(e) => setMaxRadiusKm(e.target.value)}
                   placeholder="Radius (km)"
-                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                 />
               </div>
             </div>
@@ -941,7 +946,7 @@ function DeliveryRegisterContent() {
                   setError("");
                   setStep(2);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-700 hover:bg-zinc-50"
+                className="inline-flex items-center justify-center gap-1.5 border border-[#09090b] bg-white px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-zinc-900 hover:bg-[#f7ffe6]"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back
@@ -949,7 +954,7 @@ function DeliveryRegisterContent() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                className="flex flex-1 items-center justify-center gap-2 border border-[#09090b] bg-[#b3fc00] px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b] disabled:translate-x-0 disabled:translate-y-0 disabled:opacity-55 disabled:shadow-none"
               >
                 {submitting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -970,12 +975,12 @@ function DeliveryRegisterContent() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.16 }}
             onSubmit={handleVerifyOtp}
             className="mt-6 space-y-5"
           >
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+              <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                 6-Digit Verification Code
               </label>
               <input
@@ -990,32 +995,32 @@ function DeliveryRegisterContent() {
                   setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
                 }
                 placeholder="• • • • • •"
-                className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-3.5 text-center font-mono text-lg font-bold tracking-[0.45em] text-zinc-950 placeholder:tracking-widest focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                className="w-full border border-[#09090b] bg-[#f7ffe6] px-4 py-3.5 text-center font-mono text-lg font-extrabold tracking-[0.45em] text-zinc-950 placeholder:tracking-widest focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting || otpCode.length < 6}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 border border-[#09090b] bg-[#b3fc00] px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b] disabled:translate-x-0 disabled:translate-y-0 disabled:opacity-55 disabled:shadow-none"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <>
-                  Verify Email & Finish
+                  Verify Email &amp; Finish
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
             </button>
 
-            <div className="flex items-center justify-between rounded-xl border border-zinc-200/80 bg-zinc-50 px-4 py-3 text-xs text-zinc-600">
+            <div className="flex items-center justify-between border border-zinc-300 bg-[#f5f6f2] px-4 py-3 text-xs text-zinc-700">
               <span>Didn&apos;t get the email?</span>
               <button
                 type="button"
                 disabled={resendCooldown > 0 || resending}
                 onClick={handleResendOtp}
-                className="inline-flex items-center gap-1.5 font-semibold text-blue-600 hover:text-blue-700 disabled:text-zinc-400"
+                className="inline-flex items-center gap-1.5 font-extrabold text-[#364c00] hover:text-[#09090b] disabled:text-zinc-400"
               >
                 {resending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1035,18 +1040,18 @@ function DeliveryRegisterContent() {
             key="delivery-step-5"
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 text-center"
+            className="mt-6 border-2 border-[#09090b] bg-[#f7ffe6] p-6 text-center shadow-[6px_6px_0px_#09090b]"
           >
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center border border-[#09090b] bg-[#b3fc00] text-[#09090b]">
               <Clock className="h-6 w-6" />
             </div>
             <h2 className="mt-4 text-lg font-extrabold text-zinc-950">
               Pending Business Approval
             </h2>
-            <p className="mt-2 text-xs leading-relaxed text-zinc-600">
+            <p className="mt-2 text-xs leading-relaxed text-zinc-700">
               Your email is verified and your KYC, vehicle, and bank payout
               details have been securely forwarded to{" "}
-              <strong className="text-zinc-900">{approvedBizName}</strong>.
+              <strong className="text-zinc-950">{approvedBizName}</strong>.
               You&apos;ll receive an email notification as soon as they approve
               your account, after which you can sign in to the Delivery Partner
               Portal.
@@ -1055,14 +1060,14 @@ function DeliveryRegisterContent() {
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
               <Link
                 href="/login?portal=delivery"
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-xs font-semibold text-white hover:bg-blue-700"
+                className="flex flex-1 items-center justify-center gap-2 border border-[#09090b] bg-[#b3fc00] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300]"
               >
                 Go to Delivery Login
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link
                 href="/"
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                className="flex items-center justify-center gap-1.5 border border-[#09090b] bg-white px-4 py-3 text-xs font-bold uppercase tracking-wider text-zinc-900 hover:bg-[#f5f6f2]"
               >
                 <Building2 className="h-3.5 w-3.5" />
                 Back to Home
@@ -1073,11 +1078,11 @@ function DeliveryRegisterContent() {
       </AnimatePresence>
 
       {step <= 3 && (
-        <p className="mt-6 text-center text-sm text-zinc-500">
+        <p className="mt-6 border-t border-zinc-200 pt-5 text-center text-xs font-medium text-zinc-600">
           Already approved?{" "}
           <Link
             href="/login?portal=delivery"
-            className="font-semibold text-blue-600 hover:text-blue-700"
+            className="font-extrabold text-[#364c00] underline decoration-[#b3fc00] decoration-2 underline-offset-4 hover:text-[#09090b]"
           >
             Sign in to Delivery Portal
           </Link>
@@ -1091,8 +1096,8 @@ export default function RegisterDeliveryPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-white text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+        <div className="flex min-h-screen items-center justify-center bg-[#f5f6f2] font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading delivery onboarding...
         </div>
       }

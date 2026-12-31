@@ -134,7 +134,7 @@ function LoginFormContent() {
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
 
-  // Multi-portal selection state (only shown when credentials match 2+ portals)
+  // Multi-portal selection state (shown only when credentials match 2+ portals)
   const [selectionToken, setSelectionToken] = useState<string | null>(null);
   const [portalChoices, setPortalChoices] = useState<PortalChoiceOption[]>([]);
   const [selectingUserId, setSelectingUserId] = useState<string | null>(null);
@@ -347,30 +347,30 @@ function LoginFormContent() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
           >
             <button
               type="button"
               onClick={resetPortalSelection}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-500 transition-colors hover:text-zinc-900"
+              className="inline-flex items-center gap-1.5 border border-zinc-300 bg-white px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700 transition-colors hover:border-[#09090b] hover:bg-[#f7ffe6] hover:text-[#09090b]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Use a different account
+              Switch Account
             </button>
 
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-zinc-950">
+            <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-zinc-950">
               Choose your portal
             </h1>
-            <p className="mt-2 text-sm text-zinc-500">
+            <p className="mt-2 text-sm text-zinc-600">
               Your credentials for{" "}
-              <strong className="font-semibold text-zinc-800">
+              <strong className="font-mono font-bold text-zinc-950">
                 {email.trim().toLowerCase()}
               </strong>{" "}
-              have access to multiple portals. Select where you want to go.
+              match multiple portals. Select where you want to continue.
             </p>
 
             {error && (
-              <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-700">
+              <div className="mt-5 flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -393,36 +393,36 @@ function LoginFormContent() {
                     onMouseEnter={() => setPreviewPortal(choice.portal)}
                     onFocus={() => setPreviewPortal(choice.portal)}
                     onClick={() => handleChoosePortal(choice)}
-                    className={`group flex w-full items-center justify-between gap-4 rounded-2xl border p-4 text-left transition-all disabled:opacity-60 ${
+                    className={`group flex w-full items-center justify-between gap-4 border p-4 text-left transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#09090b] disabled:translate-x-0 disabled:translate-y-0 disabled:opacity-60 disabled:shadow-none ${
                       isRequested
-                        ? "border-blue-300 bg-blue-50/40 hover:border-blue-600 hover:bg-blue-50/80"
-                        : "border-zinc-200 bg-white hover:border-blue-600 hover:bg-blue-50/40"
+                        ? "border-2 border-[#09090b] bg-[#f7ffe6]"
+                        : "border-zinc-950 bg-white hover:bg-[#f7ffe6]"
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition-colors group-hover:bg-blue-600 group-hover:text-white">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-[#09090b] transition-colors group-hover:bg-[#b3fc00]">
                         <Icon className="h-5 w-5" />
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-zinc-950">
+                          <span className="text-sm font-extrabold text-zinc-950">
                             {choice.portalLabel}
                           </span>
                           {isRequested && (
-                            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                            <span className="border border-[#09090b] bg-[#b3fc00] px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase text-[#09090b]">
                               Requested
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-zinc-500">
+                        <p className="mt-0.5 truncate text-xs text-zinc-600">
                           {meta.subtitle}
                         </p>
                       </div>
                     </div>
 
-                    <div className="shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-600">
+                    <div className="shrink-0 text-zinc-500 transition-transform group-hover:translate-x-0.5 group-hover:text-[#09090b]">
                       {isBusy ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+                        <Loader2 className="h-4 w-4 animate-spin text-[#09090b]" />
                       ) : (
                         <ArrowRight className="h-4 w-4" />
                       )}
@@ -438,21 +438,24 @@ function LoginFormContent() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
           >
             {/* Heading */}
             <div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-zinc-950">
+              <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+                UNIFIED SIGN-IN
+              </span>
+              <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-zinc-950">
                 Welcome back
               </h1>
-              <p className="mt-2 text-sm text-zinc-500">
-                Sign in with your email and we&apos;ll take you straight to your
-                portal.
+              <p className="mt-2 text-sm text-zinc-600">
+                Enter your email and credentials—we&apos;ll route you directly
+                to your portal.
               </p>
             </div>
 
             {/* Password vs Email OTP Switcher */}
-            <div className="mt-7 grid grid-cols-2 rounded-xl border border-zinc-200 bg-zinc-50/80 p-1">
+            <div className="mt-7 grid grid-cols-2 border border-[#09090b] bg-[#f5f6f2] p-1">
               {(
                 [
                   { key: "password", label: "Password", icon: Lock },
@@ -470,10 +473,10 @@ function LoginFormContent() {
                       setError("");
                       setNotice("");
                     }}
-                    className={`relative flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-colors ${
+                    className={`relative flex items-center justify-center gap-1.5 py-2.5 text-xs font-extrabold uppercase tracking-wider transition-colors ${
                       active
-                        ? "text-zinc-950"
-                        : "text-zinc-500 hover:text-zinc-800"
+                        ? "text-[#09090b]"
+                        : "text-zinc-600 hover:text-zinc-950"
                     }`}
                   >
                     {active && (
@@ -484,7 +487,7 @@ function LoginFormContent() {
                           stiffness: 420,
                           damping: 32,
                         }}
-                        className="absolute inset-0 rounded-lg bg-white shadow-xs"
+                        className="absolute inset-0 border border-[#09090b] bg-[#b3fc00]"
                       />
                     )}
                     <Icon className="relative z-10 h-3.5 w-3.5" />
@@ -496,15 +499,15 @@ function LoginFormContent() {
 
             {/* Alerts */}
             {error && (
-              <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-700">
+              <div className="mt-5 flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
 
             {notice && (
-              <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-700">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="mt-5 flex items-start gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
                 <span>{notice}</span>
               </div>
             )}
@@ -517,16 +520,16 @@ function LoginFormContent() {
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.18 }}
+                  transition={{ duration: 0.16 }}
                   onSubmit={handlePasswordLogin}
                   className="mt-6 space-y-5"
                 >
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                    <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                       Email Address
                     </label>
                     <div className="relative">
-                      <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                      <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                       <input
                         type="email"
                         required
@@ -534,14 +537,14 @@ function LoginFormContent() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="w-full rounded-xl border border-zinc-300 bg-white py-3 pl-10 pr-4 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                        className="w-full border border-zinc-300 bg-white py-3 pl-10 pr-4 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                       />
                     </div>
                   </div>
 
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
-                      <label className="text-xs font-semibold text-zinc-700">
+                      <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                         Password
                       </label>
                       <button
@@ -550,13 +553,13 @@ function LoginFormContent() {
                           setAuthMethod("otp");
                           setError("");
                         }}
-                        className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                        className="text-xs font-bold text-[#364c00] underline decoration-[#b3fc00] decoration-2 underline-offset-4 hover:text-[#09090b]"
                       >
-                        Use OTP instead?
+                        Use OTP instead
                       </button>
                     </div>
                     <div className="relative">
-                      <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                      <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                       <input
                         type={showPassword ? "text" : "password"}
                         required
@@ -564,7 +567,7 @@ function LoginFormContent() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter your password"
-                        className="w-full rounded-xl border border-zinc-300 bg-white py-3 pl-10 pr-11 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                        className="w-full border border-zinc-300 bg-white py-3 pl-10 pr-11 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                       />
                       <button
                         type="button"
@@ -572,7 +575,7 @@ function LoginFormContent() {
                         aria-label={
                           showPassword ? "Hide password" : "Show password"
                         }
-                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-zinc-400 hover:text-zinc-700"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-[#09090b]"
                       >
                         {showPassword ? (
                           <EyeOff className="h-4 w-4" />
@@ -586,7 +589,7 @@ function LoginFormContent() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-2 border border-[#09090b] bg-[#b3fc00] px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b] disabled:translate-x-0 disabled:translate-y-0 disabled:opacity-55 disabled:shadow-none"
                   >
                     {loading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -604,16 +607,16 @@ function LoginFormContent() {
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.18 }}
+                  transition={{ duration: 0.16 }}
                   onSubmit={otpSent ? handleVerifyOtp : handleRequestOtp}
                   className="mt-6 space-y-5"
                 >
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                    <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                       Registered Email Address
                     </label>
                     <div className="relative">
-                      <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                      <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                       <input
                         type="email"
                         required
@@ -621,7 +624,7 @@ function LoginFormContent() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="w-full rounded-xl border border-zinc-300 bg-white py-3 pl-10 pr-4 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-zinc-50 disabled:text-zinc-500"
+                        className="w-full border border-zinc-300 bg-white py-3 pl-10 pr-4 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00] disabled:bg-zinc-100 disabled:text-zinc-500"
                       />
                     </div>
                   </div>
@@ -629,7 +632,7 @@ function LoginFormContent() {
                   {otpSent && (
                     <div>
                       <div className="mb-1.5 flex items-center justify-between">
-                        <label className="text-xs font-semibold text-zinc-700">
+                        <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                           6-Digit Verification Code
                         </label>
                         <button
@@ -639,7 +642,7 @@ function LoginFormContent() {
                             setOtpCode("");
                             setNotice("");
                           }}
-                          className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                          className="text-xs font-bold text-[#364c00] underline decoration-[#b3fc00] decoration-2 underline-offset-4 hover:text-[#09090b]"
                         >
                           Change email
                         </button>
@@ -657,7 +660,7 @@ function LoginFormContent() {
                           )
                         }
                         placeholder="• • • • • •"
-                        className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-center font-mono text-lg font-bold tracking-[0.45em] text-zinc-950 placeholder:tracking-widest focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                        className="w-full border border-[#09090b] bg-[#f7ffe6] px-4 py-3 text-center font-mono text-lg font-extrabold tracking-[0.45em] text-zinc-950 placeholder:tracking-widest focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                       />
                     </div>
                   )}
@@ -665,7 +668,7 @@ function LoginFormContent() {
                   <button
                     type="submit"
                     disabled={loading || (otpSent && otpCode.length < 6)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-2 border border-[#09090b] bg-[#b3fc00] px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b] disabled:translate-x-0 disabled:translate-y-0 disabled:opacity-55 disabled:shadow-none"
                   >
                     {loading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -686,11 +689,11 @@ function LoginFormContent() {
             </AnimatePresence>
 
             {/* Bottom Sign-Up Prompt */}
-            <p className="mt-7 text-center text-sm text-zinc-500">
+            <p className="mt-7 border-t border-zinc-200 pt-5 text-center text-xs font-medium text-zinc-600">
               New to ServiceHub?{" "}
               <Link
                 href="/register"
-                className="font-semibold text-blue-600 hover:text-blue-700"
+                className="font-extrabold text-[#364c00] underline decoration-[#b3fc00] decoration-2 underline-offset-4 hover:text-[#09090b]"
               >
                 Create a free account
               </Link>
@@ -706,8 +709,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-white text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+        <div className="flex min-h-screen items-center justify-center bg-[#f5f6f2] font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading sign-in...
         </div>
       }

@@ -38,8 +38,8 @@ export function StarRating({
               key={star}
               className={`${SIZE_MAP[size]} ${
                 filled
-                  ? "fill-amber-400 text-amber-400"
-                  : "fill-zinc-100 text-zinc-300"
+                  ? "fill-amber-400 text-amber-500"
+                  : "fill-zinc-200/40 text-zinc-400"
               }`}
             />
           );
@@ -51,13 +51,13 @@ export function StarRating({
             onMouseEnter={() => setHovered(star)}
             onClick={() => onChange?.(star)}
             aria-label={`Rate ${star} out of 5`}
-            className="rounded p-0.5 transition-transform hover:scale-110 focus:outline-none"
+            className="border border-transparent p-0.5 transition-transform hover:scale-110 focus:border-[#09090b] focus:bg-[#f7ffe6] focus:outline-none"
           >
             <Star
               className={`${SIZE_MAP[size]} ${
                 filled
-                  ? "fill-amber-400 text-amber-400"
-                  : "fill-zinc-100 text-zinc-300"
+                  ? "fill-amber-400 text-amber-500"
+                  : "fill-zinc-200/40 text-zinc-400"
               }`}
             />
           </button>

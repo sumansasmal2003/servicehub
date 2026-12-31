@@ -312,7 +312,9 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
     setAuthOtpStage(false);
     setAuthOtpCode("");
     setNotice(
-      `Welcome! You're signed in and connected to ${business?.name ?? "this store"}'s client portal.`
+      `Welcome! You're signed in and connected to ${
+        business?.name ?? "this store"
+      }'s client portal.`
     );
 
     if (pendingIntent?.type === "book") {
@@ -387,7 +389,9 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
 
       setAuthOtpStage(true);
       setAuthInfo(
-        `Enter the 6-digit verification code sent to ${authEmail.trim().toLowerCase()}.`
+        `Enter the 6-digit verification code sent to ${authEmail
+          .trim()
+          .toLowerCase()}.`
       );
     } catch {
       setAuthError("Network error while creating your customer account.");
@@ -498,7 +502,7 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
     }
   }
 
-    async function handleSubmitServiceBooking(e: FormEvent) {
+  async function handleSubmitServiceBooking(e: FormEvent) {
     e.preventDefault();
     if (!bookingService || !business) return;
     if (!isCustomerSignedIn) {
@@ -594,31 +598,36 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
     }
   }
 
-
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white text-sm text-zinc-500">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin text-blue-600" />
-        Loading business storefront...
+      <div className="flex min-h-screen items-center justify-center bg-[#f5f6f2] px-4">
+        <div className="flex items-center gap-3 border-2 border-[#09090b] bg-white px-5 py-3.5 shadow-[5px_5px_0px_#09090b]">
+          <Loader2 className="h-4 w-4 animate-spin text-[#09090b]" />
+          <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b]">
+            Loading business storefront...
+          </span>
+        </div>
       </div>
     );
   }
 
   if (!business || notFoundMsg) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-5 text-center">
-        <div className="max-w-md rounded-2xl border border-zinc-200 bg-white p-8">
-          <Store className="mx-auto h-10 w-10 text-zinc-300" />
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#f5f6f2] px-5 text-center">
+        <div className="max-w-md border-2 border-[#09090b] bg-white p-8 shadow-[6px_6px_0px_#09090b]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center border border-[#09090b] bg-[#b3fc00] text-[#09090b]">
+            <Store className="h-6 w-6" />
+          </div>
           <h1 className="mt-4 text-xl font-extrabold text-zinc-950">
             Storefront Unavailable
           </h1>
-          <p className="mt-2 text-xs leading-relaxed text-zinc-500">
+          <p className="mt-2 text-xs leading-relaxed text-zinc-600">
             {notFoundMsg ||
               "This business website does not exist or is awaiting verification."}
           </p>
           <Link
             href="/"
-            className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-blue-700"
+            className="mt-6 inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-5 py-2.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300]"
           >
             Back to ServiceHub
           </Link>
@@ -628,9 +637,10 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="min-h-screen bg-white text-zinc-950">
+    <div className="min-h-screen bg-[#f5f6f2] text-zinc-950">
       {/* Top Website Navbar */}
-      <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b-2 border-[#09090b] bg-white">
+        <div className="h-1 w-full bg-[#b3fc00]" />
         <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
             {business.logoUrl ? (
@@ -638,10 +648,10 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
               <img
                 src={business.logoUrl}
                 alt={business.name}
-                className="h-10 w-10 rounded-xl border border-zinc-200 object-cover"
+                className="h-10 w-10 border border-[#09090b] object-cover"
               />
             ) : (
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-sm font-extrabold text-white">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#09090b] bg-[#b3fc00] font-mono text-sm font-black text-[#09090b]">
                 {business.name.slice(0, 2).toUpperCase()}
               </div>
             )}
@@ -650,30 +660,30 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                 <span className="truncate text-base font-extrabold tracking-tight text-zinc-950">
                   {business.name}
                 </span>
-                <BadgeCheck className="h-4 w-4 shrink-0 text-blue-600" />
+                <BadgeCheck className="h-4 w-4 shrink-0 text-[#486500]" />
               </div>
-              <p className="truncate text-[11px] text-zinc-500">
+              <p className="truncate font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                 {business.sector?.name || "Verified Business"} ·{" "}
                 {business.address.city}
               </p>
             </div>
           </div>
 
-          <nav className="hidden items-center gap-7 text-xs font-semibold text-zinc-600 md:flex">
+          <nav className="hidden items-center gap-7 font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-600 md:flex">
             {services.length > 0 && (
-              <a href="#services" className="hover:text-zinc-950">
+              <a href="#services" className="hover:text-[#09090b]">
                 Services ({services.length})
               </a>
             )}
             {products.length > 0 && (
-              <a href="#products" className="hover:text-zinc-950">
+              <a href="#products" className="hover:text-[#09090b]">
                 Products ({products.length})
               </a>
             )}
-            <a href="#reviews" className="hover:text-zinc-950">
+            <a href="#reviews" className="hover:text-[#09090b]">
               Reviews
             </a>
-            <a href="#contact" className="hover:text-zinc-950">
+            <a href="#contact" className="hover:text-[#09090b]">
               Contact
             </a>
           </nav>
@@ -682,16 +692,16 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
             {isCustomerSignedIn ? (
               <Link
                 href="/customer/orders"
-                className="hidden items-center gap-1.5 rounded-xl border border-zinc-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-100 sm:inline-flex"
+                className="hidden items-center gap-1.5 border border-[#09090b] bg-[#f7ffe6] px-3 py-2 font-mono text-[11px] font-extrabold uppercase text-[#121900] hover:bg-[#b3fc00] sm:inline-flex"
               >
-                <LayoutDashboard className="h-3.5 w-3.5 text-blue-600" />
+                <LayoutDashboard className="h-3.5 w-3.5 text-[#486500]" />
                 {viewer.name.split(" ")[0]}&apos;s Portal
               </Link>
             ) : (
               <button
                 type="button"
                 onClick={() => openAuthGate(null)}
-                className="rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
+                className="border border-[#09090b] bg-white px-3.5 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
               >
                 Customer Sign In
               </button>
@@ -701,12 +711,12 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
               <button
                 type="button"
                 onClick={() => setCartOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b]"
               >
                 <ShoppingCart className="h-3.5 w-3.5" />
                 Cart
                 {cartSummary.itemCount > 0 && (
-                  <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-extrabold text-blue-700">
+                  <span className="bg-[#09090b] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#b3fc00]">
                     {cartSummary.itemCount}
                   </span>
                 )}
@@ -718,31 +728,31 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
 
       {/* Live Notice Banner */}
       {notice && (
-        <div className="border-b border-emerald-200 bg-emerald-50 px-5 py-3">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 text-xs font-medium text-emerald-900">
+        <div className="border-b-2 border-[#09090b] bg-[#f7ffe6] px-5 py-3">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#121900]">
             <span className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#486500]" />
               {notice}
             </span>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 font-mono text-[11px] font-extrabold uppercase">
               <Link
                 href="/customer/orders"
-                className="font-bold text-emerald-700 underline hover:text-emerald-950"
+                className="text-[#364c00] underline hover:text-[#09090b]"
               >
                 My Orders &amp; OTP →
               </Link>
               <Link
                 href="/customer/bookings"
-                className="font-bold text-emerald-700 underline hover:text-emerald-950"
+                className="text-[#364c00] underline hover:text-[#09090b]"
               >
                 My Bookings →
               </Link>
               <button
                 type="button"
                 onClick={() => setNotice("")}
-                className="text-emerald-700"
+                className="border border-[#09090b] bg-white p-0.5 text-[#09090b]"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -750,21 +760,21 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
       )}
 
       {/* Hero Section */}
-      <section className="border-b border-zinc-100 bg-slate-50/70">
-        <div className="mx-auto grid max-w-6xl gap-8 px-5 py-14 sm:px-8 lg:grid-cols-12 lg:items-center lg:py-20">
+      <section className="border-b-2 border-[#09090b] bg-white">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-8 lg:grid-cols-12 lg:items-center lg:py-20">
           <div className="space-y-5 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-700">
+              <span className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3 py-1 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#09090b]">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 KYC Verified Business
               </span>
               {business.isGstRegistered && (
-                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">
+                <span className="border border-[#09090b] bg-[#09090b] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#b3fc00]">
                   GST Billing Ready
                 </span>
               )}
               {business.ratingAvg > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-800">
+                <span className="inline-flex items-center gap-1 border border-amber-600 bg-amber-50 px-3 py-1 font-mono text-[10px] font-extrabold text-amber-900">
                   <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
                   {business.ratingAvg.toFixed(1)} ({business.ratingCount} review
                   {business.ratingCount === 1 ? "" : "s"})
@@ -778,14 +788,18 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
 
             <p className="max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base">
               {business.description ||
-                `Trusted local ${business.sector?.name?.toLowerCase() || "service"} provider in ${business.address.city}. Book certified technicians or order genuine products online with instant digital invoices.`}
+                `Trusted local ${
+                  business.sector?.name?.toLowerCase() || "service"
+                } provider in ${
+                  business.address.city
+                }. Book certified technicians or order genuine products online with instant digital invoices.`}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               {services.length > 0 && (
                 <a
                   href="#services"
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+                  className="inline-flex items-center gap-2 border border-[#09090b] bg-[#b3fc00] px-5 py-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b]"
                 >
                   <Wrench className="h-4 w-4" />
                   Book a Service
@@ -794,41 +808,41 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
               {products.length > 0 && (
                 <a
                   href="#products"
-                  className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-5 py-3 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-50"
+                  className="inline-flex items-center gap-2 border border-[#09090b] bg-[#09090b] px-5 py-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#b3fc00] hover:bg-zinc-900"
                 >
-                  <Package className="h-4 w-4 text-blue-600" />
+                  <Package className="h-4 w-4" />
                   Shop Products
                 </a>
               )}
               {business.contactPhone && (
                 <a
                   href={`tel:${business.contactPhone}`}
-                  className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-semibold text-zinc-700 hover:bg-zinc-50"
+                  className="inline-flex items-center gap-2 border border-[#09090b] bg-white px-4 py-3 font-mono text-xs font-bold text-zinc-950 hover:bg-[#f7ffe6]"
                 >
-                  <Phone className="h-4 w-4 text-emerald-600" />
+                  <Phone className="h-4 w-4 text-[#486500]" />
                   {business.contactPhone}
                 </a>
               )}
             </div>
           </div>
 
-          {/* Store Details Card */}
-          <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs lg:col-span-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+          {/* Obsidian Store Details Card */}
+          <div className="border-2 border-[#09090b] bg-[#09090b] p-6 text-white shadow-[8px_8px_0px_#b3fc00] lg:col-span-5">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#b3fc00]">
               Location &amp; Service Coverage
             </p>
-            <div className="mt-4 space-y-3.5 text-xs text-zinc-700">
+            <div className="mt-4 space-y-4 text-xs text-zinc-300">
               <div className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#b3fc00]" />
                 <div>
-                  <p className="font-semibold text-zinc-900">Store Address</p>
-                  <p className="mt-0.5 text-zinc-600">
+                  <p className="font-bold text-white">Store Address</p>
+                  <p className="mt-0.5 text-zinc-400">
                     {business.address.line1}
                     {business.address.line2
                       ? `, ${business.address.line2}`
                       : ""}
                     , {business.address.city}, {business.address.state} —{" "}
-                    <span className="font-mono font-bold text-zinc-900">
+                    <span className="font-mono font-extrabold text-[#b3fc00]">
                       {business.address.pincode}
                     </span>
                   </p>
@@ -836,42 +850,42 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
               </div>
 
               {business.servicePincodes.length > 0 && (
-                <div className="border-t border-zinc-100 pt-3">
-                  <p className="font-semibold text-zinc-900">
+                <div className="border-t border-zinc-800 pt-3.5">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                     Active Service Pincodes
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {business.servicePincodes.slice(0, 8).map((pin) => (
                       <span
                         key={pin}
-                        className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-zinc-700"
+                        className="border border-zinc-800 bg-zinc-950 px-2.5 py-1 font-mono text-[11px] font-bold text-zinc-200"
                       >
                         {pin}
                       </span>
                     ))}
                     {business.servicePincodes.length > 8 && (
-                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-zinc-500">
-                        +{business.servicePincodes.length - 8} more
+                      <span className="border border-[#b3fc00] bg-[#b3fc00] px-2.5 py-1 font-mono text-[11px] font-extrabold text-[#09090b]">
+                        +{business.servicePincodes.length - 8} MORE
                       </span>
                     )}
                   </div>
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-2.5 border-t border-zinc-100 pt-3">
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-[10px] font-bold uppercase text-zinc-400">
+              <div className="grid grid-cols-2 border border-zinc-800 bg-zinc-950">
+                <div className="p-3.5">
+                  <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-zinc-500">
                     Services
                   </p>
-                  <p className="mt-0.5 text-lg font-extrabold text-zinc-950">
+                  <p className="mt-1 font-mono text-xl font-extrabold text-[#b3fc00]">
                     {services.length}
                   </p>
                 </div>
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-[10px] font-bold uppercase text-zinc-400">
+                <div className="border-l border-zinc-800 p-3.5">
+                  <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-zinc-500">
                     Products
                   </p>
-                  <p className="mt-0.5 text-lg font-extrabold text-zinc-950">
+                  <p className="mt-1 font-mono text-xl font-extrabold text-white">
                     {products.length}
                   </p>
                 </div>
@@ -884,16 +898,16 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
       {/* Services Section */}
       {services.length > 0 && (
         <section id="services" className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                Book Certified Technicians
+              <p className="font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#486500]">
+                BOOK CERTIFIED TECHNICIANS
               </p>
-              <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-zinc-950">
+              <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-zinc-950">
                 Our Services
               </h2>
             </div>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs font-medium text-zinc-600">
               Transparent base pricing with verified OTP job completion.
             </p>
           </div>
@@ -902,47 +916,48 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
             {services.map((srv) => (
               <div
                 key={srv.id}
-                className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-5 transition-colors hover:border-blue-300"
+                className="flex flex-col justify-between border border-[#09090b] bg-white transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_#09090b]"
               >
-                <div>
+                <div className="p-5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-700">
+                    <span className="border border-[#09090b] bg-[#f7ffe6] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#121900]">
                       {srv.category}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500">
-                      <Clock className="h-3 w-3" />~{srv.durationMinutes} min
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-zinc-600">
+                      <Clock className="h-3 w-3 text-[#486500]" />~
+                      {srv.durationMinutes} min
                     </span>
                   </div>
 
-                  <h3 className="mt-3 text-base font-bold text-zinc-950">
+                  <h3 className="mt-3.5 text-base font-extrabold text-zinc-950">
                     {srv.title}
                   </h3>
                   {srv.description && (
-                    <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-zinc-500">
+                    <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-zinc-600">
                       {srv.description}
                     </p>
                   )}
                   {srv.warrantyDays > 0 && (
-                    <p className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                    <p className="mt-3 inline-flex items-center gap-1 border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#364c00]">
                       <ShieldCheck className="h-3.5 w-3.5" />
                       {srv.warrantyDays}-day service warranty
                     </p>
                   )}
                 </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-4">
+                <div className="flex items-center justify-between border-t border-zinc-200 bg-[#f5f6f2] px-5 py-3.5">
                   <div>
-                    <p className="text-lg font-extrabold text-zinc-950">
+                    <p className="font-mono text-lg font-extrabold text-zinc-950">
                       ₹{srv.price.toLocaleString("en-IN")}
                     </p>
-                    <p className="text-[10px] text-zinc-400">
-                      Base price · +{srv.taxRate}% GST
+                    <p className="font-mono text-[10px] uppercase text-zinc-500">
+                      Base · +{srv.taxRate}% GST
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleRequestBookService(srv)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                    className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2 font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300]"
                   >
                     Book Now
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -958,19 +973,19 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
       {products.length > 0 && (
         <section
           id="products"
-          className="border-t border-zinc-100 bg-slate-50/50 py-14"
+          className="border-t-2 border-[#09090b] bg-white py-14"
         >
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                  Direct Storefront Orders
+                <p className="font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#486500]">
+                  DIRECT STOREFRONT ORDERS
                 </p>
-                <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-zinc-950">
+                <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-zinc-950">
                   Products &amp; Spare Parts
                 </h2>
               </div>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs font-medium text-zinc-600">
                 Pin your GPS location at checkout for fast doorstep delivery.
               </p>
             </div>
@@ -985,11 +1000,11 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                 return (
                   <div
                     key={prod.id}
-                    className="flex flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-colors hover:border-blue-300"
+                    className="flex flex-col justify-between overflow-hidden border border-[#09090b] bg-white transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_#09090b]"
                   >
                     <div>
                       {prod.imageUrl ? (
-                        <div className="h-44 w-full overflow-hidden border-b border-zinc-100 bg-zinc-100">
+                        <div className="h-44 w-full overflow-hidden border-b border-[#09090b] bg-zinc-100">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={prod.imageUrl}
@@ -998,19 +1013,19 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                           />
                         </div>
                       ) : (
-                        <div className="flex h-36 items-center justify-center border-b border-zinc-100 bg-slate-50 text-zinc-300">
+                        <div className="flex h-36 items-center justify-center border-b border-zinc-200 bg-[#f5f6f2] text-zinc-400">
                           <Package className="h-10 w-10" />
                         </div>
                       )}
 
                       <div className="p-5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-700">
+                          <span className="border border-[#09090b] bg-[#f7ffe6] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#121900]">
                             {prod.category}
                           </span>
                           <span
-                            className={`text-[11px] font-semibold ${
-                              outOfStock ? "text-red-600" : "text-emerald-700"
+                            className={`font-mono text-[10px] font-extrabold uppercase ${
+                              outOfStock ? "text-red-600" : "text-[#364c00]"
                             }`}
                           >
                             {outOfStock
@@ -1019,18 +1034,18 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                           </span>
                         </div>
 
-                        <h3 className="mt-2.5 text-base font-bold text-zinc-950">
+                        <h3 className="mt-3 text-base font-extrabold text-zinc-950">
                           {prod.title}
                         </h3>
                         {prod.description && (
-                          <p className="mt-1.5 line-clamp-2 text-xs text-zinc-500">
+                          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-600">
                             {prod.description}
                           </p>
                         )}
-                        <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-zinc-500">
+                        <div className="mt-3 flex flex-wrap gap-2 border border-zinc-200 bg-[#f5f6f2] px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase text-zinc-700">
                           {prod.warrantyMonths > 0 && (
-                            <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                              <ShieldCheck className="h-3.5 w-3.5" />
+                            <span className="inline-flex items-center gap-1 text-[#364c00]">
+                              <ShieldCheck className="h-3 w-3" />
                               {prod.warrantyMonths}m warranty
                             </span>
                           )}
@@ -1043,40 +1058,40 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-zinc-100 px-5 py-4">
+                    <div className="flex items-center justify-between border-t border-zinc-200 bg-[#f5f6f2] px-5 py-3.5">
                       <div>
                         <div className="flex items-baseline gap-1.5">
-                          <span className="text-lg font-extrabold text-zinc-950">
+                          <span className="font-mono text-lg font-extrabold text-zinc-950">
                             ₹{prod.price.toLocaleString("en-IN")}
                           </span>
                           {hasDiscount && (
-                            <span className="text-xs text-zinc-400 line-through">
+                            <span className="font-mono text-xs text-zinc-400 line-through">
                               ₹{prod.compareAtPrice.toLocaleString("en-IN")}
                             </span>
                           )}
                         </div>
-                        <p className="text-[10px] text-zinc-400">
+                        <p className="font-mono text-[10px] uppercase text-zinc-500">
                           +{prod.taxRate}% GST / {prod.unit}
                         </p>
                       </div>
 
                       {inCart ? (
-                        <div className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-2 py-1">
+                        <div className="inline-flex items-center gap-2 border border-[#09090b] bg-[#b3fc00] px-2 py-1">
                           <button
                             type="button"
                             onClick={() => updateCartQty(prod.id, -1)}
-                            className="rounded-lg p-1 text-blue-700 hover:bg-blue-100"
+                            className="p-1 text-[#09090b] hover:bg-[#09090b] hover:text-[#b3fc00]"
                           >
                             <Minus className="h-3.5 w-3.5" />
                           </button>
-                          <span className="min-w-[20px] text-center text-xs font-bold text-blue-950">
+                          <span className="min-w-[20px] text-center font-mono text-xs font-extrabold text-[#09090b]">
                             {inCart.quantity}
                           </span>
                           <button
                             type="button"
                             disabled={inCart.quantity >= prod.stockQty}
                             onClick={() => updateCartQty(prod.id, 1)}
-                            className="rounded-lg p-1 text-blue-700 hover:bg-blue-100 disabled:opacity-40"
+                            className="p-1 text-[#09090b] hover:bg-[#09090b] hover:text-[#b3fc00] disabled:opacity-40"
                           >
                             <Plus className="h-3.5 w-3.5" />
                           </button>
@@ -1086,9 +1101,9 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                           type="button"
                           disabled={outOfStock}
                           onClick={() => addToCart(prod)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:bg-zinc-200 disabled:text-zinc-500"
+                          className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:border-zinc-300 disabled:bg-zinc-200 disabled:text-zinc-500"
                         >
-                          <Plus className="h-3.5 w-3.5" />
+                          <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
                           {outOfStock ? "Sold Out" : "Add to Cart"}
                         </button>
                       )}
@@ -1104,13 +1119,16 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
       {/* Reviews Section */}
       <section
         id="reviews"
-        className="mx-auto max-w-6xl border-t border-zinc-100 px-5 py-14 sm:px-8"
+        className="mx-auto max-w-6xl border-t border-zinc-300 px-5 py-14 sm:px-8"
       >
-        <h2 className="text-2xl font-extrabold tracking-tight text-zinc-950">
+        <p className="font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#486500]">
+          VERIFIED FEEDBACK
+        </p>
+        <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-zinc-950">
           Verified Customer Reviews
         </h2>
         {reviews.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">
+          <p className="mt-3 text-sm text-zinc-600">
             No reviews yet. Be the first verified customer to book or order from{" "}
             {business.name}.
           </p>
@@ -1119,10 +1137,10 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
             {reviews.map((rev) => (
               <div
                 key={rev.id}
-                className="rounded-2xl border border-zinc-200 bg-white p-5"
+                className="border border-[#09090b] bg-white p-5 transition-shadow hover:shadow-[4px_4px_0px_#09090b]"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-zinc-950">
+                  <p className="text-sm font-extrabold text-zinc-950">
                     {rev.customerName}
                   </p>
                   <div className="flex items-center gap-0.5">
@@ -1131,15 +1149,15 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                         key={s}
                         className={`h-3.5 w-3.5 ${
                           s <= rev.rating
-                            ? "fill-amber-400 text-amber-400"
-                            : "text-zinc-200"
+                            ? "fill-amber-400 text-amber-500"
+                            : "text-zinc-300"
                         }`}
                       />
                     ))}
                   </div>
                 </div>
                 {rev.comment && (
-                  <p className="mt-2.5 text-xs leading-relaxed text-zinc-600">
+                  <p className="mt-2.5 text-xs leading-relaxed text-zinc-700">
                     &ldquo;{rev.comment}&rdquo;
                   </p>
                 )}
@@ -1148,7 +1166,7 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                     {rev.tags.map((t) => (
                       <span
                         key={t}
-                        className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-600"
+                        className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-zinc-800"
                       >
                         {t}
                       </span>
@@ -1164,43 +1182,49 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
       {/* Contact Footer */}
       <footer
         id="contact"
-        className="border-t border-zinc-200 bg-slate-50 px-5 py-10 sm:px-8"
+        className="border-t-2 border-[#09090b] bg-[#09090b] px-5 py-12 text-white sm:px-8"
       >
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 text-xs text-zinc-600">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 text-xs text-zinc-400">
           <div>
-            <p className="text-base font-extrabold text-zinc-950">
+            <p className="text-base font-extrabold text-white">
               {business.name}
             </p>
             <p className="mt-1">
               {business.address.line1}, {business.address.city},{" "}
-              {business.address.state} — {business.address.pincode}
+              {business.address.state} —{" "}
+              <span className="font-mono text-[#b3fc00]">
+                {business.address.pincode}
+              </span>
             </p>
-            <div className="mt-2 flex flex-wrap items-center gap-4">
+            <div className="mt-3 flex flex-wrap items-center gap-4">
               {business.contactPhone && (
                 <a
                   href={`tel:${business.contactPhone}`}
-                  className="inline-flex items-center gap-1 font-semibold text-zinc-800 hover:text-blue-600"
+                  className="inline-flex items-center gap-1.5 font-mono font-bold text-zinc-200 hover:text-[#b3fc00]"
                 >
-                  <Phone className="h-3.5 w-3.5" />
+                  <Phone className="h-3.5 w-3.5 text-[#b3fc00]" />
                   {business.contactPhone}
                 </a>
               )}
               {business.contactEmail && (
                 <a
                   href={`mailto:${business.contactEmail}`}
-                  className="inline-flex items-center gap-1 font-semibold text-zinc-800 hover:text-blue-600"
+                  className="inline-flex items-center gap-1.5 font-mono font-bold text-zinc-200 hover:text-[#b3fc00]"
                 >
-                  <Mail className="h-3.5 w-3.5" />
+                  <Mail className="h-3.5 w-3.5 text-[#b3fc00]" />
                   {business.contactEmail}
                 </a>
               )}
             </div>
           </div>
 
-          <p className="text-[11px] text-zinc-400">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
             Powered by{" "}
-            <Link href="/" className="font-bold text-blue-600 hover:underline">
-              ServiceHub
+            <Link
+              href="/"
+              className="font-extrabold text-[#b3fc00] hover:underline"
+            >
+              SERVICEHUB
             </Link>
           </p>
         </div>
@@ -1215,21 +1239,25 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setCartOpen(false)}
-              className="fixed inset-0 bg-zinc-950/45 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-zinc-950/75"
             />
             <motion.aside
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "tween", duration: 0.2 }}
-              className="relative z-10 flex h-full w-full max-w-xl flex-col bg-white shadow-2xl"
+              className="relative z-10 flex h-full w-full max-w-xl flex-col border-l-2 border-[#09090b] bg-white shadow-[-8px_0px_0px_#b3fc00]"
             >
-              <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4">
+              {/* Obsidian Drawer Header */}
+              <div className="flex items-center justify-between border-b-2 border-[#b3fc00] bg-[#09090b] px-5 py-4 text-white">
                 <div>
-                  <h2 className="text-base font-extrabold text-zinc-950">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#b3fc00]">
+                    STOREFRONT CHECKOUT
+                  </p>
+                  <h2 className="mt-0.5 text-base font-extrabold text-white">
                     {business.name} Cart ({cartSummary.itemCount})
                   </h2>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-[11px] text-zinc-400">
                     {isCustomerSignedIn
                       ? `Ordering as ${viewer.name}`
                       : "Sign in as a customer to complete your order."}
@@ -1238,15 +1266,15 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                 <button
                   type="button"
                   onClick={() => setCartOpen(false)}
-                  className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100"
+                  className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b]"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 
               <div className="flex-1 space-y-5 overflow-y-auto p-5">
                 {cart.length === 0 ? (
-                  <p className="py-16 text-center text-sm text-zinc-500">
+                  <p className="border-2 border-dashed border-[#09090b] bg-[#f5f6f2] py-16 text-center text-xs font-bold text-zinc-600">
                     Your cart is empty. Add products from {business.name} to
                     place an order.
                   </p>
@@ -1256,13 +1284,13 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                       {cart.map(({ product, quantity }) => (
                         <div
                           key={product.id}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-slate-50/70 p-3 text-xs"
+                          className="flex items-center justify-between gap-3 border border-[#09090b] bg-[#f5f6f2] p-3 text-xs"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="truncate font-bold text-zinc-900">
+                            <p className="truncate font-extrabold text-zinc-950">
                               {product.title}
                             </p>
-                            <p className="text-zinc-500">
+                            <p className="font-mono text-[11px] text-zinc-600">
                               ₹{product.price.toLocaleString("en-IN")} ×{" "}
                               {quantity} (+{product.taxRate}% GST)
                             </p>
@@ -1271,18 +1299,18 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                             <button
                               type="button"
                               onClick={() => updateCartQty(product.id, -1)}
-                              className="rounded border border-zinc-200 bg-white p-1"
+                              className="border border-[#09090b] bg-white p-1 hover:bg-[#b3fc00]"
                             >
                               <Minus className="h-3 w-3" />
                             </button>
-                            <span className="w-5 text-center font-bold">
+                            <span className="w-5 text-center font-mono font-extrabold">
                               {quantity}
                             </span>
                             <button
                               type="button"
                               disabled={quantity >= product.stockQty}
                               onClick={() => updateCartQty(product.id, 1)}
-                              className="rounded border border-zinc-200 bg-white p-1 disabled:opacity-40"
+                              className="border border-[#09090b] bg-white p-1 hover:bg-[#b3fc00] disabled:opacity-40"
                             >
                               <Plus className="h-3 w-3" />
                             </button>
@@ -1293,7 +1321,7 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                                   prev.filter((r) => r.product.id !== product.id)
                                 )
                               }
-                              className="ml-1 text-red-500"
+                              className="ml-1 border border-red-600 bg-white p-1 text-red-600 hover:bg-red-50"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -1309,7 +1337,7 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                         className="space-y-4 border-t border-zinc-200 pt-4"
                       >
                         {checkoutError && (
-                          <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                          <div className="flex items-start gap-2 border border-red-600 bg-red-50 p-3 text-xs font-semibold text-red-700">
                             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                             <span>{checkoutError}</span>
                           </div>
@@ -1328,14 +1356,14 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                             value={contactPhone}
                             onChange={(e) => setContactPhone(e.target.value)}
                             placeholder="Contact Mobile Number *"
-                            className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-xs focus:border-blue-600 focus:outline-none"
+                            className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                           />
                           <input
                             type="text"
                             value={orderNotes}
                             onChange={(e) => setOrderNotes(e.target.value)}
                             placeholder="Delivery instructions (optional)"
-                            className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-xs focus:border-blue-600 focus:outline-none"
+                            className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                           />
                         </div>
 
@@ -1343,35 +1371,35 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                           <button
                             type="button"
                             onClick={() => setPaymentMethod("cod")}
-                            className={`flex items-center gap-2 rounded-xl border p-2.5 text-xs font-semibold ${
+                            className={`flex items-center gap-2 border p-2.5 font-mono text-[11px] font-extrabold uppercase transition-colors ${
                               paymentMethod === "cod"
-                                ? "border-blue-600 bg-blue-50 text-blue-800"
-                                : "border-zinc-200 bg-white text-zinc-600"
+                                ? "border-2 border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                                : "border-zinc-300 bg-white text-zinc-700 hover:border-[#09090b]"
                             }`}
                           >
-                            <Banknote className="h-4 w-4 text-blue-600" />
+                            <Banknote className="h-4 w-4" />
                             Cash on Delivery
                           </button>
                           <button
                             type="button"
                             onClick={() => setPaymentMethod("online")}
-                            className={`flex items-center gap-2 rounded-xl border p-2.5 text-xs font-semibold ${
+                            className={`flex items-center gap-2 border p-2.5 font-mono text-[11px] font-extrabold uppercase transition-colors ${
                               paymentMethod === "online"
-                                ? "border-blue-600 bg-blue-50 text-blue-800"
-                                : "border-zinc-200 bg-white text-zinc-600"
+                                ? "border-2 border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                                : "border-zinc-300 bg-white text-zinc-700 hover:border-[#09090b]"
                             }`}
                           >
-                            <CreditCard className="h-4 w-4 text-blue-600" />
+                            <CreditCard className="h-4 w-4" />
                             Pay Online
                           </button>
                         </div>
                       </form>
                     ) : (
-                      <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 text-xs text-blue-900">
-                        <p className="font-bold">
+                      <div className="border-2 border-[#09090b] bg-[#f7ffe6] p-4 text-xs text-[#121900]">
+                        <p className="font-mono text-[11px] font-extrabold uppercase">
                           Customer Authentication Required
                         </p>
-                        <p className="mt-1 text-blue-800">
+                        <p className="mt-1 text-zinc-800">
                           Sign in or create a free customer account to place
                           your order, receive PDF invoices, and get your 4-digit
                           Delivery OTP.
@@ -1383,9 +1411,9 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
               </div>
 
               {cart.length > 0 && (
-                <div className="border-t border-zinc-200 bg-slate-50 p-5">
-                  <div className="space-y-1 text-xs">
-                    <div className="flex justify-between text-zinc-600">
+                <div className="border-t-2 border-[#b3fc00] bg-[#09090b] p-5 text-white">
+                  <div className="space-y-1 font-mono text-xs">
+                    <div className="flex justify-between text-zinc-400">
                       <span>Subtotal + GST</span>
                       <span>
                         ₹
@@ -1394,16 +1422,16 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                         ).toLocaleString("en-IN")}
                       </span>
                     </div>
-                    <div className="flex justify-between text-zinc-600">
+                    <div className="flex justify-between text-zinc-400">
                       <span>Shipping</span>
                       <span>
                         {cartSummary.shippingFee > 0
                           ? `₹${cartSummary.shippingFee}`
-                          : "Free"}
+                          : "FREE"}
                       </span>
                     </div>
-                    <div className="flex justify-between border-t border-zinc-200 pt-2 text-sm font-extrabold text-zinc-950">
-                      <span>Total</span>
+                    <div className="flex justify-between border-t border-zinc-800 pt-2.5 text-base font-extrabold text-[#b3fc00]">
+                      <span>TOTAL</span>
                       <span>
                         ₹{cartSummary.grandTotal.toLocaleString("en-IN")}
                       </span>
@@ -1415,7 +1443,7 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                       type="submit"
                       form="storefront-checkout-form"
                       disabled={checkingOut}
-                      className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                      className="mt-4 flex w-full items-center justify-center gap-2 border border-[#b3fc00] bg-[#b3fc00] px-4 py-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                     >
                       {checkingOut ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -1431,7 +1459,7 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                     <button
                       type="button"
                       onClick={handleRequestCheckout}
-                      className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700"
+                      className="mt-4 flex w-full items-center justify-center gap-2 border border-[#b3fc00] bg-[#b3fc00] px-4 py-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300]"
                     >
                       Sign In / Register to Checkout
                       <ArrowRight className="h-4 w-4" />
@@ -1453,21 +1481,21 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setBookingService(null)}
-              className="fixed inset-0 bg-zinc-950/45 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-zinc-950/75"
             />
             <motion.form
-              initial={{ opacity: 0, scale: 0.97 }}
+              initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97 }}
+              exit={{ opacity: 0, scale: 0.98 }}
               onSubmit={handleSubmitServiceBooking}
-              className="relative z-10 flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl"
+              className="relative z-10 flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden border-2 border-[#09090b] bg-white shadow-[8px_8px_0px_#b3fc00]"
             >
-              <div className="flex items-start justify-between border-b border-zinc-100 px-6 py-4">
+              <div className="flex items-start justify-between border-b-2 border-[#b3fc00] bg-[#09090b] px-6 py-4 text-white">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
-                    Book Service · {business.name}
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#b3fc00]">
+                    BOOK SERVICE · {business.name}
                   </p>
-                  <h2 className="mt-0.5 text-lg font-extrabold text-zinc-950">
+                  <h2 className="mt-1 text-lg font-extrabold text-white">
                     {bookingService.title} — ₹
                     {bookingService.price.toLocaleString("en-IN")}
                   </h2>
@@ -1475,7 +1503,7 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                 <button
                   type="button"
                   onClick={() => setBookingService(null)}
-                  className="rounded-xl border border-zinc-200 p-2 text-zinc-500 hover:bg-zinc-50"
+                  className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1483,7 +1511,7 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
 
               <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
                 {bookingError && (
-                  <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                  <div className="flex items-start gap-2 border border-red-600 bg-red-50 p-3 text-xs font-semibold text-red-700">
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{bookingError}</span>
                   </div>
@@ -1491,22 +1519,22 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                    <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                       Preferred Date *
                     </label>
                     <div className="relative">
-                      <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                      <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                       <input
                         type="date"
                         required
                         value={scheduledDate}
                         onChange={(e) => setScheduledDate(e.target.value)}
-                        className="w-full rounded-xl border border-zinc-300 py-2.5 pl-9 pr-3 text-xs focus:border-blue-600 focus:outline-none"
+                        className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 font-mono text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-zinc-700">
+                    <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
                       Preferred Time Slot *
                     </label>
                     <input
@@ -1515,7 +1543,7 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                       value={timeSlot}
                       onChange={(e) => setTimeSlot(e.target.value)}
                       placeholder="e.g., 10:00 AM - 12:00 PM"
-                      className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-xs focus:border-blue-600 focus:outline-none"
+                      className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                     />
                   </div>
                 </div>
@@ -1533,32 +1561,34 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value)}
                     placeholder="Contact Mobile Number *"
-                    className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-xs focus:border-blue-600 focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                   />
                   <input
                     type="text"
                     value={bookingNotes}
                     onChange={(e) => setBookingNotes(e.target.value)}
                     placeholder="Describe the issue (optional)"
-                    className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-xs focus:border-blue-600 focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2.5 border-t border-zinc-100 bg-slate-50 px-6 py-4">
+              <div className="flex justify-end gap-2.5 border-t border-zinc-200 bg-[#f5f6f2] px-6 py-4">
                 <button
                   type="button"
                   onClick={() => setBookingService(null)}
-                  className="rounded-xl border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-zinc-700"
+                  className="border border-[#09090b] bg-white px-4 py-2 font-mono text-xs font-bold uppercase text-zinc-900 hover:bg-zinc-100"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={bookingBusy}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-5 py-2 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                 >
-                  {bookingBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {bookingBusy && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  )}
                   Confirm Booking
                 </button>
               </div>
@@ -1576,28 +1606,29 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setAuthModalOpen(false)}
-              className="fixed inset-0 bg-zinc-950/50 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-zinc-950/75"
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.97, y: 10 }}
+              initial={{ opacity: 0, scale: 0.98, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 10 }}
-              className="relative z-10 w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl"
+              exit={{ opacity: 0, scale: 0.98, y: 10 }}
+              className="relative z-10 w-full max-w-md overflow-hidden border-2 border-[#09090b] bg-white shadow-[8px_8px_0px_#b3fc00]"
             >
-              <div className="flex items-start justify-between gap-3">
+              {/* Obsidian Header */}
+              <div className="flex items-start justify-between gap-3 border-b-2 border-[#b3fc00] bg-[#09090b] px-6 py-4 text-white">
                 <div>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-blue-600">
-                    <ShieldCheck className="h-3.5 w-3.5" />
+                  <span className="inline-flex items-center gap-1.5 bg-[#b3fc00] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#09090b]">
+                    <ShieldCheck className="h-3 w-3" />
                     Customer Verification
                   </span>
-                  <h2 className="mt-1 text-lg font-extrabold text-zinc-950">
+                  <h2 className="mt-2 text-lg font-extrabold text-white">
                     {authOtpStage
                       ? "Verify Your Email"
                       : authTab === "signin"
                       ? `Sign in to ${business.name}`
-                      : `Create a Customer Account`}
+                      : "Create a Customer Account"}
                   </h2>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-0.5 text-xs text-zinc-400">
                     Required to book services, order products, receive invoices,
                     and track deliveries.
                   </p>
@@ -1605,227 +1636,234 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                 <button
                   type="button"
                   onClick={() => setAuthModalOpen(false)}
-                  className="rounded-lg p-1 text-zinc-400 hover:text-zinc-700"
+                  className="border border-zinc-700 bg-zinc-900 p-1.5 text-zinc-300 hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              {viewer.authenticated && viewer.role !== "customer" && (
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                  You are currently signed in as{" "}
-                  <strong className="uppercase">
-                    {viewer.role?.replace(/_/g, " ")}
-                  </strong>
-                  . Sign in with a Customer account below to place bookings or
-                  orders.
-                </div>
-              )}
-
-              {!authOtpStage && (
-                <div className="mt-5 grid grid-cols-2 rounded-xl border border-zinc-200 bg-slate-50 p-1 text-xs font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthTab("signin");
-                      setAuthError("");
-                    }}
-                    className={`rounded-lg py-2 ${
-                      authTab === "signin"
-                        ? "bg-white text-zinc-950 shadow-2xs"
-                        : "text-zinc-500"
-                    }`}
-                  >
-                    Sign In
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthTab("signup");
-                      setAuthError("");
-                    }}
-                    className={`rounded-lg py-2 ${
-                      authTab === "signup"
-                        ? "bg-white text-zinc-950 shadow-2xs"
-                        : "text-zinc-500"
-                    }`}
-                  >
-                    New Customer
-                  </button>
-                </div>
-              )}
-
-              {authError && (
-                <div className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{authError}</span>
-                </div>
-              )}
-
-              {authInfo && (
-                <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                  <span>{authInfo}</span>
-                </div>
-              )}
-
-              {authOtpStage ? (
-                <form
-                  onSubmit={handleInlineVerifyOtp}
-                  className="mt-5 space-y-4"
-                >
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    required
-                    autoFocus
-                    value={authOtpCode}
-                    onChange={(e) =>
-                      setAuthOtpCode(
-                        e.target.value.replace(/\D/g, "").slice(0, 6)
-                      )
-                    }
-                    placeholder="• • • • • •"
-                    className="w-full rounded-xl border border-zinc-300 py-3 text-center font-mono text-lg font-bold tracking-[0.45em] focus:border-blue-600 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={authBusy || authOtpCode.length < 6}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-                  >
-                    {authBusy ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <>
-                        <KeyRound className="h-4 w-4" />
-                        Verify &amp; Continue
-                      </>
-                    )}
-                  </button>
-                </form>
-              ) : authTab === "signin" ? (
-                <form onSubmit={handleInlineSignIn} className="mt-5 space-y-3.5">
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                    <input
-                      type="email"
-                      required
-                      value={authEmail}
-                      onChange={(e) => setAuthEmail(e.target.value)}
-                      placeholder="Email Address"
-                      className="w-full rounded-xl border border-zinc-300 py-2.5 pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none"
-                    />
+              <div className="p-6">
+                {viewer.authenticated && viewer.role !== "customer" && (
+                  <div className="mb-4 border-2 border-amber-600 bg-amber-50 p-3 text-xs text-amber-950">
+                    You are currently signed in as{" "}
+                    <strong className="font-mono uppercase">
+                      {viewer.role?.replace(/_/g, " ")}
+                    </strong>
+                    . Sign in with a Customer account below to place bookings or
+                    orders.
                   </div>
-                  <div className="relative">
-                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                    <input
-                      type={showAuthPassword ? "text" : "password"}
-                      required
-                      value={authPassword}
-                      onChange={(e) => setAuthPassword(e.target.value)}
-                      placeholder="Password"
-                      className="w-full rounded-xl border border-zinc-300 py-2.5 pl-9 pr-10 text-sm focus:border-blue-600 focus:outline-none"
-                    />
+                )}
+
+                {!authOtpStage && (
+                  <div className="grid grid-cols-2 border border-[#09090b] bg-[#f5f6f2] p-0.5 font-mono text-[11px] font-extrabold uppercase">
                     <button
                       type="button"
-                      onClick={() => setShowAuthPassword((p) => !p)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400"
+                      onClick={() => {
+                        setAuthTab("signin");
+                        setAuthError("");
+                      }}
+                      className={`py-2 transition-colors ${
+                        authTab === "signin"
+                          ? "bg-[#b3fc00] text-[#09090b]"
+                          : "text-zinc-600 hover:text-zinc-950"
+                      }`}
                     >
-                      {showAuthPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
+                      Sign In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthTab("signup");
+                        setAuthError("");
+                      }}
+                      className={`py-2 transition-colors ${
+                        authTab === "signup"
+                          ? "bg-[#b3fc00] text-[#09090b]"
+                          : "text-zinc-600 hover:text-zinc-950"
+                      }`}
+                    >
+                      New Customer
                     </button>
                   </div>
-                  <button
-                    type="submit"
-                    disabled={authBusy}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                )}
+
+                {authError && (
+                  <div className="mt-4 flex items-start gap-2 border border-red-600 bg-red-50 p-3 text-xs font-semibold text-red-700">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{authError}</span>
+                  </div>
+                )}
+
+                {authInfo && (
+                  <div className="mt-4 flex items-start gap-2 border border-[#09090b] bg-[#f7ffe6] p-3 text-xs font-semibold text-[#121900]">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
+                    <span>{authInfo}</span>
+                  </div>
+                )}
+
+                {authOtpStage ? (
+                  <form
+                    onSubmit={handleInlineVerifyOtp}
+                    className="mt-5 space-y-4"
                   >
-                    {authBusy && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Sign In &amp; Continue
-                  </button>
-                </form>
-              ) : (
-                <form onSubmit={handleInlineSignUp} className="mt-5 space-y-3">
-                  <div className="relative">
-                    <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                     <input
                       type="text"
+                      inputMode="numeric"
+                      maxLength={6}
                       required
-                      value={authName}
-                      onChange={(e) => setAuthName(e.target.value)}
-                      placeholder="Full Name *"
-                      className="w-full rounded-xl border border-zinc-300 py-2.5 pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none"
-                    />
-                  </div>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                    <input
-                      type="email"
-                      required
-                      value={authEmail}
-                      onChange={(e) => setAuthEmail(e.target.value)}
-                      placeholder="Email Address *"
-                      className="w-full rounded-xl border border-zinc-300 py-2.5 pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none"
-                    />
-                  </div>
-                  <div className="relative">
-                    <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                    <input
-                      type="tel"
-                      required
-                      value={authPhone}
-                      onChange={(e) => setAuthPhone(e.target.value)}
-                      placeholder="10-Digit Mobile Number *"
-                      className="w-full rounded-xl border border-zinc-300 py-2.5 pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none"
-                    />
-                  </div>
-                  <div className="relative">
-                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                    <input
-                      type={showAuthPassword ? "text" : "password"}
-                      required
-                      minLength={8}
-                      value={authPassword}
-                      onChange={(e) => setAuthPassword(e.target.value)}
-                      placeholder="Create Password (min 8 chars) *"
-                      className="w-full rounded-xl border border-zinc-300 py-2.5 pl-9 pr-10 text-sm focus:border-blue-600 focus:outline-none"
+                      autoFocus
+                      value={authOtpCode}
+                      onChange={(e) =>
+                        setAuthOtpCode(
+                          e.target.value.replace(/\D/g, "").slice(0, 6)
+                        )
+                      }
+                      placeholder="• • • • • •"
+                      className="w-full border border-[#09090b] bg-[#f7ffe6] py-3 text-center font-mono text-lg font-extrabold tracking-[0.45em] text-zinc-950 focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                     />
                     <button
-                      type="button"
-                      onClick={() => setShowAuthPassword((p) => !p)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400"
+                      type="submit"
+                      disabled={authBusy || authOtpCode.length < 6}
+                      className="flex w-full items-center justify-center gap-2 border border-[#09090b] bg-[#b3fc00] py-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                     >
-                      {showAuthPassword ? (
-                        <EyeOff className="h-4 w-4" />
+                      {authBusy ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
-                        <Eye className="h-4 w-4" />
+                        <>
+                          <KeyRound className="h-4 w-4" />
+                          Verify &amp; Continue
+                        </>
                       )}
                     </button>
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={authBusy}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                  </form>
+                ) : authTab === "signin" ? (
+                  <form
+                    onSubmit={handleInlineSignIn}
+                    className="mt-5 space-y-3.5"
                   >
-                    {authBusy && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Create Account &amp; Send OTP
-                  </button>
-                </form>
-              )}
+                    <div className="relative">
+                      <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                      <input
+                        type="email"
+                        required
+                        value={authEmail}
+                        onChange={(e) => setAuthEmail(e.target.value)}
+                        placeholder="Email Address"
+                        className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+                      />
+                    </div>
+                    <div className="relative">
+                      <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                      <input
+                        type={showAuthPassword ? "text" : "password"}
+                        required
+                        value={authPassword}
+                        onChange={(e) => setAuthPassword(e.target.value)}
+                        placeholder="Password"
+                        className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-10 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAuthPassword((p) => !p)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-[#09090b]"
+                      >
+                        {showAuthPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={authBusy}
+                      className="flex w-full items-center justify-center gap-2 border border-[#09090b] bg-[#b3fc00] py-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
+                    >
+                      {authBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                      Sign In &amp; Continue
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleInlineSignUp} className="mt-5 space-y-3">
+                    <div className="relative">
+                      <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                      <input
+                        type="text"
+                        required
+                        value={authName}
+                        onChange={(e) => setAuthName(e.target.value)}
+                        placeholder="Full Name *"
+                        className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+                      />
+                    </div>
+                    <div className="relative">
+                      <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                      <input
+                        type="email"
+                        required
+                        value={authEmail}
+                        onChange={(e) => setAuthEmail(e.target.value)}
+                        placeholder="Email Address *"
+                        className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+                      />
+                    </div>
+                    <div className="relative">
+                      <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                      <input
+                        type="tel"
+                        required
+                        value={authPhone}
+                        onChange={(e) => setAuthPhone(e.target.value)}
+                        placeholder="10-Digit Mobile Number *"
+                        className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 font-mono text-sm text-zinc-950 placeholder:font-sans focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+                      />
+                    </div>
+                    <div className="relative">
+                      <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                      <input
+                        type={showAuthPassword ? "text" : "password"}
+                        required
+                        minLength={8}
+                        value={authPassword}
+                        onChange={(e) => setAuthPassword(e.target.value)}
+                        placeholder="Create Password (min 8 chars) *"
+                        className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-10 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAuthPassword((p) => !p)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-[#09090b]"
+                      >
+                        {showAuthPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={authBusy}
+                      className="flex w-full items-center justify-center gap-2 border border-[#09090b] bg-[#b3fc00] py-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
+                    >
+                      {authBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                      Create Account &amp; Send OTP
+                    </button>
+                  </form>
+                )}
 
-              <p className="mt-4 text-center text-[11px] text-zinc-400">
-                Or open full{" "}
-                <Link
-                  href={`/login?next=${encodeURIComponent(`/store/${business.slug}`)}`}
-                  className="font-semibold text-blue-600 hover:underline"
-                >
-                  Login / Email OTP page
-                </Link>
-              </p>
+                <p className="mt-4 border-t border-zinc-200 pt-3.5 text-center text-[11px] font-medium text-zinc-500">
+                  Or open full{" "}
+                  <Link
+                    href={`/login?next=${encodeURIComponent(
+                      `/store/${business.slug}`
+                    )}`}
+                    className="font-extrabold text-[#364c00] underline decoration-[#b3fc00] decoration-2 underline-offset-4 hover:text-[#09090b]"
+                  >
+                    Login / Email OTP page
+                  </Link>
+                </p>
+              </div>
             </motion.div>
           </div>
         )}

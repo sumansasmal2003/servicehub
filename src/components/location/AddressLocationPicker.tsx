@@ -155,7 +155,7 @@ export function AddressLocationPicker({
 
     if (typeof window === "undefined" || !navigator.geolocation) {
       setStatusError(
-        "Geolocation is not supported in this browser. Search your landmark or click 'Pin Typed Address'."
+        "Geolocation is not supported in this browser. Search your landmark or click 'Verify Address Pin'."
       );
       return;
     }
@@ -196,7 +196,6 @@ export function AddressLocationPicker({
             "Current GPS locked & address auto-filled! You can add house/flat number below."
           );
         } else {
-          // Keep exact GPS even if reverse lookup didn't find a street name
           onChange({ ...value, latitude: lat, longitude: lng });
           setPinLabel(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
           setStatusMessage(
@@ -206,7 +205,9 @@ export function AddressLocationPicker({
       } catch {
         onChange({ ...value, latitude: lat, longitude: lng });
         setPinLabel(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
-        setStatusMessage("GPS coordinates locked! Complete the address fields below.");
+        setStatusMessage(
+          "GPS coordinates locked! Complete the address fields below."
+        );
       } finally {
         setLocating(false);
       }
@@ -306,12 +307,12 @@ export function AddressLocationPicker({
   return (
     <div
       ref={containerRef}
-      className="space-y-3.5 rounded-2xl border border-zinc-200 bg-slate-50/70 p-4"
+      className="space-y-3.5 border border-[#09090b] bg-[#f5f6f2] p-4"
     >
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-700">
-          <MapPin className="h-3.5 w-3.5 text-blue-600" />
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-zinc-950">
+          <MapPin className="h-3.5 w-3.5 text-[#486500]" />
           {title}
         </span>
 
@@ -319,7 +320,7 @@ export function AddressLocationPicker({
           type="button"
           disabled={locating}
           onClick={handleDetectGps}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3 py-1.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b] disabled:translate-x-0 disabled:translate-y-0 disabled:opacity-55 disabled:shadow-none"
         >
           {locating ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -332,17 +333,17 @@ export function AddressLocationPicker({
 
       {/* Live Area / Landmark Search Box */}
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
         <input
           type="text"
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           onFocus={() => suggestions.length > 0 && setDropdownOpen(true)}
           placeholder="Search street, landmark, area, or pincode to auto-fill..."
-          className="w-full rounded-xl border border-zinc-300 bg-white py-2.5 pl-9 pr-9 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+          className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-9 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
         />
         {searching ? (
-          <Loader2 className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-blue-600" />
+          <Loader2 className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-[#09090b]" />
         ) : searchText ? (
           <button
             type="button"
@@ -351,7 +352,7 @@ export function AddressLocationPicker({
               setSuggestions([]);
               setDropdownOpen(false);
             }}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-zinc-400 hover:text-zinc-700"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-zinc-500 hover:text-[#09090b]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -364,22 +365,22 @@ export function AddressLocationPicker({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 4 }}
               transition={{ duration: 0.14 }}
-              className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl"
+              className="absolute left-0 right-0 top-full z-30 mt-1 max-h-60 overflow-y-auto border border-[#09090b] bg-white shadow-[4px_4px_0px_#09090b]"
             >
               {suggestions.map((item, idx) => (
                 <button
                   key={`${item.lat}-${item.lng}-${idx}`}
                   type="button"
                   onClick={() => applySuggestion(item)}
-                  className="flex w-full items-start gap-2.5 rounded-lg px-3 py-2 text-left text-xs transition-colors hover:bg-blue-50/70"
+                  className="flex w-full items-start gap-2.5 border-b border-zinc-100 px-3 py-2.5 text-left text-xs transition-colors last:border-b-0 hover:bg-[#f7ffe6]"
                 >
-                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600" />
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#486500]" />
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-zinc-900">
+                    <p className="truncate font-bold text-zinc-950">
                       {item.line1}
                       {item.city ? `, ${item.city}` : ""}
                     </p>
-                    <p className="line-clamp-1 text-[11px] text-zinc-500">
+                    <p className="line-clamp-1 text-[11px] text-zinc-600">
                       {item.displayName}
                     </p>
                   </div>
@@ -392,15 +393,15 @@ export function AddressLocationPicker({
 
       {/* Feedback */}
       {statusError && (
-        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-2.5 text-[11px] font-medium text-red-700">
+        <div className="flex items-start gap-2 border border-red-600 bg-red-50 p-2.5 text-[11px] font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>{statusError}</span>
         </div>
       )}
 
       {statusMessage && (
-        <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-[11px] font-medium text-emerald-800">
-          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+        <div className="flex items-start gap-2 border border-[#09090b] bg-[#f7ffe6] p-2.5 text-[11px] font-semibold text-[#121900]">
+          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#486500]" />
           <span>{statusMessage}</span>
         </div>
       )}
@@ -413,7 +414,7 @@ export function AddressLocationPicker({
           value={value.line1}
           onChange={(e) => updateField("line1", e.target.value)}
           placeholder="House / Flat No., Building, Street *"
-          className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+          className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
         />
 
         <input
@@ -421,7 +422,7 @@ export function AddressLocationPicker({
           value={value.line2}
           onChange={(e) => updateField("line2", e.target.value)}
           placeholder="Nearby Landmark / Locality (Optional)"
-          className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+          className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
         />
 
         <div className="grid gap-2.5 sm:grid-cols-3">
@@ -431,7 +432,7 @@ export function AddressLocationPicker({
             value={value.city}
             onChange={(e) => updateField("city", e.target.value)}
             placeholder="City *"
-            className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+            className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
           />
           <input
             type="text"
@@ -439,7 +440,7 @@ export function AddressLocationPicker({
             value={value.state}
             onChange={(e) => updateField("state", e.target.value)}
             placeholder="State *"
-            className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+            className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
           />
           <input
             type="text"
@@ -454,27 +455,27 @@ export function AddressLocationPicker({
               )
             }
             placeholder="6-digit Pincode *"
-            className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-sm text-zinc-950 placeholder:font-sans placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+            className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-sm text-zinc-950 placeholder:font-sans placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
           />
         </div>
       </div>
 
       {/* Pin Verification & Live Map Preview */}
-      <div className="rounded-xl border border-zinc-200 bg-white p-3">
+      <div className="border border-[#09090b] bg-white p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-2 font-mono text-xs">
             <span
-              className={`h-2 w-2 rounded-full ${
-                hasCoords ? "bg-emerald-500" : "bg-amber-400"
+              className={`h-2.5 w-2.5 border border-[#09090b] ${
+                hasCoords ? "bg-[#b3fc00]" : "bg-amber-400"
               }`}
             />
             {hasCoords ? (
-              <span className="font-semibold text-emerald-700">
-                GPS Pinned ({value.latitude!.toFixed(4)},{" "}
+              <span className="font-extrabold text-[#121900]">
+                GPS PINNED ({value.latitude!.toFixed(4)},{" "}
                 {value.longitude!.toFixed(4)})
               </span>
             ) : (
-              <span className="font-medium text-zinc-600">
+              <span className="font-semibold text-zinc-600">
                 Pin address for fastest rider matching
               </span>
             )}
@@ -486,7 +487,7 @@ export function AddressLocationPicker({
                 href={`https://www.openstreetmap.org/?mlat=${value.latitude}&mlon=${value.longitude}#map=16/${value.latitude}/${value.longitude}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700"
+                className="inline-flex items-center gap-1 border border-zinc-300 bg-white px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-zinc-800 hover:border-[#09090b] hover:bg-[#f7ffe6]"
               >
                 Map
                 <ExternalLink className="h-3 w-3" />
@@ -496,12 +497,12 @@ export function AddressLocationPicker({
               type="button"
               disabled={pinningTyped}
               onClick={handlePinTypedAddress}
-              className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-60"
+              className="inline-flex items-center gap-1 border border-[#09090b] bg-[#f7ffe6] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase text-[#09090b] hover:bg-[#b3fc00] disabled:opacity-55"
             >
               {pinningTyped ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
               ) : (
-                <Navigation className="h-3 w-3 text-blue-600" />
+                <Navigation className="h-3 w-3 text-[#486500]" />
               )}
               {hasCoords ? "Re-Pin Address" : "Verify Address Pin"}
             </button>
@@ -509,7 +510,7 @@ export function AddressLocationPicker({
         </div>
 
         {hasCoords && (
-          <div className="mt-2.5 overflow-hidden rounded-xl border border-zinc-200">
+          <div className="mt-3 overflow-hidden border border-[#09090b]">
             <iframe
               title="Delivery Location Preview"
               src={buildOsmEmbedUrl(value.latitude!, value.longitude!)}
@@ -517,7 +518,7 @@ export function AddressLocationPicker({
               loading="lazy"
             />
             {pinLabel && (
-              <p className="truncate bg-slate-50 px-3 py-1.5 text-[11px] text-zinc-500">
+              <p className="truncate border-t border-zinc-200 bg-[#f5f6f2] px-3 py-1.5 font-mono text-[10px] font-semibold text-zinc-700">
                 {pinLabel}
               </p>
             )}

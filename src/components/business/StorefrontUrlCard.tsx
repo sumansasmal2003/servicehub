@@ -115,32 +115,33 @@ export function StorefrontUrlCard({ businessId }: StorefrontUrlCardProps) {
   }
 
   return (
-    <div className="rounded-2xl border border-blue-200/80 bg-white p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+    <div className="border-2 border-[#09090b] bg-white shadow-[6px_6px_0px_#09090b]">
+      {/* Obsidian Top Header Strip */}
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#b3fc00] bg-[#09090b] p-5 text-white">
+        <div className="flex items-start gap-3.5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center bg-[#b3fc00] text-[#09090b]">
             <Globe className="h-5 w-5" />
           </span>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-extrabold text-zinc-950">
+              <h2 className="text-base font-extrabold text-white">
                 Your Free Business Website
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-blue-700">
+              <span className="inline-flex items-center gap-1 bg-[#b3fc00] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#09090b]">
                 <Sparkles className="h-3 w-3" />
                 Included Free
               </span>
               <span
-                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                className={`border px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase ${
                   isLive
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border-amber-200 bg-amber-50 text-amber-700"
+                    ? "border-[#b3fc00] bg-zinc-900 text-[#b3fc00]"
+                    : "border-amber-500 bg-amber-950/60 text-amber-300"
                 }`}
               >
                 {isLive ? "Live & Public" : `KYC ${kycStatus}`}
               </span>
             </div>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-zinc-400">
               Share this unique link on WhatsApp, Instagram, or visiting cards.
               Outside customers can browse your services &amp; products, sign in
               securely, book or order, and automatically appear in your Clients
@@ -150,154 +151,157 @@ export function StorefrontUrlCard({ businessId }: StorefrontUrlCardProps) {
         </div>
       </div>
 
-      {loading ? (
-        <div className="mt-4 flex items-center gap-2 text-xs text-zinc-500">
-          <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-          Loading your website URL...
-        </div>
-      ) : (
-        <div className="mt-5 space-y-4">
-          {!isLive && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>
-                Your website link is reserved, and will automatically go public
-                as soon as your business KYC is approved by Admin.
-              </span>
-            </div>
-          )}
-
-          {error && (
-            <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {notice && (
-            <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              <span>{notice}</span>
-            </div>
-          )}
-
-          {!editing ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-slate-50/80 p-3.5">
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                  Public Website URL
-                </p>
-                <p className="mt-0.5 truncate font-mono text-sm font-bold text-blue-700">
-                  {fullUrl}
-                </p>
+      {/* Body */}
+      <div className="p-5">
+        {loading ? (
+          <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase text-zinc-600">
+            <Loader2 className="h-4 w-4 animate-spin text-[#09090b]" />
+            Loading your website URL...
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {!isLive && (
+              <div className="flex items-start gap-2.5 border-2 border-amber-600 bg-amber-50 p-3 text-xs font-medium text-amber-950">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                <span>
+                  Your website link is reserved, and will automatically go
+                  public as soon as your business KYC is approved by Admin.
+                </span>
               </div>
+            )}
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
-                >
-                  {copied ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  {copied ? "Copied!" : "Copy Link"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleShareWhatsApp}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
-                >
-                  <Share2 className="h-3.5 w-3.5 text-emerald-600" />
-                  Share
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDraftSlug(slug);
-                    setError("");
-                    setNotice("");
-                    setEditing(true);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  Customize URL
-                </button>
-
-                {isLive && (
-                  <a
-                    href={publicPath}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-                  >
-                    Open Website
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                )}
+            {error && (
+              <div className="flex items-start gap-2.5 border border-red-600 bg-red-50 p-3 text-xs font-semibold text-red-700">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
               </div>
-            </div>
-          ) : (
-            <form
-              onSubmit={handleSaveSlug}
-              className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/40 p-4"
-            >
-              <label className="block text-xs font-semibold text-zinc-700">
-                Customize Your Free Storefront Slug
-              </label>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex min-w-[240px] flex-1 items-center overflow-hidden rounded-xl border border-zinc-300 bg-white focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/15">
-                  <span className="border-r border-zinc-200 bg-slate-50 px-3 py-2.5 font-mono text-xs text-zinc-500">
-                    {origin || ""}/store/
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    minLength={3}
-                    maxLength={60}
-                    value={draftSlug}
-                    onChange={(e) =>
-                      setDraftSlug(
-                        e.target.value
-                          .toLowerCase()
-                          .replace(/[^a-z0-9-]/g, "-")
-                          .replace(/-+/g, "-")
-                      )
-                    }
-                    placeholder="your-business-name"
-                    className="w-full px-3 py-2.5 font-mono text-sm text-zinc-950 focus:outline-none"
-                  />
+            )}
+
+            {notice && (
+              <div className="flex items-start gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3 text-xs font-semibold text-[#121900]">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
+                <span>{notice}</span>
+              </div>
+            )}
+
+            {!editing ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 border border-[#09090b] bg-[#f5f6f2] p-4">
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-500">
+                    Public Website URL
+                  </p>
+                  <p className="mt-1 truncate font-mono text-sm font-extrabold text-[#364c00]">
+                    {fullUrl}
+                  </p>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-                >
-                  {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Save URL
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditing(false);
-                    setDraftSlug(slug);
-                    setError("");
-                  }}
-                  className="rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
-                >
-                  Cancel
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
+                  >
+                    {copied ? (
+                      <Check className="h-3.5 w-3.5 text-[#486500]" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    {copied ? "Copied!" : "Copy Link"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleShareWhatsApp}
+                    className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
+                  >
+                    <Share2 className="h-3.5 w-3.5 text-[#486500]" />
+                    Share
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftSlug(slug);
+                      setError("");
+                      setNotice("");
+                      setEditing(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    Customize URL
+                  </button>
+
+                  {isLive && (
+                    <a
+                      href={publicPath}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b]"
+                    >
+                      Open Website
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
               </div>
-            </form>
-          )}
-        </div>
-      )}
+            ) : (
+              <form
+                onSubmit={handleSaveSlug}
+                className="space-y-3 border border-[#09090b] bg-[#f7ffe6] p-4"
+              >
+                <label className="block font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#121900]">
+                  Customize Your Free Storefront Slug
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex min-w-[240px] flex-1 items-center border border-[#09090b] bg-white focus-within:ring-2 focus-within:ring-[#b3fc00]">
+                    <span className="border-r border-zinc-300 bg-[#f5f6f2] px-3 py-2.5 font-mono text-xs font-semibold text-zinc-600">
+                      {origin || ""}/store/
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      minLength={3}
+                      maxLength={60}
+                      value={draftSlug}
+                      onChange={(e) =>
+                        setDraftSlug(
+                          e.target.value
+                            .toLowerCase()
+                            .replace(/[^a-z0-9-]/g, "-")
+                            .replace(/-+/g, "-")
+                        )
+                      }
+                      placeholder="your-business-name"
+                      className="w-full border-0 px-3 py-2.5 font-mono text-sm font-bold text-zinc-950 focus:shadow-none focus:outline-none"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2.5 font-mono text-xs font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
+                  >
+                    {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    Save URL
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(false);
+                      setDraftSlug(slug);
+                      setError("");
+                    }}
+                    className="border border-[#09090b] bg-white px-3.5 py-2.5 font-mono text-xs font-bold uppercase text-zinc-900 hover:bg-[#f5f6f2]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

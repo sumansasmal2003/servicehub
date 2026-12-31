@@ -151,8 +151,8 @@ export default function DeliveryDashboardPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-24 text-sm text-zinc-500">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+      <div className="flex items-center justify-center py-24 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
         Loading delivery workspace...
       </div>
     );
@@ -162,36 +162,52 @@ export default function DeliveryDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Duty Banner */}
+      {/* Architectural Duty Command Banner */}
       <div
-        className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-6 ${
+        className={`flex flex-wrap items-center justify-between gap-4 border-2 border-[#09090b] p-6 ${
           isOnline
-            ? "border-emerald-200 bg-emerald-50/70"
-            : "border-zinc-200 bg-white"
+            ? "bg-[#09090b] text-white shadow-[6px_6px_0px_#b3fc00]"
+            : "bg-white text-zinc-950 shadow-[6px_6px_0px_#09090b]"
         }`}
       >
         <div>
           <div className="flex items-center gap-2">
             <span
-              className={`h-2.5 w-2.5 rounded-full ${
-                isOnline ? "animate-pulse bg-emerald-500" : "bg-zinc-400"
+              className={`inline-flex items-center gap-1.5 border px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] ${
+                isOnline
+                  ? "border-[#b3fc00] bg-[#b3fc00] text-[#09090b]"
+                  : "border-[#09090b] bg-[#f5f6f2] text-zinc-800"
               }`}
-            />
-            <span className="text-xs font-bold uppercase tracking-wider text-zinc-700">
-              {isOnline ? "On Duty · Receiving Orders" : "Off Duty"}
+            >
+              <span
+                className={`h-2 w-2 ${
+                  isOnline
+                    ? "animate-pulse bg-[#09090b]"
+                    : "bg-zinc-400"
+                }`}
+              />
+              {isOnline ? "ON DUTY · RECEIVING ORDERS" : "OFF DUTY"}
             </span>
           </div>
-          <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-zinc-950">
+          <h1
+            className={`mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl ${
+              isOnline ? "text-white" : "text-zinc-950"
+            }`}
+          >
             {isOnline
               ? "Ready for hyperlocal deliveries"
               : "Go Online to start receiving nearby drops"}
           </h1>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p
+            className={`mt-1.5 font-mono text-[11px] ${
+              isOnline ? "text-zinc-400" : "text-zinc-600"
+            }`}
+          >
             {data?.summary.lastGpsUpdate
-              ? `Last GPS heartbeat: ${new Date(
+              ? `LAST GPS HEARTBEAT: ${new Date(
                   data.summary.lastGpsUpdate
-                ).toLocaleTimeString()}`
-              : "Sync your GPS so businesses can match you to the closest orders."}
+                ).toLocaleTimeString("en-IN")}`
+              : "SYNC YOUR GPS SO STORES CAN MATCH YOU TO THE CLOSEST ORDERS"}
           </p>
         </div>
 
@@ -200,12 +216,16 @@ export default function DeliveryDashboardPage() {
             type="button"
             disabled={syncingGps}
             onClick={() => syncGpsPosition(false)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
+            className={`inline-flex items-center gap-1.5 border px-4 py-2.5 font-mono text-xs font-extrabold uppercase tracking-wider transition-colors disabled:opacity-55 ${
+              isOnline
+                ? "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-[#b3fc00] hover:text-[#b3fc00]"
+                : "border-[#09090b] bg-white text-zinc-950 hover:bg-[#f7ffe6]"
+            }`}
           >
             {syncingGps ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Navigation className="h-3.5 w-3.5 text-blue-600" />
+              <Navigation className="h-3.5 w-3.5" />
             )}
             Sync GPS
           </button>
@@ -214,10 +234,10 @@ export default function DeliveryDashboardPage() {
             type="button"
             disabled={toggling}
             onClick={handleToggleDuty}
-            className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white transition-colors disabled:opacity-60 ${
+            className={`inline-flex items-center gap-2 border-2 px-5 py-2.5 font-mono text-xs font-extrabold uppercase tracking-wider transition-all disabled:opacity-55 ${
               isOnline
-                ? "bg-zinc-900 hover:bg-zinc-800"
-                : "bg-emerald-600 hover:bg-emerald-700"
+                ? "border-red-500 bg-red-600 text-white hover:bg-red-700"
+                : "border-[#09090b] bg-[#b3fc00] text-[#09090b] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b]"
             }`}
           >
             {toggling ? (
@@ -231,140 +251,177 @@ export default function DeliveryDashboardPage() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-700">
+        <div className="flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {notice && (
-        <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-800">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+        <div className="flex items-start gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
           <span>{notice}</span>
         </div>
       )}
 
       {/* KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          {
-            label: "Active Deliveries",
-            value: data?.summary.activeOrdersCount ?? 0,
-            icon: Truck,
-            tone: "bg-blue-50 text-blue-600",
-          },
-          {
-            label: "Delivered Today",
-            value: data?.summary.todayCompletedCount ?? 0,
-            icon: Package,
-            tone: "bg-emerald-50 text-emerald-600",
-          },
-          {
-            label: "Lifetime Deliveries",
-            value: data?.summary.totalDeliveries ?? 0,
-            icon: Radar,
-            tone: "bg-indigo-50 text-indigo-600",
-          },
-          {
-            label: "Available Wallet",
-            value: `₹${(data?.summary.totalWalletBalance ?? 0).toLocaleString("en-IN")}`,
-            icon: Wallet,
-            tone: "bg-amber-50 text-amber-600",
-          },
-        ].map((kpi) => {
-          const Icon = kpi.icon;
-          return (
-            <div
-              key={kpi.label}
-              className="rounded-2xl border border-zinc-200 bg-white p-5"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-zinc-500">
-                  {kpi.label}
-                </p>
-                <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl ${kpi.tone}`}
-                >
-                  <Icon className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="mt-3 text-3xl font-extrabold tracking-tight text-zinc-950">
-                {kpi.value}
-              </p>
-            </div>
-          );
-        })}
+        <div className="border border-[#09090b] bg-white p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Active Deliveries
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-[#09090b]">
+              <Truck className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-zinc-950">
+            {data?.summary.activeOrdersCount ?? 0}
+          </p>
+        </div>
+
+        <div className="border border-[#09090b] bg-white p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Delivered Today
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f7ffe6] text-[#364c00]">
+              <Package className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-zinc-950">
+            {data?.summary.todayCompletedCount ?? 0}
+          </p>
+        </div>
+
+        <div className="border border-[#09090b] bg-white p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Lifetime Deliveries
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-[#09090b]">
+              <Radar className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-zinc-950">
+            {data?.summary.totalDeliveries ?? 0}
+          </p>
+        </div>
+
+        <div className="border border-[#09090b] bg-[#09090b] p-5 text-white shadow-[4px_4px_0px_#b3fc00]">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              Available Wallet
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center bg-[#b3fc00] text-[#09090b]">
+              <Wallet className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-[#b3fc00]">
+            ₹{(data?.summary.totalWalletBalance ?? 0).toLocaleString("en-IN")}
+          </p>
+        </div>
       </div>
 
       {/* Quick Actions */}
       <div className="grid gap-4 md:grid-cols-2">
         <Link
           href="/delivery/orders"
-          className="group flex items-center justify-between rounded-2xl border border-zinc-200 bg-white p-5 transition-colors hover:border-blue-300"
+          className="group flex items-center justify-between border border-[#09090b] bg-white p-5 transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#f7ffe6] hover:shadow-[4px_4px_0px_#09090b]"
         >
           <div>
-            <p className="text-sm font-bold text-zinc-950">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#486500]">
+              DISPATCH QUEUE
+            </span>
+            <p className="mt-1 text-base font-extrabold text-zinc-950">
               Open Active Deliveries
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
-              View pickup addresses, launch Maps navigation, and verify customer
-              Delivery OTPs.
+            <p className="mt-1 text-xs text-zinc-600">
+              View store pickup addresses, launch Maps navigation, and verify
+              customer Delivery OTPs.
             </p>
           </div>
-          <ArrowRight className="h-5 w-5 text-zinc-400 transition-transform group-hover:translate-x-1 group-hover:text-blue-600" />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-[#09090b] transition-colors group-hover:bg-[#b3fc00]">
+            <ArrowRight className="h-4 w-4" />
+          </span>
         </Link>
 
         <Link
           href="/delivery/earnings"
-          className="group flex items-center justify-between rounded-2xl border border-zinc-200 bg-white p-5 transition-colors hover:border-blue-300"
+          className="group flex items-center justify-between border border-[#09090b] bg-white p-5 transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#f7ffe6] hover:shadow-[4px_4px_0px_#09090b]"
         >
           <div>
-            <p className="text-sm font-bold text-zinc-950">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#486500]">
+              WALLET SETTLEMENT
+            </span>
+            <p className="mt-1 text-base font-extrabold text-zinc-950">
               Withdraw Earnings
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-zinc-600">
               Transfer your delivery wallet balance directly to your verified
               bank account or UPI.
             </p>
           </div>
-          <ArrowRight className="h-5 w-5 text-zinc-400 transition-transform group-hover:translate-x-1 group-hover:text-blue-600" />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-[#09090b] transition-colors group-hover:bg-[#b3fc00]">
+            <ArrowRight className="h-4 w-4" />
+          </span>
         </Link>
       </div>
 
       {/* Approved Store Affiliations */}
-      <div className="rounded-2xl border border-zinc-200 bg-white p-6">
-        <h2 className="text-sm font-bold text-zinc-950">
-          Approved Business Fleets
-        </h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {(data?.profiles ?? []).map((p) => (
-            <div
-              key={p.profileId}
-              className="rounded-xl border border-zinc-200 bg-slate-50/70 p-4 text-xs"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-bold text-zinc-950">{p.businessName}</p>
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                  {p.payoutType === "base_plus_km"
-                    ? `₹${p.basePayoutAmount} + ₹${p.perKmRate}/km`
-                    : `₹${p.basePayoutAmount} / drop`}
-                </span>
-              </div>
-              <p className="mt-1.5 flex items-center gap-1 text-zinc-500">
-                <MapPin className="h-3.5 w-3.5 text-blue-600" />
-                Zones: {p.servicePincodes.join(", ")} ({p.maxRadiusKm} km)
-              </p>
-              <div className="mt-2 flex items-center justify-between text-zinc-600">
-                <span>
-                  Load: {p.activeOrderCount}/{p.maxConcurrentOrders}
-                </span>
-                <span className="font-bold text-zinc-900">
-                  Wallet: ₹{p.walletBalance.toLocaleString("en-IN")}
-                </span>
-              </div>
-            </div>
-          ))}
+      <div className="border border-[#09090b] bg-white p-6">
+        <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3">
+          <h2 className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-950">
+            Approved Business Fleets ({(data?.profiles ?? []).length})
+          </h2>
         </div>
+
+        {(data?.profiles ?? []).length === 0 ? (
+          <p className="text-xs text-zinc-500">
+            No approved store fleet affiliations found yet.
+          </p>
+        ) : (
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            {(data?.profiles ?? []).map((p) => (
+              <div
+                key={p.profileId}
+                className="border border-zinc-300 bg-[#f5f6f2] p-4 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-extrabold text-zinc-950">
+                    {p.businessName}
+                  </p>
+                  <span className="border border-[#09090b] bg-[#b3fc00] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#09090b]">
+                    {p.payoutType === "base_plus_km"
+                      ? `₹${p.basePayoutAmount} + ₹${p.perKmRate}/km`
+                      : `₹${p.basePayoutAmount} / drop`}
+                  </span>
+                </div>
+                <p className="mt-2 flex items-start gap-1.5 text-zinc-700">
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#486500]" />
+                  <span>
+                    Zones:{" "}
+                    <span className="font-mono font-semibold text-zinc-900">
+                      {p.servicePincodes.join(", ")}
+                    </span>{" "}
+                    ({p.maxRadiusKm} km)
+                  </span>
+                </p>
+                <div className="mt-3 flex items-center justify-between border-t border-zinc-300 pt-2.5 font-mono text-[11px] text-zinc-700">
+                  <span>
+                    LOAD:{" "}
+                    <strong className="text-zinc-950">
+                      {p.activeOrderCount}/{p.maxConcurrentOrders}
+                    </strong>
+                  </span>
+                  <span className="font-extrabold text-[#364c00]">
+                    WALLET: ₹{p.walletBalance.toLocaleString("en-IN")}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

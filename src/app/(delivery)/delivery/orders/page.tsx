@@ -5,6 +5,7 @@ import {
   AlertCircle,
   CheckCircle2,
   ExternalLink,
+  KeyRound,
   Loader2,
   MapPin,
   Navigation,
@@ -57,6 +58,18 @@ function buildMapsUrl(
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
     dest
   )}`;
+}
+
+function deliveryStatusBadge(status: DeliveryOrderItem["deliveryStatus"]): string {
+  switch (status) {
+    case "delivered":
+      return "border-[#09090b] bg-[#b3fc00] text-[#09090b]";
+    case "out_for_delivery":
+    case "picked_up":
+      return "border-[#09090b] bg-[#09090b] text-[#b3fc00]";
+    default:
+      return "border-[#09090b] bg-[#f7ffe6] text-[#121900]";
+  }
 }
 
 export default function DeliveryOrdersPage() {
@@ -128,27 +141,31 @@ export default function DeliveryOrdersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
+          <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+            ROUTE EXECUTION
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
             My Deliveries
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Navigate to store pickup, deliver to the customer, and collect the
+          <p className="mt-1 text-sm text-zinc-600">
+            Navigate to store pickup, deliver to the customer, and verify the
             4-digit Delivery OTP for instant wallet credit.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <div className="inline-flex rounded-xl border border-zinc-200 bg-white p-1">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex border border-[#09090b] bg-white p-0.5">
             {(["active", "completed"] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setScope(tab)}
-                className={`rounded-lg px-4 py-1.5 text-xs font-semibold capitalize transition-colors ${
+                className={`px-4 py-2 font-mono text-xs font-extrabold uppercase tracking-wider transition-colors ${
                   scope === tab
-                    ? "bg-blue-600 text-white"
+                    ? "bg-[#b3fc00] text-[#09090b]"
                     : "text-zinc-600 hover:text-zinc-950"
                 }`}
               >
@@ -160,7 +177,7 @@ export default function DeliveryOrdersPage() {
           <button
             type="button"
             onClick={loadOrders}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-zinc-950 hover:bg-[#f7ffe6]"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -169,81 +186,93 @@ export default function DeliveryOrdersPage() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-700">
+        <div className="flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {notice && (
-        <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-800">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+        <div className="flex items-start gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
           <span>{notice}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+        <div className="flex items-center justify-center py-20 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading delivery queue...
         </div>
       ) : orders.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-14 text-center">
-          <Truck className="mx-auto h-8 w-8 text-zinc-400" />
-          <p className="mt-3 text-sm font-bold text-zinc-900">
+        <div className="border-2 border-dashed border-[#09090b] bg-white p-14 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center border border-[#09090b] bg-[#b3fc00] text-[#09090b]">
+            <Truck className="h-6 w-6" />
+          </div>
+          <p className="mt-4 text-sm font-extrabold text-zinc-950">
             No {scope} deliveries right now
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-zinc-600">
             {scope === "active"
               ? "Stay Online on your Dashboard to receive nearby product orders."
               : "Completed deliveries and payouts will appear here."}
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {orders.map((order) => {
             const busy = busyOrderId === order.id;
 
             return (
               <div
                 key={order.id}
-                className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6"
+                className="border border-[#09090b] bg-white p-5 transition-shadow hover:shadow-[4px_4px_0px_#09090b] sm:p-6"
               >
                 {/* Top Header */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-4">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm font-extrabold text-zinc-950">
+                    <span className="border border-zinc-300 bg-[#f5f6f2] px-2.5 py-0.5 font-mono text-sm font-extrabold text-zinc-950">
                       {order.orderNumber}
                     </span>
-                    <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-blue-700">
+                    <span
+                      className={`border px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase ${deliveryStatusBadge(
+                        order.deliveryStatus
+                      )}`}
+                    >
                       {order.deliveryStatus.replace(/_/g, " ")}
                     </span>
                     {order.deliveryDistanceKm > 0 && (
-                      <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-semibold text-zinc-700">
-                        ~{order.deliveryDistanceKm} km
+                      <span className="border border-zinc-300 bg-white px-2.5 py-0.5 font-mono text-[10px] font-bold text-zinc-800">
+                        ~{order.deliveryDistanceKm} KM
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs">
-                    <span className="rounded-lg bg-emerald-50 px-2.5 py-1 font-bold text-emerald-700">
-                      Your Payout: ₹{order.deliveryPayoutAmount}
+                  <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs">
+                    <span className="border border-[#09090b] bg-[#b3fc00] px-3 py-1 font-extrabold text-[#09090b]">
+                      PAYOUT: ₹{order.deliveryPayoutAmount}
                     </span>
-                    <span className="font-semibold text-zinc-700">
+                    <span
+                      className={`border px-3 py-1 font-extrabold uppercase ${
+                        order.paymentMethod === "cod"
+                          ? "border-amber-600 bg-amber-50 text-amber-950"
+                          : "border-[#09090b] bg-[#09090b] text-white"
+                      }`}
+                    >
                       {order.paymentMethod === "cod"
-                        ? `Collect COD: ₹${order.grandTotal.toLocaleString("en-IN")}`
-                        : "Prepaid Online"}
+                        ? `COLLECT COD: ₹${order.grandTotal.toLocaleString("en-IN")}`
+                        : "PREPAID ONLINE"}
                     </span>
                   </div>
                 </div>
 
                 {/* Pickup & Dropoff Cards */}
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
-                  <div className="rounded-xl border border-zinc-200/80 bg-slate-50/70 p-4 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-zinc-500">
-                        <Store className="h-3.5 w-3.5 text-blue-600" />
-                        1. Store Pickup
+                  <div className="border border-[#09090b] bg-[#f5f6f2] p-4 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-zinc-800">
+                        <Store className="h-3.5 w-3.5 text-[#486500]" />
+                        01. Store Pickup
                       </span>
                       <a
                         href={buildMapsUrl(
@@ -252,21 +281,21 @@ export default function DeliveryOrdersPage() {
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700"
+                        className="inline-flex items-center gap-1 border border-[#09090b] bg-white px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase text-[#09090b] hover:bg-[#b3fc00]"
                       >
                         <Navigation className="h-3 w-3" />
                         Navigate
                         <ExternalLink className="h-3 w-3" />
                       </a>
                     </div>
-                    <p className="mt-2 text-sm font-bold text-zinc-950">
+                    <p className="mt-2.5 text-sm font-extrabold text-zinc-950">
                       {order.pickup.businessName}
                     </p>
-                    <p className="mt-1 text-zinc-600">{order.pickup.address}</p>
+                    <p className="mt-1 text-zinc-700">{order.pickup.address}</p>
                     {order.pickup.phone && (
                       <a
                         href={`tel:${order.pickup.phone}`}
-                        className="mt-2 inline-flex items-center gap-1 font-semibold text-zinc-800 hover:text-blue-600"
+                        className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-extrabold text-[#364c00] hover:text-[#09090b]"
                       >
                         <Phone className="h-3 w-3" />
                         {order.pickup.phone}
@@ -274,11 +303,11 @@ export default function DeliveryOrdersPage() {
                     )}
                   </div>
 
-                  <div className="rounded-xl border border-zinc-200/80 bg-slate-50/70 p-4 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-zinc-500">
-                        <MapPin className="h-3.5 w-3.5 text-emerald-600" />
-                        2. Customer Drop-off
+                  <div className="border border-[#09090b] bg-[#f7ffe6] p-4 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#121900]">
+                        <MapPin className="h-3.5 w-3.5 text-[#486500]" />
+                        02. Customer Drop-off
                       </span>
                       <a
                         href={buildMapsUrl(
@@ -287,21 +316,23 @@ export default function DeliveryOrdersPage() {
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700"
+                        className="inline-flex items-center gap-1 border border-[#09090b] bg-[#b3fc00] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300]"
                       >
                         <Navigation className="h-3 w-3" />
                         Navigate
                         <ExternalLink className="h-3 w-3" />
                       </a>
                     </div>
-                    <p className="mt-2 text-sm font-bold text-zinc-950">
+                    <p className="mt-2.5 text-sm font-extrabold text-zinc-950">
                       {order.dropoff.customerName}
                     </p>
-                    <p className="mt-1 text-zinc-600">{order.dropoff.address}</p>
+                    <p className="mt-1 text-zinc-800">
+                      {order.dropoff.address}
+                    </p>
                     {order.dropoff.phone && (
                       <a
                         href={`tel:${order.dropoff.phone}`}
-                        className="mt-2 inline-flex items-center gap-1 font-semibold text-zinc-800 hover:text-blue-600"
+                        className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-extrabold text-[#364c00] hover:text-[#09090b]"
                       >
                         <Phone className="h-3 w-3" />
                         {order.dropoff.phone}
@@ -311,28 +342,39 @@ export default function DeliveryOrdersPage() {
                 </div>
 
                 {/* Items Summary */}
-                <div className="mt-3 flex flex-wrap gap-2 text-xs text-zinc-600">
+                <div className="mt-3.5 flex flex-wrap gap-2 text-xs text-zinc-800">
                   {order.items.map((item, idx) => (
                     <span
                       key={idx}
-                      className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 font-medium"
+                      className="border border-zinc-300 bg-white px-2.5 py-1 font-mono text-[11px] font-bold"
                     >
                       {item.quantity}× {item.title}
                     </span>
                   ))}
                 </div>
 
+                {order.customerNotes && (
+                  <p className="mt-3 border border-zinc-300 bg-[#f5f6f2] px-3 py-2 text-xs text-zinc-700">
+                    <strong className="font-mono text-[10px] uppercase text-zinc-950">
+                      Drop Notes:
+                    </strong>{" "}
+                    {order.customerNotes}
+                  </p>
+                )}
+
                 {/* Action Bar */}
                 {scope === "active" && (
-                  <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-zinc-100 pt-4">
+                  <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-zinc-200 pt-4">
                     {order.deliveryStatus === "assigned" && (
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => handleProgress(order.id, "accept")}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b] disabled:opacity-55"
                       >
-                        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        {busy && (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        )}
                         Accept Delivery
                       </button>
                     )}
@@ -342,10 +384,14 @@ export default function DeliveryOrdersPage() {
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => handleProgress(order.id, "mark_picked_up")}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
+                        onClick={() =>
+                          handleProgress(order.id, "mark_picked_up")
+                        }
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#09090b] px-4 py-2.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#b3fc00] hover:bg-zinc-900 disabled:opacity-55"
                       >
-                        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        {busy && (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        )}
                         Mark Picked Up
                       </button>
                     )}
@@ -357,16 +403,22 @@ export default function DeliveryOrdersPage() {
                         onClick={() =>
                           handleProgress(order.id, "mark_out_for_delivery")
                         }
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#f7ffe6] px-4 py-2.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#b3fc00] disabled:opacity-55"
                       >
-                        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        {busy && (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        )}
                         Start Out for Delivery
                       </button>
                     )}
 
                     {(order.deliveryStatus === "picked_up" ||
                       order.deliveryStatus === "out_for_delivery") && (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2 border-2 border-[#09090b] bg-[#09090b] p-2">
+                        <span className="inline-flex items-center gap-1 pl-1.5 font-mono text-[10px] font-bold uppercase text-[#b3fc00]">
+                          <KeyRound className="h-3.5 w-3.5" />
+                          OTP
+                        </span>
                         <input
                           type="text"
                           inputMode="numeric"
@@ -380,8 +432,8 @@ export default function DeliveryOrdersPage() {
                                 .slice(0, 4),
                             }))
                           }
-                          placeholder="4-digit OTP"
-                          className="w-32 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-center font-mono text-sm font-bold tracking-widest text-zinc-950 focus:border-emerald-600 focus:outline-none"
+                          placeholder="0000"
+                          className="w-24 border border-[#b3fc00] bg-zinc-950 px-2.5 py-2 text-center font-mono text-sm font-black tracking-[0.3em] text-[#b3fc00] placeholder:tracking-widest placeholder:text-zinc-600 focus:outline-none"
                         />
                         <button
                           type="button"
@@ -391,7 +443,7 @@ export default function DeliveryOrdersPage() {
                           onClick={() =>
                             handleProgress(order.id, "complete_delivery")
                           }
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 border border-[#b3fc00] bg-[#b3fc00] px-4 py-2 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300] disabled:opacity-45"
                         >
                           {busy ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />

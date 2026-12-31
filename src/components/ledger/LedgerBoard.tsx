@@ -46,10 +46,14 @@ function categoryLabel(cat: string): string {
     .replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
-function statusPillClass(status: string): string {
-  if (status === "posted") return "bg-emerald-50 text-emerald-700 border-emerald-200";
-  if (status === "pending") return "bg-amber-50 text-amber-700 border-amber-200";
-  return "bg-zinc-100 text-zinc-500 border-zinc-200";
+function statusBadgeClass(status: string): string {
+  if (status === "posted") {
+    return "border-[#09090b] bg-[#b3fc00] text-[#09090b]";
+  }
+  if (status === "pending") {
+    return "border-amber-600 bg-amber-50 text-amber-900";
+  }
+  return "border-zinc-400 bg-zinc-200 text-zinc-700";
 }
 
 function exportLedgerCsv(rows: LedgerRowDTO[], filename: string) {
@@ -169,15 +173,25 @@ export function LedgerBoard({
     return () => clearTimeout(timer);
   }, [loadLedger]);
 
+  const modeEyebrow =
+    mode === "business"
+      ? "BUSINESS AUDIT LEDGER"
+      : mode === "technician"
+      ? "TECHNICIAN EARNINGS LEDGER"
+      : "FLEET EARNINGS LEDGER";
+
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
+          <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+            {modeEyebrow}
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
             {title}
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">{subtitle}</p>
+          <p className="mt-1 text-sm text-zinc-600">{subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -190,16 +204,16 @@ export function LedgerBoard({
                 `${mode}-ledger-${new Date().toISOString().slice(0, 10)}.csv`
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-950 transition-colors hover:bg-[#f7ffe6] disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <Download className="h-3.5 w-3.5 text-blue-600" />
+            <Download className="h-3.5 w-3.5 text-[#486500]" />
             Export CSV
           </button>
 
           <button
             type="button"
             onClick={loadLedger}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700"
+            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b]"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Sync Ledger
@@ -209,98 +223,98 @@ export function LedgerBoard({
 
       {/* KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5">
+        <div className="border border-[#09090b] bg-white p-5">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-zinc-500">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
               {mode === "business" ? "Net Credited Revenue" : "Total Net Earned"}
             </p>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f7ffe6] text-[#364c00]">
               <ArrowDownLeft className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950">
+          <p className="mt-3 font-mono text-2xl font-extrabold tracking-tight text-zinc-950">
             ₹{summary.totalCredits.toLocaleString("en-IN")}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1.5 font-mono text-[11px] text-zinc-500">
             {summary.pendingCredits > 0
               ? `₹${summary.pendingCredits.toLocaleString("en-IN")} pending settlement`
               : `Gross ₹${summary.grossVolume.toLocaleString("en-IN")}`}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5">
+        <div className="border border-[#09090b] bg-white p-5">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-zinc-500">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
               Payouts Withdrawn
             </p>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-[#09090b]">
               <ArrowUpRight className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950">
+          <p className="mt-3 font-mono text-2xl font-extrabold tracking-tight text-zinc-950">
             ₹{summary.paidPayouts.toLocaleString("en-IN")}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1.5 font-mono text-[11px] text-zinc-500">
             {summary.pendingPayouts > 0
               ? `₹${summary.pendingPayouts.toLocaleString("en-IN")} processing`
               : "No pending withdrawals"}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5">
+        <div className="border border-[#09090b] bg-white p-5">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-zinc-500">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
               {mode === "business" ? "Platform & Fleet Fees" : "Ledger Entries"}
             </p>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+            <span className="flex h-8 w-8 items-center justify-center border border-amber-600 bg-amber-50 text-amber-800">
               <IndianRupee className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950">
+          <p className="mt-3 font-mono text-2xl font-extrabold tracking-tight text-zinc-950">
             {mode === "business"
               ? `₹${(
                   summary.totalPlatformFees + summary.totalDeliveryDeductions
                 ).toLocaleString("en-IN")}`
               : summary.totalEntries}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1.5 font-mono text-[11px] text-zinc-500">
             {mode === "business"
               ? `Comm ₹${summary.totalPlatformFees.toLocaleString("en-IN")} · Fleet ₹${summary.totalDeliveryDeductions.toLocaleString("en-IN")}`
               : "Audited transactions"}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5">
+        <div className="border border-[#09090b] bg-[#09090b] p-5 text-white shadow-[4px_4px_0px_#b3fc00]">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-zinc-500">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400">
               Current Wallet Balance
             </p>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <span className="flex h-8 w-8 items-center justify-center bg-[#b3fc00] text-[#09090b]">
               <Wallet className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950">
+          <p className="mt-3 font-mono text-2xl font-extrabold tracking-tight text-[#b3fc00]">
             ₹
             {(summary.walletBalance ?? summary.netBalance).toLocaleString(
               "en-IN"
             )}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1.5 font-mono text-[11px] text-zinc-400">
             Ledger Net: ₹{summary.netBalance.toLocaleString("en-IN")}
           </p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 md:grid-cols-2 lg:grid-cols-6">
+      <div className="grid gap-3 border border-[#09090b] bg-white p-4 md:grid-cols-2 lg:grid-cols-6">
         <div className="relative lg:col-span-2">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search reference #, entry #, customer..."
-            className="w-full rounded-xl border border-zinc-200 bg-slate-50/70 py-2.5 pl-9 pr-3 text-xs text-zinc-950 focus:border-blue-600 focus:bg-white focus:outline-none"
+            className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
           />
         </div>
 
@@ -328,39 +342,39 @@ export function LedgerBoard({
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
             aria-label="From date"
-            className="w-full rounded-xl border border-zinc-200 bg-white px-2 py-2 text-[11px] text-zinc-700 focus:border-blue-600 focus:outline-none"
+            className="w-full border border-zinc-300 bg-white px-2 py-2 font-mono text-[11px] text-zinc-800 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
           />
           <input
             type="date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
             aria-label="To date"
-            className="w-full rounded-xl border border-zinc-200 bg-white px-2 py-2 text-[11px] text-zinc-700 focus:border-blue-600 focus:outline-none"
+            className="w-full border border-zinc-300 bg-white px-2 py-2 font-mono text-[11px] text-zinc-800 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
           />
         </div>
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+        <div className="flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Ledger Table */}
-      <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white">
+      <div className="overflow-hidden border border-[#09090b] bg-white">
         {loading ? (
-          <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+          <div className="flex items-center justify-center py-20 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
             Reconciling financial ledger...
           </div>
         ) : entries.length === 0 ? (
           <div className="p-14 text-center">
-            <ReceiptText className="mx-auto h-9 w-9 text-zinc-300" />
-            <p className="mt-3 text-sm font-bold text-zinc-900">
+            <ReceiptText className="mx-auto h-9 w-9 text-zinc-400" />
+            <p className="mt-3 text-sm font-extrabold text-zinc-950">
               No ledger transactions found
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-zinc-600">
               Completed orders, service jobs, invoices, and payout withdrawals
               appear here automatically.
             </p>
@@ -369,31 +383,33 @@ export function LedgerBoard({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-zinc-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                <tr className="border-b-2 border-[#b3fc00] bg-[#09090b] font-mono text-[10px] font-extrabold uppercase tracking-wider text-zinc-300">
                   <th className="px-4 py-3.5">Date &amp; Time</th>
                   <th className="px-4 py-3.5">Entry / Reference</th>
                   <th className="px-4 py-3.5">Particulars</th>
                   <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5 text-right">Gross / Fees</th>
-                  <th className="px-4 py-3.5 text-right">Credit / Debit</th>
+                  <th className="px-4 py-3.5 text-right text-[#b3fc00]">
+                    Credit / Debit
+                  </th>
                   <th className="px-4 py-3.5 text-right">Running Bal</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100">
+              <tbody className="divide-y divide-zinc-200">
                 {entries.map((row) => (
                   <tr
                     key={row.id}
-                    className="transition-colors hover:bg-slate-50/60"
+                    className="transition-colors hover:bg-[#f7ffe6]/60"
                   >
                     <td className="whitespace-nowrap px-4 py-3.5 text-zinc-600">
-                      <p className="font-semibold text-zinc-900">
+                      <p className="font-mono font-bold text-zinc-950">
                         {new Date(row.occurredAt).toLocaleDateString("en-IN", {
                           day: "2-digit",
                           month: "short",
                           year: "numeric",
                         })}
                       </p>
-                      <p className="text-[11px] text-zinc-400">
+                      <p className="font-mono text-[10px] text-zinc-500">
                         {new Date(row.occurredAt).toLocaleTimeString("en-IN", {
                           hour: "2-digit",
                           minute: "2-digit",
@@ -402,17 +418,17 @@ export function LedgerBoard({
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-3.5">
-                      <p className="font-mono font-bold text-zinc-900">
+                      <p className="font-mono font-extrabold text-zinc-950">
                         {row.referenceNumber || row.entryNumber}
                       </p>
-                      <p className="font-mono text-[10px] text-zinc-400">
+                      <p className="font-mono text-[10px] text-zinc-500">
                         {row.entryNumber}
                       </p>
                     </td>
 
                     <td className="max-w-xs px-4 py-3.5">
-                      <p className="font-semibold text-zinc-950">{row.title}</p>
-                      <p className="mt-0.5 text-[11px] text-zinc-500">
+                      <p className="font-bold text-zinc-950">{row.title}</p>
+                      <p className="mt-0.5 text-[11px] text-zinc-600">
                         {row.counterpartyName
                           ? `${row.counterpartyName} · `
                           : ""}
@@ -422,7 +438,7 @@ export function LedgerBoard({
 
                     <td className="whitespace-nowrap px-4 py-3.5">
                       <span
-                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${statusPillClass(
+                        className={`inline-flex border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${statusBadgeClass(
                           row.status
                         )}`}
                       >
@@ -430,12 +446,12 @@ export function LedgerBoard({
                       </span>
                     </td>
 
-                    <td className="whitespace-nowrap px-4 py-3.5 text-right text-zinc-600">
-                      <p className="font-medium text-zinc-800">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right font-mono text-zinc-700">
+                      <p className="font-bold text-zinc-900">
                         ₹{row.grossAmount.toLocaleString("en-IN")}
                       </p>
                       {(row.platformFee > 0 || row.deliveryDeduction > 0) && (
-                        <p className="text-[10px] text-zinc-400">
+                        <p className="text-[10px] text-zinc-500">
                           -₹
                           {(
                             row.platformFee + row.deliveryDeduction
@@ -451,7 +467,7 @@ export function LedgerBoard({
                           row.status === "reversed"
                             ? "text-zinc-400 line-through"
                             : row.direction === "credit"
-                            ? "text-emerald-700"
+                            ? "text-[#364c00]"
                             : "text-red-600"
                         }`}
                       >
@@ -460,7 +476,7 @@ export function LedgerBoard({
                       </span>
                     </td>
 
-                    <td className="whitespace-nowrap px-4 py-3.5 text-right font-mono font-bold text-zinc-900">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right font-mono font-extrabold text-zinc-950">
                       ₹{row.runningBalance.toLocaleString("en-IN")}
                     </td>
                   </tr>

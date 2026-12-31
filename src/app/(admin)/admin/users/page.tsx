@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   AlertCircle,
   Ban,
+  Bike,
   Building2,
   CheckCircle2,
   Loader2,
@@ -25,7 +26,7 @@ interface AdminUserRow {
   name: string;
   email: string;
   phone: string;
-  portal: "customer" | "business" | "technician";
+  portal: "customer" | "business" | "technician" | "delivery";
   role: string;
   status: "active" | "suspended" | "pending";
   isEmailVerified: boolean;
@@ -42,6 +43,16 @@ interface AdminUserRow {
     ratingAvg: number;
     isActive: boolean;
   }>;
+  deliveryProfiles?: Array<{
+    profileId: string;
+    businessName: string;
+    vehicleType: string;
+    vehicleNumber: string;
+    approvalStatus: string;
+    availabilityStatus: string;
+    totalDeliveriesCompleted: number;
+    ratingAvg: number;
+  }>;
 }
 
 const PORTAL_FILTER: DropdownOption[] = [
@@ -49,6 +60,7 @@ const PORTAL_FILTER: DropdownOption[] = [
   { value: "customer", label: "Customers" },
   { value: "business", label: "Business Owners" },
   { value: "technician", label: "Technicians" },
+  { value: "delivery", label: "Delivery Partners" },
 ];
 
 const STATUS_FILTER: DropdownOption[] = [
@@ -58,9 +70,10 @@ const STATUS_FILTER: DropdownOption[] = [
 ];
 
 const PORTAL_BADGE: Record<string, string> = {
-  customer: "bg-blue-50 text-blue-700",
-  business: "bg-indigo-50 text-indigo-700",
-  technician: "bg-emerald-50 text-emerald-700",
+  customer: "border-zinc-300 bg-[#f5f6f2] text-zinc-900",
+  business: "border-[#09090b] bg-[#09090b] text-[#b3fc00]",
+  technician: "border-[#09090b] bg-[#f7ffe6] text-[#121900]",
+  delivery: "border-[#09090b] bg-[#b3fc00] text-[#09090b]",
 };
 
 export default function AdminUsersPage() {
@@ -137,26 +150,41 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
-          Users & Technicians Control
-        </h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          Inspect, suspend, or reactivate Customers, Business Owners, and Field
-          Technicians across all portals.
-        </p>
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
+        <div>
+          <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+            USER GOVERNANCE
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
+            All Users &amp; Partner Accounts
+          </h1>
+          <p className="mt-1 text-sm text-zinc-600">
+            Inspect, suspend, or reactivate Customers, Business Owners,
+            Technicians, and Delivery Partners across all portals.
+          </p>
+        </div>
+
+        <div className="border border-[#09090b] bg-white px-4 py-2 text-right">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+            Matching Accounts
+          </p>
+          <p className="font-mono text-lg font-extrabold text-zinc-950">
+            {users.length}
+          </p>
+        </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="grid gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-3">
+      <div className="grid gap-3 border border-[#09090b] bg-white p-4 sm:grid-cols-3">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <input
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search name, email, or phone..."
-            className="w-full rounded-lg border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+            className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
           />
         </div>
 
@@ -174,108 +202,120 @@ export default function AdminUsersPage() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+        <div className="flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {notice && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-700">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex items-start gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
           <span>{notice}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        <div className="flex items-center justify-center py-20 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading portal users...
         </div>
       ) : users.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-12 text-center">
-          <Users className="mx-auto mb-3 h-8 w-8 text-zinc-300" />
-          <p className="text-sm font-medium text-zinc-700">
+        <div className="border-2 border-dashed border-[#09090b] bg-white p-12 text-center">
+          <Users className="mx-auto mb-3 h-8 w-8 text-zinc-400" />
+          <p className="text-sm font-extrabold text-zinc-950">
             No matching accounts found.
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {users.map((u) => {
             const isBusy = busyId === u.id;
             const isSuspending = suspendingId === u.id;
+            const deliveryProfiles = u.deliveryProfiles ?? [];
 
             return (
               <div
                 key={u.id}
-                className="rounded-xl border border-zinc-200 bg-white p-5"
+                className="border border-[#09090b] bg-white p-5 transition-shadow hover:shadow-[4px_4px_0px_#09090b]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-base font-bold text-zinc-950">
+                      <span className="text-base font-extrabold text-zinc-950">
                         {u.name}
                       </span>
                       <span
-                        className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
-                          PORTAL_BADGE[u.portal] ?? "bg-zinc-100 text-zinc-700"
+                        className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
+                          PORTAL_BADGE[u.portal] ??
+                          "border-zinc-300 bg-zinc-100 text-zinc-800"
                         }`}
                       >
-                        {u.portal}
+                        {u.portal === "delivery"
+                          ? "Delivery Partner"
+                          : u.portal}
                       </span>
                       <span
-                        className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
                           u.status === "active"
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-red-100 text-red-700"
+                            ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                            : "border-red-600 bg-red-50 text-red-700"
                         }`}
                       >
                         {u.status}
                       </span>
                       {!u.isEmailVerified && (
-                        <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                        <span className="border border-amber-600 bg-amber-50 px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase text-amber-900">
                           Unverified Email
                         </span>
                       )}
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
                       <span className="inline-flex items-center gap-1">
-                        <Mail className="h-3.5 w-3.5" />
+                        <Mail className="h-3.5 w-3.5 text-zinc-400" />
                         {u.email}
                       </span>
                       {u.phone && (
-                        <span className="inline-flex items-center gap-1">
-                          <Phone className="h-3.5 w-3.5" />
+                        <span className="inline-flex items-center gap-1 font-mono text-[11px]">
+                          <Phone className="h-3.5 w-3.5 text-zinc-400" />
                           {u.phone}
                         </span>
                       )}
-                      <span>
-                        Joined {new Date(u.createdAt).toLocaleDateString()}
+                      <span className="font-mono text-[11px] text-zinc-500">
+                        Joined {new Date(u.createdAt).toLocaleDateString("en-IN")}
                       </span>
                       {u.lastLoginAt && (
-                        <span>
+                        <span className="font-mono text-[11px] text-zinc-500">
                           Last login{" "}
-                          {new Date(u.lastLoginAt).toLocaleDateString()}
+                          {new Date(u.lastLoginAt).toLocaleDateString("en-IN")}
                         </span>
                       )}
                     </div>
 
-                    {/* Portal-Specific Safe Summary */}
                     {u.customerStats && (
-                      <p className="mt-2 text-xs text-zinc-600">
+                      <p className="mt-2 text-xs text-zinc-700">
                         Marketplace activity:{" "}
-                        <strong>{u.customerStats.bookingsCount}</strong> service
-                        booking{u.customerStats.bookingsCount === 1 ? "" : "s"}{" "}
-                        · <strong>{u.customerStats.ordersCount}</strong> product
-                        order{u.customerStats.ordersCount === 1 ? "" : "s"}
+                        <strong className="font-mono text-zinc-950">
+                          {u.customerStats.bookingsCount}
+                        </strong>{" "}
+                        service booking
+                        {u.customerStats.bookingsCount === 1 ? "" : "s"} ·{" "}
+                        <strong className="font-mono text-zinc-950">
+                          {u.customerStats.ordersCount}
+                        </strong>{" "}
+                        product order
+                        {u.customerStats.ordersCount === 1 ? "" : "s"}
                       </p>
                     )}
 
                     {u.ownerStats && (
-                      <p className="mt-2 flex items-center gap-1.5 text-xs text-zinc-600">
-                        <Building2 className="h-3.5 w-3.5 text-indigo-600" />
-                        Owns <strong>{u.ownerStats.businessesCount}</strong>{" "}
+                      <p className="mt-2 flex items-center gap-1.5 text-xs text-zinc-700">
+                        <Building2 className="h-3.5 w-3.5 text-[#486500]" />
+                        Owns{" "}
+                        <strong className="font-mono text-zinc-950">
+                          {u.ownerStats.businessesCount}
+                        </strong>{" "}
                         registered business
                         {u.ownerStats.businessesCount === 1 ? "" : "es"}
                       </p>
@@ -286,19 +326,51 @@ export default function AdminUsersPage() {
                         {u.technicianProfiles.map((tp) => (
                           <span
                             key={tp.profileId}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] text-zinc-700"
+                            className="inline-flex items-center gap-1.5 border border-zinc-300 bg-[#f5f6f2] px-2.5 py-1 text-[11px] text-zinc-800"
                           >
-                            <Wrench className="h-3 w-3 text-emerald-600" />
-                            <strong>{tp.businessName}</strong> ({tp.designation})
-                            · {tp.totalJobsCompleted} jobs
+                            <Wrench className="h-3 w-3 text-[#486500]" />
+                            <strong>{tp.businessName}</strong> ({tp.designation}
+                            ) ·{" "}
+                            <span className="font-mono">
+                              {tp.totalJobsCompleted} jobs
+                            </span>
                             {tp.ratingAvg > 0 && (
-                              <span className="inline-flex items-center gap-0.5 font-semibold text-amber-700">
-                                <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                              <span className="inline-flex items-center gap-0.5 font-mono font-extrabold text-amber-700">
+                                <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
                                 {tp.ratingAvg.toFixed(1)}
                               </span>
                             )}
-                            <span className="uppercase text-zinc-400">
+                            <span className="font-mono text-[10px] font-bold uppercase text-zinc-500">
                               [{tp.availabilityStatus}]
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {deliveryProfiles.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        {deliveryProfiles.map((dp) => (
+                          <span
+                            key={dp.profileId}
+                            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#f7ffe6] px-2.5 py-1 text-[11px] text-[#121900]"
+                          >
+                            <Bike className="h-3 w-3 text-[#486500]" />
+                            <strong>{dp.businessName}</strong> (
+                            {dp.vehicleType.replace(/_/g, " ")}
+                            {dp.vehicleNumber ? ` · ${dp.vehicleNumber}` : ""})
+                            ·{" "}
+                            <span className="font-mono font-bold">
+                              {dp.totalDeliveriesCompleted} drops
+                            </span>
+                            {dp.ratingAvg > 0 && (
+                              <span className="inline-flex items-center gap-0.5 font-mono font-extrabold text-amber-700">
+                                <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
+                                {dp.ratingAvg.toFixed(1)}
+                              </span>
+                            )}
+                            <span className="font-mono text-[10px] font-extrabold uppercase text-[#364c00]">
+                              [{dp.approvalStatus} / {dp.availabilityStatus}]
                             </span>
                           </span>
                         ))}
@@ -316,7 +388,7 @@ export default function AdminUsersPage() {
                           setSuspendingId(u.id);
                           setSuspendReason("");
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-red-600 bg-white px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-red-600 hover:bg-red-50 disabled:opacity-55"
                       >
                         <Ban className="h-3.5 w-3.5" />
                         Suspend Account
@@ -326,7 +398,7 @@ export default function AdminUsersPage() {
                         type="button"
                         disabled={isBusy}
                         onClick={() => updateUserStatus(u.id, "active")}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                       >
                         {isBusy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -341,26 +413,26 @@ export default function AdminUsersPage() {
 
                 {/* Inline Suspend Reason Prompt */}
                 {isSuspending && (
-                  <div className="mt-4 rounded-xl border border-red-200 bg-red-50/70 p-3.5">
-                    <label className="mb-1.5 block text-xs font-semibold text-red-900">
-                      Suspension reason (emailed to {u.email} & logged in audit
-                      trail)
+                  <div className="mt-4 border-2 border-red-600 bg-red-50 p-4">
+                    <label className="mb-1.5 block font-mono text-[10px] font-extrabold uppercase tracking-wider text-red-900">
+                      Suspension reason (emailed to {u.email} &amp; logged in
+                      audit trail)
                     </label>
                     <input
                       type="text"
                       value={suspendReason}
                       onChange={(e) => setSuspendReason(e.target.value)}
-                      placeholder="e.g., Repeated policy violation / fraudulent bookings"
-                      className="w-full rounded-lg border border-red-200 bg-white px-3 py-2 text-xs focus:outline-none"
+                      placeholder="e.g., Repeated policy violation / fraudulent activity"
+                      className="w-full border border-red-400 bg-white px-3 py-2 text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                     />
-                    <div className="mt-2.5 flex justify-end gap-2">
+                    <div className="mt-3 flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => {
                           setSuspendingId(null);
                           setSuspendReason("");
                         }}
-                        className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700"
+                        className="border border-[#09090b] bg-white px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-zinc-900"
                       >
                         Cancel
                       </button>
@@ -374,7 +446,7 @@ export default function AdminUsersPage() {
                             suspendReason.trim()
                           )
                         }
-                        className="rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                        className="border border-red-700 bg-red-600 px-3.5 py-1.5 font-mono text-[11px] font-extrabold uppercase text-white hover:bg-red-700 disabled:opacity-55"
                       >
                         Confirm Suspension
                       </button>

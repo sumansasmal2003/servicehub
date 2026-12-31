@@ -7,6 +7,7 @@ import { Booking } from "@/models/Booking";
 import { Order } from "@/models/Order";
 import { Business } from "@/models/Business";
 import { TechnicianProfile } from "@/models/TechnicianProfile";
+import { DeliveryPartnerProfile } from "@/models/DeliveryPartnerProfile";
 import { Sector } from "@/models/Sector";
 import "@/models/User";
 
@@ -28,7 +29,11 @@ export async function GET(request: Request) {
     ) {
       query.status = status;
     }
-    if (recipientType === "business" || recipientType === "technician") {
+    if (
+      recipientType === "business" ||
+      recipientType === "technician" ||
+      recipientType === "delivery_partner"
+    ) {
       query.recipientType = recipientType;
     }
 
@@ -38,6 +43,7 @@ export async function GET(request: Request) {
       orderAgg,
       bizWalletAgg,
       techWalletAgg,
+      deliveryWalletAgg,
       payoutSummaryAgg,
       sectorBookingAgg,
       sectorOrderAgg,
@@ -76,6 +82,9 @@ export async function GET(request: Request) {
         { $group: { _id: null, total: { $sum: "$walletBalance" } } },
       ]),
       TechnicianProfile.aggregate([
+        { $group: { _id: null, total: { $sum: "$walletBalance" } } },
+      ]),
+      DeliveryPartnerProfile.aggregate([
         { $group: { _id: null, total: { $sum: "$walletBalance" } } },
       ]),
       PayoutRequest.aggregate([
@@ -122,6 +131,7 @@ export async function GET(request: Request) {
 
     const heldBusinessWallets = round2(bizWalletAgg[0]?.total || 0);
     const heldTechWallets = round2(techWalletAgg[0]?.total || 0);
+    const heldDeliveryWallets = round2(deliveryWalletAgg[0]?.total || 0);
 
     const payoutByStatus = new Map<string, { total: number; count: number }>();
     for (const row of payoutSummaryAgg) {
@@ -132,14 +142,24 @@ export async function GET(request: Request) {
     }
 
     const pendingQueue = payoutByStatus.get("pending") ?? { total: 0, count: 0 };
-    const approvedQueue = payoutByStatus.get("approved") ?? { total: 0, count: 0 };
+    const approvedQueue = payoutByStatus.get("approved") ?? {
+      total: 0,
+      count: 0,
+    };
     const paidQueue = payoutByStatus.get("paid") ?? { total: 0, count: 0 };
 
     // Merge Service + Product GMV per sector
-    const sectorNameMap = new Map(sectors.map((s) => [s._id.toString(), s.name]));
+    const sectorNameMap = new Map(
+      sectors.map((s) => [s._id.toString(), s.name])
+    );
     const sectorTotals = new Map<
       string,
-      { sectorName: string; gmv: number; commission: number; transactions: number }
+      {
+        sectorName: string;
+        gmv: number;
+        commission: number;
+        transactions: number;
+      }
     >();
 
     for (const row of [...sectorBookingAgg, ...sectorOrderAgg]) {
@@ -152,7 +172,9 @@ export async function GET(request: Request) {
         transactions: 0,
       };
       existing.gmv = round2(existing.gmv + (row.gmv || 0));
-      existing.commission = round2(existing.commission + (row.commission || 0));
+      existing.commission = round2(
+        existing.commission + (row.commission || 0)
+      );
       existing.transactions += row.transactions || 0;
       sectorTotals.set(key, existing);
     }
@@ -174,11 +196,16 @@ export async function GET(request: Request) {
             totalPlatformRevenue: round2(serviceCommission + orderCommission),
             completedBookingsCount,
             deliveredOrdersCount,
-            heldWalletLiability: round2(heldBusinessWallets + heldTechWallets),
+            heldWalletLiability: round2(
+              heldBusinessWallets + heldTechWallets + heldDeliveryWallets
+            ),
             heldBusinessWallets,
             heldTechWallets,
+            heldDeliveryWallets,
             pendingPayoutsCount: pendingQueue.count + approvedQueue.count,
-            pendingPayoutsAmount: round2(pendingQueue.total + approvedQueue.total),
+            pendingPayoutsAmount: round2(
+              pendingQueue.total + approvedQueue.total
+            ),
             totalPaidOutAmount: paidQueue.total,
             totalPaidOutCount: paidQueue.count,
             sectorRevenue,

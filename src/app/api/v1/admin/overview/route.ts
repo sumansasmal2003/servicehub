@@ -4,6 +4,7 @@ import { round2 } from "@/lib/billing-math";
 import { handleApiError } from "@/lib/api-response";
 import { User } from "@/models/User";
 import { Business } from "@/models/Business";
+import { DeliveryPartnerProfile } from "@/models/DeliveryPartnerProfile";
 import { Service } from "@/models/Service";
 import { Product } from "@/models/Product";
 import { Booking } from "@/models/Booking";
@@ -21,6 +22,10 @@ export async function GET(request: Request) {
       customersCount,
       ownersCount,
       techniciansCount,
+      deliveryPartnersCount,
+      onlineDeliveryPartnersCount,
+      pendingDeliveryKycCount,
+      suspendedDeliveryPartnersCount,
       suspendedUsersCount,
       totalBusinesses,
       pendingKycCount,
@@ -38,8 +43,15 @@ export async function GET(request: Request) {
       User.countDocuments({ portal: "customer" }),
       User.countDocuments({ portal: "business" }),
       User.countDocuments({ portal: "technician" }),
+      User.countDocuments({ portal: "delivery" }),
+      DeliveryPartnerProfile.countDocuments({
+        approvalStatus: "approved",
+        availabilityStatus: "online",
+      }),
+      DeliveryPartnerProfile.countDocuments({ approvalStatus: "pending" }),
+      DeliveryPartnerProfile.countDocuments({ approvalStatus: "suspended" }),
       User.countDocuments({
-        portal: { $in: ["customer", "business", "technician"] },
+        portal: { $in: ["customer", "business", "technician", "delivery"] },
         status: "suspended",
       }),
       Business.countDocuments(),
@@ -105,6 +117,10 @@ export async function GET(request: Request) {
             customersCount,
             ownersCount,
             techniciansCount,
+            deliveryPartnersCount,
+            onlineDeliveryPartnersCount,
+            pendingDeliveryKycCount,
+            suspendedDeliveryPartnersCount,
             suspendedUsersCount,
             totalBusinesses,
             pendingKycCount,

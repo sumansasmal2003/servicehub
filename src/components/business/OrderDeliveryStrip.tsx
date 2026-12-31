@@ -35,18 +35,18 @@ interface OrderDeliveryStripProps {
   onError: (message: string) => void;
 }
 
-function statusPillClass(status: string): string {
+function statusBadgeClass(status: string): string {
   switch (status) {
     case "delivered":
-      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+      return "border-[#09090b] bg-[#b3fc00] text-[#09090b]";
     case "out_for_delivery":
     case "picked_up":
-      return "bg-blue-50 text-blue-700 border-blue-200";
+      return "border-[#09090b] bg-[#09090b] text-[#b3fc00]";
     case "assigned":
     case "accepted":
-      return "bg-indigo-50 text-indigo-700 border-indigo-200";
+      return "border-[#09090b] bg-[#f7ffe6] text-[#121900]";
     default:
-      return "bg-amber-50 text-amber-700 border-amber-200";
+      return "border-amber-600 bg-amber-50 text-amber-900";
   }
 }
 
@@ -98,55 +98,55 @@ export function OrderDeliveryStrip({
   }
 
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200/80 bg-slate-50/80 px-3.5 py-2.5">
-      <div className="min-w-0 flex-1 space-y-1">
+    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border border-[#09090b] bg-[#f5f6f2] px-4 py-3">
+      <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-zinc-700">
-            <Bike className="h-3.5 w-3.5 text-blue-600" />
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-zinc-950">
+            <Bike className="h-3.5 w-3.5 text-[#486500]" />
             Hyperlocal Delivery
           </span>
           <span
-            className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${statusPillClass(
+            className={`border px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase ${statusBadgeClass(
               deliveryStatus
             )}`}
           >
             {deliveryStatus.replace(/_/g, " ")}
           </span>
           {order.deliveryDistanceKm && order.deliveryDistanceKm > 0 ? (
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500">
-              <Navigation className="h-3 w-3 text-blue-600" />~
+            <span className="inline-flex items-center gap-1 border border-zinc-300 bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-zinc-700">
+              <Navigation className="h-3 w-3 text-[#486500]" />~
               {order.deliveryDistanceKm} km
             </span>
           ) : null}
           {order.deliveryPayoutAmount && order.deliveryPayoutAmount > 0 ? (
-            <span className="text-[11px] font-semibold text-emerald-700">
+            <span className="border border-[#09090b] bg-[#f7ffe6] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#121900]">
               Rider Payout: ₹{order.deliveryPayoutAmount}
             </span>
           ) : null}
         </div>
 
         {order.deliveryPartner ? (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
-            <span className="font-semibold text-zinc-900">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-700">
+            <span className="font-extrabold text-zinc-950">
               {order.deliveryPartner.name}
             </span>
             {order.deliveryPartner.phone && (
               <a
                 href={`tel:${order.deliveryPartner.phone}`}
-                className="inline-flex items-center gap-1 font-medium text-blue-600 hover:text-blue-700"
+                className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#364c00] hover:text-[#09090b]"
               >
                 <Phone className="h-3 w-3" />
                 {order.deliveryPartner.phone}
               </a>
             )}
             {order.deliveryPartner.vehicleNumber && (
-              <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-600 ring-1 ring-zinc-200">
+              <span className="border border-zinc-300 bg-white px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-zinc-800">
                 {order.deliveryPartner.vehicleNumber}
               </span>
             )}
           </div>
         ) : (
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[11px] text-zinc-600">
             No fleet partner assigned yet. Use smart location dispatch to assign
             the nearest rider.
           </p>
@@ -159,7 +159,7 @@ export function OrderDeliveryStrip({
             type="button"
             disabled={autoBusy}
             onClick={handleQuickAutoAssign}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b] disabled:translate-x-0 disabled:translate-y-0 disabled:opacity-55 disabled:shadow-none"
           >
             {autoBusy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -175,21 +175,21 @@ export function OrderDeliveryStrip({
             type="button"
             disabled={autoBusy}
             onClick={() => onOpenSmartDispatch(order.id)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 transition-colors hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-700 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 transition-colors hover:bg-[#f7ffe6] disabled:opacity-55"
           >
-            <Radar className="h-3.5 w-3.5 text-blue-600" />
+            <Radar className="h-3.5 w-3.5 text-[#486500]" />
             {order.deliveryPartner ? "Reassign Rider" : "Pick Rider"}
           </button>
         )}
 
         {isInTransit && (
-          <span className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
+          <span className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#09090b] px-3 py-1.5 font-mono text-[10px] font-extrabold uppercase text-[#b3fc00]">
             In Transit · OTP Pending
           </span>
         )}
 
         {isDelivered && (
-          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+          <span className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3 py-1.5 font-mono text-[10px] font-extrabold uppercase text-[#09090b]">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Completed
           </span>

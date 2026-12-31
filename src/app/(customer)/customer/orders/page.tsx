@@ -178,7 +178,7 @@ function getDeliveryStageBadge(order: CustomerOrder): {
   if (order.fulfillmentStatus === "cancelled") {
     return {
       label: "Cancelled",
-      className: "border-red-200 bg-red-50 text-red-700",
+      className: "border-red-600 bg-red-50 text-red-700",
     };
   }
   if (
@@ -187,19 +187,19 @@ function getDeliveryStageBadge(order: CustomerOrder): {
   ) {
     return {
       label: "Delivered",
-      className: "border-emerald-200 bg-emerald-50 text-emerald-700",
+      className: "border-[#09090b] bg-[#b3fc00] text-[#09090b]",
     };
   }
   if (order.deliveryStatus === "out_for_delivery") {
     return {
       label: "Out for Delivery",
-      className: "border-blue-200 bg-blue-50 text-blue-700",
+      className: "border-[#09090b] bg-[#09090b] text-[#b3fc00]",
     };
   }
   if (order.deliveryStatus === "picked_up") {
     return {
       label: "Picked Up by Rider",
-      className: "border-indigo-200 bg-indigo-50 text-indigo-700",
+      className: "border-[#09090b] bg-[#09090b] text-[#b3fc00]",
     };
   }
   if (
@@ -211,30 +211,30 @@ function getDeliveryStageBadge(order: CustomerOrder): {
         order.deliveryStatus === "accepted"
           ? "Rider Headed to Store"
           : "Rider Assigned",
-      className: "border-sky-200 bg-sky-50 text-sky-700",
+      className: "border-[#09090b] bg-[#f7ffe6] text-[#121900]",
     };
   }
   if (order.fulfillmentStatus === "shipped") {
     return {
       label: "Shipped",
-      className: "border-blue-200 bg-blue-50 text-blue-700",
+      className: "border-[#09090b] bg-[#09090b] text-[#b3fc00]",
     };
   }
   if (order.fulfillmentStatus === "packed") {
     return {
       label: "Packed & Ready",
-      className: "border-indigo-200 bg-indigo-50 text-indigo-700",
+      className: "border-[#09090b] bg-[#f7ffe6] text-[#121900]",
     };
   }
   if (order.fulfillmentStatus === "confirmed") {
     return {
       label: "Confirmed",
-      className: "border-sky-200 bg-sky-50 text-sky-700",
+      className: "border-[#09090b] bg-[#f7ffe6] text-[#121900]",
     };
   }
   return {
     label: "Pending Confirmation",
-    className: "border-amber-200 bg-amber-50 text-amber-700",
+    className: "border-amber-600 bg-amber-50 text-amber-900",
   };
 }
 
@@ -459,14 +459,17 @@ function CustomerOrdersContent() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
+          <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+            LIVE ORDER TRACKING
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
             My Product Orders &amp; Delivery Tracking
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Track real-time delivery status, contact your assigned delivery
-            partner, and access your 4-digit Delivery OTP.
+          <p className="mt-1 text-sm text-zinc-600">
+            Track real-time delivery status, contact your assigned rider, and
+            access your 4-digit Delivery OTP.
           </p>
         </div>
 
@@ -475,19 +478,17 @@ function CustomerOrdersContent() {
             type="button"
             disabled={refreshing}
             onClick={() => loadData(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-zinc-950 hover:bg-[#f7ffe6] disabled:opacity-55"
           >
             <RefreshCw
-              className={`h-3.5 w-3.5 ${
-                refreshing ? "animate-spin text-blue-600" : ""
-              }`}
+              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
             />
             Refresh Status
           </button>
 
           <Link
             href="/customer/products"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
+            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b]"
           >
             <ShoppingBag className="h-3.5 w-3.5" />
             Shop Products
@@ -497,64 +498,76 @@ function CustomerOrdersContent() {
 
       {/* KPI Strip */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          {
-            label: "Active Orders",
-            value: kpis.active,
-            sub: hasActiveOrders ? "Auto-updating every 30s" : "All caught up",
-            icon: Clock,
-            tone: "bg-blue-50 text-blue-600",
-          },
-          {
-            label: "Out for Delivery",
-            value: kpis.outForDelivery,
-            sub: "Keep your 4-digit OTP handy",
-            icon: Bike,
-            tone: "bg-indigo-50 text-indigo-600",
-          },
-          {
-            label: "Delivered",
-            value: kpis.delivered,
-            sub: "Completed orders",
-            icon: PackageCheck,
-            tone: "bg-emerald-50 text-emerald-600",
-          },
-          {
-            label: "Total Ordered",
-            value: `₹${kpis.totalSpent.toLocaleString("en-IN")}`,
-            sub: `${orders.length} total order${orders.length === 1 ? "" : "s"}`,
-            icon: Package,
-            tone: "bg-slate-100 text-zinc-700",
-          },
-        ].map((card) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={card.label}
-              className="rounded-2xl border border-zinc-200 bg-white p-5"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-zinc-500">
-                  {card.label}
-                </p>
-                <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl ${card.tone}`}
-                >
-                  <Icon className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="mt-3 text-3xl font-extrabold tracking-tight text-zinc-950">
-                {card.value}
-              </p>
-              <p className="mt-1 text-xs text-zinc-500">{card.sub}</p>
-            </div>
-          );
-        })}
+        <div className="border border-[#09090b] bg-white p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Active Orders
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-[#09090b]">
+              <Clock className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-zinc-950">
+            {kpis.active}
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">
+            {hasActiveOrders ? "Auto-updating every 30s" : "All caught up"}
+          </p>
+        </div>
+
+        <div className="border border-[#09090b] bg-[#09090b] p-5 text-white">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              Out for Delivery
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center bg-[#b3fc00] text-[#09090b]">
+              <Bike className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-[#b3fc00]">
+            {kpis.outForDelivery}
+          </p>
+          <p className="mt-1 text-xs text-zinc-400">
+            Keep your 4-digit OTP handy
+          </p>
+        </div>
+
+        <div className="border border-[#09090b] bg-white p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Delivered
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f7ffe6] text-[#364c00]">
+              <PackageCheck className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-zinc-950">
+            {kpis.delivered}
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">Completed orders</p>
+        </div>
+
+        <div className="border border-[#09090b] bg-white p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Total Ordered
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-[#09090b]">
+              <Package className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 font-mono text-3xl font-extrabold text-zinc-950">
+            ₹{kpis.totalSpent.toLocaleString("en-IN")}
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">
+            {orders.length} total order{orders.length === 1 ? "" : "s"}
+          </p>
+        </div>
       </div>
 
       {/* Feedback Banners */}
       {error && (
-        <div className="flex items-start justify-between gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+        <div className="flex items-start justify-between gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <span className="flex items-start gap-2">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
@@ -570,15 +583,15 @@ function CustomerOrdersContent() {
       )}
 
       {notice && (
-        <div className="flex items-start justify-between gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
+        <div className="flex items-start justify-between gap-2.5 border border-[#09090b] bg-[#f7ffe6] p-3.5 text-xs font-semibold text-[#121900]">
           <span className="flex items-start gap-2">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
             <span>{notice}</span>
           </span>
           <button
             type="button"
             onClick={() => setNotice("")}
-            className="text-emerald-700 hover:text-emerald-950"
+            className="text-[#364c00] hover:text-[#09090b]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -586,19 +599,19 @@ function CustomerOrdersContent() {
       )}
 
       {/* Search & Filter Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-[#09090b] bg-white p-4">
         <div className="relative min-w-[240px] flex-1 sm:max-w-sm">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search order #, seller, product, or rider..."
-            className="w-full rounded-xl border border-zinc-200 bg-white py-2.5 pl-10 pr-4 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+            className="w-full border border-zinc-300 bg-white py-2.5 pl-10 pr-4 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
           />
         </div>
 
-        <div className="w-52">
+        <div className="w-56">
           <AnimatedDropdown
             options={FILTER_OPTIONS}
             value={statusFilter}
@@ -609,19 +622,19 @@ function CustomerOrdersContent() {
 
       {/* Orders List */}
       {loading ? (
-        <div className="flex items-center justify-center py-24 text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+        <div className="flex items-center justify-center py-24 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading your orders...
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-14 text-center">
+        <div className="border-2 border-dashed border-[#09090b] bg-white p-14 text-center">
           <ShoppingBag className="mx-auto h-9 w-9 text-zinc-400" />
-          <p className="mt-3 text-sm font-bold text-zinc-900">
+          <p className="mt-3 text-sm font-extrabold text-zinc-950">
             {orders.length === 0
               ? "You haven't placed any product orders yet"
               : "No orders match your current filter"}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-zinc-600">
             {orders.length === 0
               ? "Browse verified local sellers and get fast hyperlocal doorstep delivery."
               : "Switch back to All Orders or clear the search box."}
@@ -629,7 +642,7 @@ function CustomerOrdersContent() {
           {orders.length === 0 ? (
             <Link
               href="/customer/products"
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700"
+              className="mt-4 inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2.5 font-mono text-xs font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300]"
             >
               Browse Marketplace
             </Link>
@@ -640,7 +653,7 @@ function CustomerOrdersContent() {
                 setStatusFilter("all");
                 setSearchQuery("");
               }}
-              className="mt-4 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+              className="mt-4 border border-[#09090b] bg-white px-4 py-2 font-mono text-xs font-bold uppercase text-zinc-900 hover:bg-[#f7ffe6]"
             >
               Show All Orders
             </button>
@@ -662,25 +675,25 @@ function CustomerOrdersContent() {
             return (
               <div
                 key={order.id}
-                className="overflow-hidden rounded-2xl border border-zinc-200 bg-white"
+                className="overflow-hidden border border-[#09090b] bg-white transition-shadow hover:shadow-[4px_4px_0px_#09090b]"
               >
                 {/* Order Header */}
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-100 bg-slate-50/50 px-5 py-4 sm:px-6">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#09090b] bg-[#f5f6f2] px-5 py-4 sm:px-6">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-base font-extrabold text-zinc-950">
+                      <span className="border border-zinc-300 bg-white px-2.5 py-0.5 font-mono text-sm font-extrabold text-zinc-950">
                         {order.orderNumber}
                       </span>
                       <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${stageBadge.className}`}
+                        className={`border px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase ${stageBadge.className}`}
                       >
                         {stageBadge.label}
                       </span>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                        className={`border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
                           order.paymentStatus === "paid"
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-zinc-100 text-zinc-600"
+                            ? "border-[#09090b] bg-[#f7ffe6] text-[#121900]"
+                            : "border-zinc-300 bg-white text-zinc-700"
                         }`}
                       >
                         {order.paymentMethod === "cod"
@@ -691,22 +704,21 @@ function CustomerOrdersContent() {
                       </span>
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-zinc-500">
-                      <span className="inline-flex items-center gap-1 font-semibold text-zinc-800">
-                        <Store className="h-3.5 w-3.5 text-blue-600" />
+                    <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-zinc-600">
+                      <span className="inline-flex items-center gap-1 font-extrabold text-zinc-950">
+                        <Store className="h-3.5 w-3.5 text-[#486500]" />
                         {order.business.name}
                       </span>
                       {order.business.contactPhone && (
                         <a
                           href={`tel:${order.business.contactPhone}`}
-                          className="inline-flex items-center gap-1 text-zinc-600 hover:text-blue-600"
+                          className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-700 hover:text-[#09090b]"
                         >
-                          <Phone className="h-3 w-3" />
+                          <Phone className="h-3 w-3 text-[#486500]" />
                           {order.business.contactPhone}
                         </a>
                       )}
-                      <span>
-                        Ordered{" "}
+                      <span className="font-mono text-[11px] text-zinc-500">
                         {new Date(order.createdAt).toLocaleString("en-IN", {
                           dateStyle: "medium",
                           timeStyle: "short",
@@ -721,17 +733,17 @@ function CustomerOrdersContent() {
                         href={`/api/v1/documents/invoice/${order.invoice.id}/pdf`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 transition-colors hover:border-blue-300 hover:text-blue-700"
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#b3fc00]"
                       >
-                        <FileText className="h-3.5 w-3.5 text-blue-600" />
+                        <FileText className="h-3.5 w-3.5 text-[#486500]" />
                         Invoice PDF
                       </a>
                     )}
-                    <div className="rounded-xl border border-zinc-200/80 bg-white px-3.5 py-1.5 text-right">
-                      <p className="text-[10px] font-semibold uppercase text-zinc-400">
+                    <div className="border border-[#09090b] bg-[#09090b] px-4 py-1.5 text-right text-white">
+                      <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-zinc-400">
                         Total
                       </p>
-                      <p className="text-sm font-extrabold text-zinc-950">
+                      <p className="font-mono text-sm font-extrabold text-[#b3fc00]">
                         ₹{order.pricing.grandTotal.toLocaleString("en-IN")}
                       </p>
                     </div>
@@ -740,7 +752,7 @@ function CustomerOrdersContent() {
 
                 {/* Body */}
                 <div className="space-y-5 p-5 sm:p-6">
-                  {/* Live Delivery Timeline (non-cancelled) */}
+                  {/* Live Delivery Timeline */}
                   {!isCancelled ? (
                     <div className="grid grid-cols-5 gap-2">
                       {DELIVERY_STEPS.map((step, idx) => {
@@ -749,21 +761,17 @@ function CustomerOrdersContent() {
                         return (
                           <div key={step.key} className="space-y-1.5">
                             <div
-                              className={`h-1.5 rounded-full transition-colors ${
+                              className={`h-2 border border-[#09090b] ${
                                 completed
                                   ? activeNow
-                                    ? "bg-blue-600"
-                                    : "bg-emerald-500"
-                                  : "bg-zinc-200"
+                                    ? "bg-[#b3fc00]"
+                                    : "bg-[#09090b]"
+                                  : "border-zinc-300 bg-zinc-100"
                               }`}
                             />
                             <p
-                              className={`text-[10px] font-semibold leading-tight sm:text-[11px] ${
-                                completed
-                                  ? activeNow
-                                    ? "text-blue-700"
-                                    : "text-emerald-700"
-                                  : "text-zinc-400"
+                              className={`font-mono text-[9px] font-extrabold uppercase leading-tight sm:text-[10px] ${
+                                completed ? "text-zinc-950" : "text-zinc-400"
                               }`}
                             >
                               {step.label}
@@ -773,10 +781,12 @@ function CustomerOrdersContent() {
                       })}
                     </div>
                   ) : (
-                    <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700">
+                    <div className="flex items-start gap-2.5 border border-red-600 bg-red-50 p-3.5 text-xs text-red-700">
                       <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
                       <div>
-                        <p className="font-bold">Order Cancelled</p>
+                        <p className="font-extrabold uppercase">
+                          Order Cancelled
+                        </p>
                         {order.cancellationReason && (
                           <p className="mt-0.5">{order.cancellationReason}</p>
                         )}
@@ -786,15 +796,15 @@ function CustomerOrdersContent() {
 
                   {/* Hyperlocal Delivery Partner + 4-Digit Delivery OTP Card */}
                   {isActive && (order.deliveryPartner || order.deliveryOtp) && (
-                    <div className="grid gap-4 rounded-2xl border border-blue-200/80 bg-gradient-to-br from-blue-50/70 via-white to-slate-50 p-4 lg:grid-cols-12">
+                    <div className="grid gap-4 border-2 border-[#09090b] bg-[#f7ffe6] p-4 lg:grid-cols-12">
                       {/* Rider Info */}
                       <div className="flex flex-col justify-between space-y-2.5 lg:col-span-7">
-                        <div className="flex items-center gap-2">
-                          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-white">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-9 w-9 items-center justify-center border border-[#09090b] bg-[#b3fc00] text-[#09090b]">
                             <Bike className="h-4 w-4" />
                           </span>
                           <div>
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                            <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#364c00]">
                               Hyperlocal Delivery Status
                             </p>
                             <p className="text-sm font-extrabold text-zinc-950">
@@ -810,21 +820,21 @@ function CustomerOrdersContent() {
                             {order.deliveryPartner.phone && (
                               <a
                                 href={`tel:${order.deliveryPartner.phone}`}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-white px-3 py-1.5 font-semibold text-blue-700 shadow-2xs hover:bg-blue-50"
+                                className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3 py-1.5 font-mono text-[11px] font-extrabold text-[#09090b] hover:bg-[#b3fc00]"
                               >
-                                <Phone className="h-3.5 w-3.5" />
+                                <Phone className="h-3.5 w-3.5 text-[#486500]" />
                                 Call Rider ({order.deliveryPartner.phone})
                               </a>
                             )}
                             {order.deliveryDistanceKm &&
                             order.deliveryDistanceKm > 0 ? (
-                              <span className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-600 ring-1 ring-zinc-200">
+                              <span className="border border-zinc-300 bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-zinc-800">
                                 Route ~{order.deliveryDistanceKm} km
                               </span>
                             ) : null}
                             {order.outForDeliveryAt && (
-                              <span className="text-[11px] font-medium text-blue-700">
-                                Out for delivery since{" "}
+                              <span className="font-mono text-[11px] font-bold text-[#364c00]">
+                                Out since{" "}
                                 {new Date(
                                   order.outForDeliveryAt
                                 ).toLocaleTimeString("en-IN", {
@@ -835,10 +845,10 @@ function CustomerOrdersContent() {
                             )}
                           </div>
                         ) : (
-                          <p className="text-xs text-zinc-500">
+                          <p className="text-xs text-zinc-700">
                             {order.business.name} is preparing your items and
                             matching the closest available rider for pincode{" "}
-                            <strong className="font-mono text-zinc-800">
+                            <strong className="font-mono text-zinc-950">
                               {order.shippingAddress.pincode}
                             </strong>
                             .
@@ -846,11 +856,11 @@ function CustomerOrdersContent() {
                         )}
                       </div>
 
-                      {/* 4-Digit Delivery OTP Box */}
+                      {/* Obsidian 4-Digit Delivery OTP Box */}
                       {order.deliveryOtp && (
-                        <div className="flex flex-col justify-between rounded-xl border border-emerald-200 bg-emerald-50/75 p-3.5 lg:col-span-5">
+                        <div className="flex flex-col justify-between border-2 border-[#09090b] bg-[#09090b] p-3.5 text-white lg:col-span-5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#b3fc00]">
                               <KeyRound className="h-3.5 w-3.5" />
                               Delivery OTP
                             </span>
@@ -866,7 +876,7 @@ function CustomerOrdersContent() {
                                 aria-label={
                                   isOtpHidden ? "Show OTP" : "Hide OTP"
                                 }
-                                className="rounded-lg border border-emerald-200 bg-white p-1 text-emerald-700 hover:bg-emerald-50"
+                                className="border border-zinc-700 bg-zinc-900 p-1 text-zinc-300 hover:border-[#b3fc00] hover:text-[#b3fc00]"
                               >
                                 {isOtpHidden ? (
                                   <Eye className="h-3.5 w-3.5" />
@@ -879,7 +889,7 @@ function CustomerOrdersContent() {
                                 onClick={() =>
                                   handleCopyOtp(order.id, order.deliveryOtp!)
                                 }
-                                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2 py-1 text-[10px] font-bold text-emerald-800 hover:bg-emerald-50"
+                                className="inline-flex items-center gap-1 border border-[#b3fc00] bg-[#b3fc00] px-2 py-1 font-mono text-[10px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300]"
                               >
                                 {copiedOtpOrderId === order.id ? (
                                   <>
@@ -896,14 +906,14 @@ function CustomerOrdersContent() {
                             </div>
                           </div>
 
-                          <div className="my-2 flex items-center justify-center rounded-xl border border-emerald-200/80 bg-white py-2.5">
-                            <span className="font-mono text-2xl font-extrabold tracking-[0.45em] text-zinc-950">
+                          <div className="my-2 flex items-center justify-center border border-zinc-800 bg-zinc-950 py-2.5">
+                            <span className="font-mono text-2xl font-black tracking-[0.45em] text-[#b3fc00]">
                               {isOtpHidden ? "••••" : order.deliveryOtp}
                             </span>
                           </div>
 
-                          <p className="flex items-center gap-1 text-[10px] font-medium text-emerald-800">
-                            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                          <p className="flex items-center gap-1.5 text-[10px] font-medium text-zinc-300">
+                            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#b3fc00]" />
                             Share only when your package arrives
                             {order.paymentMethod === "cod"
                               ? ` & pay ₹${order.pricing.grandTotal.toLocaleString("en-IN")} COD.`
@@ -917,16 +927,15 @@ function CustomerOrdersContent() {
                   {/* External Courier Tracking Info */}
                   {!order.deliveryPartner &&
                     (order.courierName || order.trackingNumber) && (
-                      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-2.5 text-xs text-blue-900">
-                        <Truck className="h-4 w-4 text-blue-600" />
+                      <div className="flex flex-wrap items-center gap-3 border border-[#09090b] bg-[#f7ffe6] px-4 py-2.5 text-xs text-[#121900]">
+                        <Truck className="h-4 w-4 text-[#486500]" />
                         <span>
                           Shipped via{" "}
                           <strong>{order.courierName || "Courier"}</strong>
                         </span>
                         {order.trackingNumber && (
                           <span className="font-mono">
-                            Tracking ID:{" "}
-                            <strong>{order.trackingNumber}</strong>
+                            Tracking ID: <strong>{order.trackingNumber}</strong>
                           </span>
                         )}
                       </div>
@@ -934,21 +943,21 @@ function CustomerOrdersContent() {
 
                   {/* Items & Shipping Address */}
                   <div className="grid gap-4 lg:grid-cols-12">
-                    <div className="rounded-xl border border-zinc-100 bg-slate-50/60 p-4 text-xs lg:col-span-7">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                    <div className="border border-zinc-300 bg-[#f5f6f2] p-4 text-xs lg:col-span-7">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                         Order Items ({order.items.length})
                       </p>
-                      <div className="mt-2 divide-y divide-zinc-200/70">
+                      <div className="mt-2 divide-y divide-zinc-200">
                         {order.items.map((item, idx) => (
                           <div
                             key={`${order.id}-line-${idx}`}
                             className="flex items-center justify-between gap-3 py-2"
                           >
                             <div className="min-w-0">
-                              <p className="truncate font-semibold text-zinc-900">
+                              <p className="truncate font-bold text-zinc-950">
                                 {item.title}
                               </p>
-                              <p className="text-[11px] text-zinc-500">
+                              <p className="font-mono text-[11px] text-zinc-600">
                                 {item.quantity} × ₹
                                 {item.unitPrice.toLocaleString("en-IN")}
                                 {item.taxRate > 0
@@ -956,34 +965,34 @@ function CustomerOrdersContent() {
                                   : ""}
                               </p>
                             </div>
-                            <span className="shrink-0 font-bold text-zinc-950">
+                            <span className="shrink-0 font-mono font-extrabold text-zinc-950">
                               ₹{item.lineTotal.toLocaleString("en-IN")}
                             </span>
                           </div>
                         ))}
                       </div>
-                      <div className="mt-2.5 flex flex-wrap justify-between gap-2 border-t border-zinc-200/70 pt-2 text-[11px] text-zinc-500">
+                      <div className="mt-2.5 flex flex-wrap justify-between gap-2 border-t border-zinc-300 pt-2 font-mono text-[11px] text-zinc-600">
                         <span>
                           Subtotal ₹
                           {order.pricing.subtotal.toLocaleString("en-IN")} · Tax
                           ₹{order.pricing.taxTotal.toLocaleString("en-IN")} ·
-                          Shipping ₹
+                          Ship ₹
                           {order.pricing.shippingFee.toLocaleString("en-IN")}
                         </span>
-                        <span className="font-bold text-zinc-900">
-                          Paid / Due: ₹
+                        <span className="font-extrabold text-zinc-950">
+                          Total: ₹
                           {order.pricing.grandTotal.toLocaleString("en-IN")}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex flex-col justify-between rounded-xl border border-zinc-100 bg-slate-50/60 p-4 text-xs lg:col-span-5">
+                    <div className="flex flex-col justify-between border border-zinc-300 bg-[#f5f6f2] p-4 text-xs lg:col-span-5">
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                        <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                           Delivery Address
                         </p>
-                        <p className="mt-2 flex items-start gap-1.5 text-zinc-700">
-                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600" />
+                        <p className="mt-2 flex items-start gap-1.5 text-zinc-800">
+                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#486500]" />
                           <span>
                             {order.shippingAddress.line1}
                             {order.shippingAddress.line2
@@ -999,10 +1008,10 @@ function CustomerOrdersContent() {
                       </div>
 
                       {isDelivered && (
-                        <div className="mt-4 border-t border-zinc-200/70 pt-3">
+                        <div className="mt-4 border-t border-zinc-300 pt-3">
                           {order.deliveredAt && (
-                            <p className="mb-2 text-[11px] font-medium text-emerald-700">
-                              Delivered on{" "}
+                            <p className="mb-2 font-mono text-[11px] font-bold text-[#364c00]">
+                              Delivered{" "}
                               {new Date(order.deliveredAt).toLocaleString(
                                 "en-IN",
                                 { dateStyle: "medium", timeStyle: "short" }
@@ -1011,25 +1020,25 @@ function CustomerOrdersContent() {
                           )}
 
                           {existingReview ? (
-                            <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-3">
-                              <div className="flex items-center gap-1.5">
+                            <div className="border border-[#09090b] bg-white p-3">
+                              <div className="flex items-center gap-1">
                                 {[1, 2, 3, 4, 5].map((s) => (
                                   <Star
                                     key={s}
                                     className={`h-3.5 w-3.5 ${
                                       s <= existingReview.businessRating
-                                        ? "fill-amber-400 text-amber-400"
+                                        ? "fill-amber-400 text-amber-500"
                                         : "text-zinc-300"
                                     }`}
                                   />
                                 ))}
-                                <span className="ml-1 text-[11px] font-bold text-zinc-800">
+                                <span className="ml-1 font-mono text-[11px] font-extrabold text-zinc-950">
                                   Your Review ({existingReview.businessRating}
                                   /5)
                                 </span>
                               </div>
                               {existingReview.comment && (
-                                <p className="mt-1.5 text-[11px] text-zinc-600">
+                                <p className="mt-1.5 text-[11px] text-zinc-700">
                                   &ldquo;{existingReview.comment}&rdquo;
                                 </p>
                               )}
@@ -1038,9 +1047,9 @@ function CustomerOrdersContent() {
                             <button
                               type="button"
                               onClick={() => openReviewModal(order)}
-                              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100"
+                              className="inline-flex w-full items-center justify-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300]"
                             >
-                              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+                              <Star className="h-3.5 w-3.5" />
                               Rate &amp; Review Order
                             </button>
                           )}
@@ -1064,120 +1073,122 @@ function CustomerOrdersContent() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setReviewOrder(null)}
-              className="fixed inset-0 bg-zinc-950/45 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-zinc-950/75"
             />
 
             <motion.form
-              initial={{ opacity: 0, scale: 0.97, y: 12 }}
+              initial={{ opacity: 0, scale: 0.98, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 12 }}
+              exit={{ opacity: 0, scale: 0.98, y: 10 }}
               onSubmit={handleSubmitReview}
-              className="relative z-10 w-full max-w-md space-y-5 rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl"
+              className="relative z-10 w-full max-w-md overflow-hidden border-2 border-[#09090b] bg-white shadow-[8px_8px_0px_#b3fc00]"
             >
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start justify-between gap-3 border-b-2 border-[#b3fc00] bg-[#09090b] px-6 py-4 text-white">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
-                    Order Review · {reviewOrder.orderNumber}
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#b3fc00]">
+                    ORDER REVIEW · {reviewOrder.orderNumber}
                   </p>
-                  <h2 className="mt-0.5 text-lg font-extrabold text-zinc-950">
+                  <h2 className="mt-1 text-base font-extrabold text-white">
                     How was {reviewOrder.business.name}?
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setReviewOrder(null)}
-                  className="rounded-lg p-1 text-zinc-400 hover:text-zinc-700"
+                  className="border border-zinc-700 bg-zinc-900 p-1.5 text-zinc-300 hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              {reviewError && (
-                <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{reviewError}</span>
-                </div>
-              )}
+              <div className="space-y-5 p-6">
+                {reviewError && (
+                  <div className="flex items-start gap-2 border border-red-600 bg-red-50 p-3 text-xs font-semibold text-red-700">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{reviewError}</span>
+                  </div>
+                )}
 
-              <div>
-                <p className="mb-2 text-xs font-semibold text-zinc-700">
-                  Overall Rating *
-                </p>
-                <div className="flex items-center gap-2">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setReviewRating(star)}
-                      aria-label={`Rate ${star} stars`}
-                      className="rounded-lg p-1 transition-transform hover:scale-110"
-                    >
-                      <Star
-                        className={`h-7 w-7 ${
-                          star <= reviewRating
-                            ? "fill-amber-400 text-amber-400"
-                            : "text-zinc-300"
-                        }`}
-                      />
-                    </button>
-                  ))}
-                  <span className="ml-2 text-sm font-bold text-zinc-900">
-                    {reviewRating}.0 / 5
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <p className="mb-2 text-xs font-semibold text-zinc-700">
-                  Quick Highlights (Optional)
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {ORDER_REVIEW_TAGS.map((tag) => {
-                    const active = reviewTags.includes(tag);
-                    return (
+                <div>
+                  <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
+                    Overall Rating *
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    {[1, 2, 3, 4, 5].map((star) => (
                       <button
-                        key={tag}
+                        key={star}
                         type="button"
-                        onClick={() => toggleReviewTag(tag)}
-                        className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                          active
-                            ? "border-blue-600 bg-blue-50 text-blue-700"
-                            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
-                        }`}
+                        onClick={() => setReviewRating(star)}
+                        aria-label={`Rate ${star} stars`}
+                        className="p-1 transition-transform hover:scale-110"
                       >
-                        {tag}
+                        <Star
+                          className={`h-7 w-7 ${
+                            star <= reviewRating
+                              ? "fill-amber-400 text-amber-500"
+                              : "text-zinc-300"
+                          }`}
+                        />
                       </button>
-                    );
-                  })}
+                    ))}
+                    <span className="ml-2 font-mono text-sm font-extrabold text-zinc-950">
+                      {reviewRating}.0 / 5
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
+                    Quick Highlights (Optional)
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {ORDER_REVIEW_TAGS.map((tag) => {
+                      const active = reviewTags.includes(tag);
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => toggleReviewTag(tag)}
+                          className={`border px-3 py-1 font-mono text-[10px] font-bold uppercase transition-colors ${
+                            active
+                              ? "border-[#09090b] bg-[#b3fc00] font-extrabold text-[#09090b]"
+                              : "border-zinc-300 bg-white text-zinc-700 hover:border-[#09090b]"
+                          }`}
+                        >
+                          {tag}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
+                    Written Feedback (Optional)
+                  </label>
+                  <textarea
+                    rows={3}
+                    maxLength={1000}
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    placeholder="Share how packaging, product quality, and delivery went..."
+                    className="w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+                  />
                 </div>
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
-                  Written Feedback (Optional)
-                </label>
-                <textarea
-                  rows={3}
-                  maxLength={1000}
-                  value={reviewComment}
-                  onChange={(e) => setReviewComment(e.target.value)}
-                  placeholder="Share how packaging, product quality, and delivery went..."
-                  className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-1">
+              <div className="flex justify-end gap-2 border-t border-zinc-200 bg-[#f5f6f2] px-6 py-4">
                 <button
                   type="button"
                   onClick={() => setReviewOrder(null)}
-                  className="rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                  className="border border-[#09090b] bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-zinc-900 hover:bg-zinc-100"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingReview}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-5 py-2 text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                 >
                   {submittingReview && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1197,8 +1208,8 @@ export default function CustomerOrdersPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center py-24 text-sm text-zinc-500">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+        <div className="flex items-center justify-center py-24 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
           Loading your orders...
         </div>
       }

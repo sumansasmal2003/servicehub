@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Layers } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 export function LandingFooter() {
   const [year, setYear] = useState(2026);
@@ -12,48 +12,62 @@ export function LandingFooter() {
   }, []);
 
   return (
-    <footer className="border-t border-zinc-200 bg-zinc-50/70">
+    <footer className="border-t-2 border-[#09090b] bg-[#09090b] text-white">
       <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
         <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}
           <div className="sm:col-span-2 lg:col-span-1">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white">
-                <Layers className="h-4 w-4" />
+            <Link href="/" className="inline-flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center bg-[#b3fc00] font-mono text-sm font-black text-[#09090b]">
+                SH
               </div>
-              <span className="text-lg font-extrabold tracking-tight text-zinc-950">
-                ServiceHub
-              </span>
+              <div>
+                <span className="block text-base font-extrabold leading-none tracking-tight text-white">
+                  SERVICEHUB
+                </span>
+                <span className="mt-1 block font-mono text-[9px] uppercase tracking-[0.2em] text-[#b3fc00]">
+                  FSM &amp; COMMERCE OS
+                </span>
+              </div>
             </Link>
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-zinc-500">
-              Verified home and commercial services paired with transparent
-              quotations, genuine spare parts, and instant tax invoicing.
+            <p className="mt-4 max-w-xs text-xs leading-relaxed text-zinc-400">
+              Verified home and commercial services paired with free business
+              websites, quote-gated dispatch, GPS-routed deliveries, and audited
+              revenue ledgers.
             </p>
           </div>
 
           {/* Marketplace */}
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-900">
+            <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#b3fc00]">
               Marketplace
             </h3>
-            <ul className="mt-4 space-y-3 text-sm text-zinc-600">
+            <ul className="mt-4 space-y-3 text-xs font-medium text-zinc-400">
               <li>
-                <Link href="/customer" className="hover:text-blue-600">
-                  Explore Services
+                <Link href="/customer" className="hover:text-[#b3fc00]">
+                  Explore Verified Services
                 </Link>
               </li>
               <li>
-                <Link href="/customer/products" className="hover:text-blue-600">
-                  Shop Genuine Parts
+                <Link
+                  href="/customer/products"
+                  className="hover:text-[#b3fc00]"
+                >
+                  Shop Genuine Spare Parts
                 </Link>
               </li>
               <li>
-                <a href="#how-it-works" className="hover:text-blue-600">
-                  OTP Protection
+                <a href="#platform-features" className="hover:text-[#b3fc00]">
+                  Free Business Storefronts
                 </a>
               </li>
               <li>
-                <Link href="/register" className="hover:text-blue-600">
+                <a href="#how-it-works" className="hover:text-[#b3fc00]">
+                  Quote-Gate &amp; OTP Protection
+                </a>
+              </li>
+              <li>
+                <Link href="/register" className="hover:text-[#b3fc00]">
                   Create Customer Account
                 </Link>
               </li>
@@ -62,77 +76,89 @@ export function LandingFooter() {
 
           {/* For Partners */}
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-900">
+            <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#b3fc00]">
               For Partners
             </h3>
-            <ul className="mt-4 space-y-3 text-sm text-zinc-600">
+            <ul className="mt-4 space-y-3 text-xs font-medium text-zinc-400">
               <li>
                 <Link
                   href="/register?role=business_owner"
-                  className="hover:text-blue-600"
+                  className="hover:text-[#b3fc00]"
                 >
                   Register Your Business
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/login?next=/business"
-                  className="hover:text-blue-600"
+                  href="/register/delivery"
+                  className="hover:text-[#b3fc00]"
                 >
-                  Business Hub Login
+                  Apply as Delivery Partner
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/login?next=/business"
+                  className="hover:text-[#b3fc00]"
+                >
+                  Business Hub &amp; Ledger
                 </Link>
               </li>
               <li>
                 <Link
                   href="/login?next=/technician"
-                  className="hover:text-blue-600"
+                  className="hover:text-[#b3fc00]"
                 >
-                  Technician Portal Login
+                  Technician Field Portal
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/login?next=/delivery"
+                  className="hover:text-[#b3fc00]"
+                >
+                  Delivery Fleet Console
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Portals */}
+          {/* Unified Portal Access */}
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-900">
-              Quick Portal Access
+            <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#b3fc00]">
+              Unified Sign-In
             </h3>
-            <div className="mt-4 flex flex-col gap-2.5 text-sm">
-              <Link
-                href="/login?next=/customer"
-                className="text-zinc-600 hover:text-blue-600"
-              >
-                Customer Portal →
-              </Link>
-              <Link
-                href="/login?next=/business"
-                className="text-zinc-600 hover:text-blue-600"
-              >
-                Business Owner Console →
-              </Link>
-              <Link
-                href="/login?next=/technician"
-                className="text-zinc-600 hover:text-blue-600"
-              >
-                Field Technician App →
-              </Link>
-              <Link
-                href="/login?next=/admin"
-                className="text-zinc-400 hover:text-zinc-700"
-              >
-                Platform Admin
-              </Link>
+            <div className="mt-4 flex flex-col gap-2 text-xs">
+              {[
+                { label: "Customer Portal", href: "/login?next=/customer" },
+                { label: "Business Console", href: "/login?next=/business" },
+                { label: "Technician Portal", href: "/login?next=/technician" },
+                { label: "Delivery Partner Portal", href: "/login?next=/delivery" },
+                { label: "Platform Admin", href: "/login?next=/admin" },
+              ].map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="inline-flex items-center justify-between border border-zinc-800 bg-zinc-950 px-3 py-2 font-semibold text-zinc-300 transition-colors hover:border-[#b3fc00] hover:text-[#b3fc00]"
+                >
+                  <span>{link.label}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              ))}
             </div>
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-zinc-200 pt-8 text-xs text-zinc-500 sm:flex-row">
-          <p>© {year} ServiceHub. All rights reserved.</p>
-          <div className="flex items-center gap-6">
-            <span>KYC-Verified Providers</span>
-            <span>OTP-Secured Visits</span>
-            <span>GST-Ready Billing</span>
+        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-zinc-800 pt-8 font-mono text-[10px] uppercase tracking-wider text-zinc-500 sm:flex-row">
+          <p>© {year} SERVICEHUB. ALL RIGHTS RESERVED.</p>
+          <div className="flex flex-wrap items-center justify-center gap-5 text-zinc-400">
+            <span>KYC-VERIFIED PROVIDERS</span>
+            <span className="text-[#b3fc00]">/</span>
+            <span>QUOTE-GATED DISPATCH</span>
+            <span className="text-[#b3fc00]">/</span>
+            <span>100 KM GPS ROUTING</span>
+            <span className="text-[#b3fc00]">/</span>
+            <span>AUDITED LEDGERS</span>
           </div>
         </div>
       </div>

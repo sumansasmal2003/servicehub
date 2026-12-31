@@ -40,18 +40,25 @@ async function AdminShellGate({ children }: { children: ReactNode }) {
 
   if (can("manage_moderation") || can("manage_disputes")) {
     navItems.push({
-      label: "Users & Technicians",
+      label: "All Users & Roles",
       href: "/admin/users",
       icon: "users",
     });
   }
 
   if (can("manage_kyc") || can("manage_moderation")) {
-    navItems.push({
-      label: "Businesses & KYC",
-      href: "/admin/businesses",
-      icon: "building",
-    });
+    navItems.push(
+      {
+        label: "Businesses & KYC",
+        href: "/admin/businesses",
+        icon: "businesses",
+      },
+      {
+        label: "Delivery Partners",
+        href: "/admin/delivery-partners",
+        icon: "truck",
+      }
+    );
   }
 
   if (can("manage_disputes")) {
@@ -66,7 +73,7 @@ async function AdminShellGate({ children }: { children: ReactNode }) {
     navItems.push({
       label: "Catalog & Reviews",
       href: "/admin/moderation",
-      icon: "star",
+      icon: "reviews",
     });
   }
 
@@ -74,7 +81,7 @@ async function AdminShellGate({ children }: { children: ReactNode }) {
     navItems.push({
       label: "Sectors & Rates",
       href: "/admin/sectors",
-      icon: "layers",
+      icon: "sectors",
     });
   }
 
@@ -97,7 +104,7 @@ async function AdminShellGate({ children }: { children: ReactNode }) {
   navItems.push({
     label: "Audit Logs",
     href: "/admin/audit-logs",
-    icon: "invoice",
+    icon: "audit",
   });
 
   return (
@@ -118,8 +125,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-zinc-50 text-sm text-zinc-500">
-          Loading Admin Console...
+        <div className="flex min-h-screen items-center justify-center bg-[#f5f6f2] px-4">
+          <div className="flex items-center gap-3 border border-[#09090b] bg-white px-5 py-3.5 shadow-[4px_4px_0px_#09090b]">
+            <span className="h-3 w-3 animate-pulse border border-[#09090b] bg-[#b3fc00]" />
+            <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b]">
+              Loading Admin Console...
+            </span>
+          </div>
         </div>
       }
     >
