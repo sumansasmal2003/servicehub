@@ -113,11 +113,11 @@ export async function spawnBookingForAmcVisit(
     businessId: sub.businessId,
     sectorId: sub.sectorId,
     serviceId: sub.serviceId,
-    serviceSnapshot: {
+        serviceSnapshot: {
       title: `${sub.planSnapshot.serviceTitle} [AMC Visit ${visit.visitNumber}/${sub.visitsTotal}]`,
       pricingType: "fixed",
       basePrice: 0,
-      durationMinutes: Number(service?.durationMinutes ?? 60),
+      durationMins: Number(service?.durationMins ?? 60),
       warrantyDays: Number(service?.warrantyDays ?? 30),
     },
     scheduledDate: visit.scheduledDate,

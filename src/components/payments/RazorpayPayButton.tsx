@@ -5,7 +5,12 @@ import { CreditCard } from "lucide-react";
 import { CustomRazorpayModal } from "@/components/payments/CustomRazorpayModal";
 
 interface RazorpayPayButtonProps {
-  targetType: "invoice" | "order" | "order_group" | "booking";
+  targetType:
+  | "invoice"
+  | "order"
+  | "order_group"
+  | "booking"
+  | "amc_subscription";
   targetId?: string;
   orderGroupId?: string;
   payToken?: string;

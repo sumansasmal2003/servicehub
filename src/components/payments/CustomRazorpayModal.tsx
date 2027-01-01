@@ -52,7 +52,12 @@ interface OrderBootstrapData {
 
 export interface CustomRazorpayModalProps {
   open: boolean;
-  targetType: "invoice" | "order" | "order_group" | "booking" | "amc_subscription";
+  targetType:
+  | "invoice"
+  | "order"
+  | "order_group"
+  | "booking"
+  | "amc_subscription";
   targetId?: string;
   orderGroupId?: string;
   payToken?: string;

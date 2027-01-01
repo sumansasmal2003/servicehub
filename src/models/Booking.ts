@@ -50,7 +50,7 @@ export interface IBooking extends Document {
     technicianPayoutAmount: number;
     businessNetAmount: number;
   };
-  paymentStatus: "unpaid" | "paid" | "refunded";
+  paymentStatus: "unpaid" | "partial" | "paid" | "refunded";
   status: BookingStatus;
   startOtp: string;
   completionOtp: string;
@@ -164,7 +164,7 @@ const BookingSchema = new Schema<IBooking>(
     },
     paymentStatus: {
       type: String,
-      enum: ["unpaid", "paid", "refunded"],
+      enum: ["unpaid", "partial", "paid", "refunded"],
       default: "unpaid",
     },
     status: {

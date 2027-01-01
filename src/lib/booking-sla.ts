@@ -13,13 +13,8 @@ export const OFFER_TIMEOUT_MINUTES = Math.max(
 export const MAX_CONSECUTIVE_MISSED_OFFERS = 5;
 export const SLA_SUSPENSION_DAYS = 30;
 
-const ONLINE_STATUSES = ["available", "online"] as const;
-
 export function isTechnicianOnlineStatus(status?: string | null): boolean {
-  return Boolean(
-    status &&
-      ONLINE_STATUSES.includes(status as (typeof ONLINE_STATUSES)[number])
-  );
+  return status === "available";
 }
 
 function addMinutes(date: Date, minutes: number): Date {
@@ -120,7 +115,7 @@ export async function liftExpiredSlaSuspensions(): Promise<number> {
 }
 
 /**
- * Finds the next best ONLINE/AVAILABLE, active, non-suspended technician in the same business,
+ * Finds the next best AVAILABLE, active, non-suspended technician in the same business,
  * excluding technicians who already timed out or declined this booking.
  */
 export async function findNextEligibleOnlineTechnician(params: {
@@ -133,7 +128,7 @@ export async function findNextEligibleOnlineTechnician(params: {
     businessId: params.businessId,
     _id: { $nin: params.excludeProfileIds },
     isActive: true,
-    availabilityStatus: { $in: [...ONLINE_STATUSES] },
+    availabilityStatus: "available",
     $or: [
       { isSlaSuspended: { $ne: true } },
       { slaSuspendedUntil: { $lte: now } },
@@ -192,7 +187,7 @@ export async function findNextEligibleOnlineTechnician(params: {
 
 /**
  * Dispatches a booking offer to a technician, calculates payout, sets the 30-minute SLA timer
- * when the technician is online/available, and sends portal notification + email.
+ * when the technician is available/online, and sends portal notification + email.
  */
 export async function sendBookingOfferToTechnician(params: {
   bookingId: mongoose.Types.ObjectId | string;
@@ -223,12 +218,13 @@ export async function sendBookingOfferToTechnician(params: {
   }
 
   if (isProfileSlaSuspended(techProfile)) {
+    const untilStr = techProfile.slaSuspendedUntil
+      ? new Date(techProfile.slaSuspendedUntil).toLocaleDateString("en-IN")
+      : `${SLA_SUSPENSION_DAYS} days`;
     return {
       ok: false as const,
       status: 403,
-      message: `This technician is under a 30-day SLA suspension until ${new Date(
-        techProfile.slaSuspendedUntil!
-      ).toLocaleDateString("en-IN")}. Only Platform Admin can revoke it.`,
+      message: `This technician is under a 30-day SLA suspension until ${untilStr}. Only Platform Admin can revoke it.`,
     };
   }
 
@@ -542,7 +538,7 @@ export async function runBookingOfferSlaSweep(options?: {
       }
     }
 
-    // Reassign to next online, non-suspended technician who hasn't missed/declined this booking
+    // Reassign to next available, non-suspended technician who hasn't missed/declined this booking
     const excludeIds: mongoose.Types.ObjectId[] = [
       ...(claimed.missedTechnicianProfileIds || []),
       cand.technicianProfileId,

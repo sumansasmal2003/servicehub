@@ -36,7 +36,7 @@ async function AdminShellGate({ children }: { children: ReactNode }) {
   const navItems: NavItem[] = [
     { label: "Control Overview", href: "/admin", icon: "dashboard" },
     { label: "Financial Ledger", href: "/admin/ledger", icon: "ledger" },
-    { label: "Tech SLA & Bans", href: "/admin/technician-sla", icon: "moderation" },
+    { label: "Tech SLA & Bans", href: "/admin/technician-sla", icon: "kyc" },
   ];
 
   if (can("manage_moderation") || can("manage_disputes")) {
