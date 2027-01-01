@@ -2,6 +2,7 @@ import { randomBytes, randomInt } from "crypto";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { requireCustomer } from "@/lib/customer-guard";
+import { runBookingOfferSlaSweep } from "@/lib/booking-sla";
 import { sendEmail } from "@/lib/mailer";
 import { ok, fail, handleApiError } from "@/lib/api-response";
 import { Booking } from "@/models/Booking";
@@ -32,6 +33,8 @@ export async function GET(request: Request) {
   try {
     const guard = await requireCustomer();
     if (!guard.ok) return guard.response;
+
+    await runBookingOfferSlaSweep();
 
     const { searchParams } = new URL(request.url);
     const filterStatus = searchParams.get("status") || "all";
@@ -155,7 +158,8 @@ export async function POST(request: Request) {
       .select("defaultCommissionRate")
       .lean();
 
-    const serviceAmount = service.pricingType === "quote" ? 0 : service.basePrice;
+    const serviceAmount =
+      service.pricingType === "quote" ? 0 : service.basePrice;
     const taxRate = business.taxConfig?.isGstRegistered
       ? business.taxConfig.defaultTaxRate ?? 18
       : 0;
@@ -167,7 +171,10 @@ export async function POST(request: Request) {
     const platformCommissionAmount = Math.round(
       (serviceAmount * commissionRate) / 100
     );
-    const businessNetAmount = Math.max(0, totalAmount - platformCommissionAmount);
+    const businessNetAmount = Math.max(
+      0,
+      totalAmount - platformCommissionAmount
+    );
 
     const startOtp = String(randomInt(1000, 10000));
     const completionOtp = String(randomInt(1000, 10000));
@@ -213,7 +220,6 @@ export async function POST(request: Request) {
       { $inc: { totalBookings: 1 } }
     );
 
-    // Notify both customer and business (non-blocking best-effort)
     Promise.allSettled([
       sendEmail({
         to: guard.actor.email,
@@ -222,7 +228,7 @@ export async function POST(request: Request) {
         bodyHtml: `
           <p>Hi ${guard.actor.name},</p>
           <p>Your booking for <strong>${service.title}</strong> with <strong>${business.name}</strong> has been received.</p>
-          <div style="margin: 16px 0; padding: 14px; background: #f4f4f5; border-radius: 8px;">
+          <div style="margin: 16px 0; padding: 14px; background: #f4f4f5; border-left: 4px solid #09090b;">
             <p style="margin: 0 0 6px;"><strong>Schedule:</strong> ${parsed.scheduledDate} · ${parsed.scheduledSlot}</p>
             <p style="margin: 0 0 6px;"><strong>Total Estimate:</strong> ₹${totalAmount.toLocaleString("en-IN")}</p>
             <p style="margin: 0;"><strong>Start OTP (share on arrival):</strong> <strong style="letter-spacing: 0.2em;">${startOtp}</strong></p>
@@ -236,7 +242,7 @@ export async function POST(request: Request) {
         heading: `New Booking for ${business.name}`,
         bodyHtml: `
           <p>You have a new booking from <strong>${guard.actor.name}</strong> (${parsed.customerPhone}).</p>
-          <div style="margin: 16px 0; padding: 14px; background: #f4f4f5; border-radius: 8px;">
+          <div style="margin: 16px 0; padding: 14px; background: #f4f4f5; border-left: 4px solid #09090b;">
             <p style="margin: 0 0 6px;"><strong>Booking:</strong> ${booking.bookingNumber}</p>
             <p style="margin: 0 0 6px;"><strong>Service:</strong> ${service.title}</p>
             <p style="margin: 0 0 6px;"><strong>Schedule:</strong> ${parsed.scheduledDate} · ${parsed.scheduledSlot}</p>

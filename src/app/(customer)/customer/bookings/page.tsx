@@ -7,6 +7,7 @@ import {
   AlertCircle,
   Calendar,
   CheckCircle2,
+  CreditCard,
   KeyRound,
   Loader2,
   MapPin,
@@ -22,6 +23,7 @@ import {
   ReviewModal,
   type ReviewTarget,
 } from "@/components/reviews/ReviewModal";
+import { RazorpayPayButton } from "@/components/payments/RazorpayPayButton";
 
 interface CustomerBooking {
   id: string;
@@ -32,6 +34,7 @@ interface CustomerBooking {
   address: { line1: string; city: string; state: string; pincode: string };
   pricing: { serviceAmount: number; taxAmount: number; totalAmount: number };
   status: string;
+  paymentStatus?: "unpaid" | "partial" | "paid" | "refunded";
   startOtp: string;
   completionOtp: string;
   technicianNotes: string;
@@ -74,6 +77,34 @@ function getStepIndex(status: string): number {
   }
 }
 
+function getBookingPaymentBadge(paymentStatus?: string): {
+  label: string;
+  className: string;
+} {
+  if (paymentStatus === "paid") {
+    return {
+      label: "Paid Online",
+      className: "border-[#09090b] bg-[#f7ffe6] text-[#121900]",
+    };
+  }
+  if (paymentStatus === "partial") {
+    return {
+      label: "Advance Paid",
+      className: "border-[#09090b] bg-[#f7ffe6] text-[#364c00]",
+    };
+  }
+  if (paymentStatus === "refunded") {
+    return {
+      label: "Refunded",
+      className: "border-zinc-400 bg-zinc-200 text-zinc-700",
+    };
+  }
+  return {
+    label: "Unpaid",
+    className: "border-amber-600 bg-amber-50 text-amber-900",
+  };
+}
+
 function CustomerBookingsContent() {
   const searchParams = useSearchParams();
   const createdBanner = searchParams.get("created");
@@ -82,6 +113,8 @@ function CustomerBookingsContent() {
   const [bookings, setBookings] = useState<CustomerBooking[]>([]);
   const [loading, setLoading] = useState(true);
   const [openChatId, setOpenChatId] = useState<string | null>(null);
+  const [openPayId, setOpenPayId] = useState<string | null>(null);
+  const [payAmounts, setPayAmounts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(
@@ -140,6 +173,19 @@ function CustomerBookingsContent() {
     loadBookings();
   }, [loadBookings]);
 
+  function togglePaymentPanel(booking: CustomerBooking) {
+    if (openPayId === booking.id) {
+      setOpenPayId(null);
+      return;
+    }
+    setOpenPayId(booking.id);
+    setPayAmounts((prev) => ({
+      ...prev,
+      [booking.id]:
+        prev[booking.id] ?? String(booking.pricing.totalAmount || ""),
+    }));
+  }
+
   async function handleCancel(bookingId: string) {
     setBusyId(bookingId);
     setError("");
@@ -177,8 +223,8 @@ function CustomerBookingsContent() {
             My Service Bookings
           </h1>
           <p className="mt-1 text-sm text-zinc-600">
-            Track live service progress, share Start/Completion OTPs with your
-            technician, and chat directly.
+            Track live service progress, pay booking advances online, share
+            Start/Completion OTPs with your technician, and chat directly.
           </p>
         </div>
 
@@ -235,7 +281,25 @@ function CustomerBookingsContent() {
               !isCancelled &&
               b.status !== "in_progress" &&
               b.status !== "completed";
+            const canPayOnline =
+              !isCancelled &&
+              b.pricing.totalAmount > 0 &&
+              b.paymentStatus !== "paid" &&
+              b.paymentStatus !== "refunded";
             const chatOpen = openChatId === b.id;
+            const payOpen = openPayId === b.id;
+            const payBadge = getBookingPaymentBadge(b.paymentStatus);
+
+            const total = b.pricing.totalAmount;
+            const advance25 = Math.max(1, Math.round(total * 0.25));
+            const advance50 = Math.max(1, Math.round(total * 0.5));
+            const rawPayInput = payAmounts[b.id] ?? String(total);
+            const parsedPayAmount = Number(rawPayInput);
+            const isValidPayAmount =
+              Number.isFinite(parsedPayAmount) &&
+              parsedPayAmount >= 1 &&
+              parsedPayAmount <= total;
+            const isPayingFull = isValidPayAmount && parsedPayAmount >= total;
 
             return (
               <div
@@ -259,6 +323,13 @@ function CustomerBookingsContent() {
                       >
                         {b.status.replace(/_/g, " ")}
                       </span>
+                      {!isCancelled && total > 0 && (
+                        <span
+                          className={`border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${payBadge.className}`}
+                        >
+                          {payBadge.label}
+                        </span>
+                      )}
                     </div>
                     <h3 className="mt-2 text-lg font-extrabold text-zinc-950">
                       {b.serviceSnapshot.title}
@@ -278,7 +349,9 @@ function CustomerBookingsContent() {
 
                   <div className="text-right">
                     <p className="font-mono text-xl font-extrabold text-zinc-950">
-                      ₹{b.pricing.totalAmount.toLocaleString("en-IN")}
+                      {total > 0
+                        ? `₹${total.toLocaleString("en-IN")}`
+                        : "QUOTE"}
                     </p>
                     {b.pricing.taxAmount > 0 && (
                       <p className="font-mono text-[10px] text-zinc-500">
@@ -293,7 +366,8 @@ function CustomerBookingsContent() {
                   <div className="mt-5 grid grid-cols-5 gap-1.5">
                     {STEPS.map((step, idx) => {
                       const done = idx <= stepIdx;
-                      const current = idx === stepIdx && b.status !== "completed";
+                      const current =
+                        idx === stepIdx && b.status !== "completed";
                       return (
                         <div key={step.key} className="flex flex-col gap-1.5">
                           <div
@@ -405,14 +479,35 @@ function CustomerBookingsContent() {
 
                 {/* Actions */}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setOpenChatId(chatOpen ? null : b.id)}
-                    className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
-                  >
-                    <MessageSquare className="h-3.5 w-3.5 text-[#486500]" />
-                    {chatOpen ? "Hide Chat" : "Chat with Provider / Tech"}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setOpenChatId(chatOpen ? null : b.id)}
+                      className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5 text-[#486500]" />
+                      {chatOpen ? "Hide Chat" : "Chat with Provider / Tech"}
+                    </button>
+
+                    {canPayOnline && (
+                      <button
+                        type="button"
+                        onClick={() => togglePaymentPanel(b)}
+                        className={`inline-flex items-center gap-1.5 border border-[#09090b] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase transition-colors ${
+                          payOpen
+                            ? "bg-[#09090b] text-[#b3fc00]"
+                            : "bg-[#b3fc00] text-[#09090b] hover:bg-[#a1e300]"
+                        }`}
+                      >
+                        <CreditCard className="h-3.5 w-3.5" />
+                        {payOpen
+                          ? "Close Payment"
+                          : b.paymentStatus === "partial"
+                          ? "Pay Balance / More"
+                          : "Pay Online / Advance"}
+                      </button>
+                    )}
+                  </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     {b.status === "completed" &&
@@ -462,6 +557,116 @@ function CustomerBookingsContent() {
                     )}
                   </div>
                 </div>
+
+                {/* Online Advance / Full Payment Panel */}
+                {payOpen && canPayOnline && (
+                  <div className="mt-4 space-y-3 border-2 border-[#09090b] bg-[#f7ffe6] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#121900]">
+                          Online Booking Payment (Razorpay)
+                        </p>
+                        <p className="mt-0.5 text-xs text-zinc-700">
+                          Pay an advance now to confirm priority dispatch, or
+                          settle the full ₹{total.toLocaleString("en-IN")}{" "}
+                          upfront.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { label: "25% Advance", amt: advance25 },
+                          { label: "50% Advance", amt: advance50 },
+                          { label: "Full Amount", amt: total },
+                        ].map((preset) => {
+                          const selected =
+                            Number(rawPayInput) === preset.amt;
+                          return (
+                            <button
+                              key={preset.label}
+                              type="button"
+                              onClick={() =>
+                                setPayAmounts((prev) => ({
+                                  ...prev,
+                                  [b.id]: String(preset.amt),
+                                }))
+                              }
+                              className={`border px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase transition-colors ${
+                                selected
+                                  ? "border-[#09090b] bg-[#09090b] text-[#b3fc00]"
+                                  : "border-[#09090b] bg-white text-zinc-900 hover:bg-[#b3fc00]"
+                              }`}
+                            >
+                              {preset.label} (₹
+                              {preset.amt.toLocaleString("en-IN")})
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-end gap-3">
+                      <div className="w-44">
+                        <label className="mb-1 block font-mono text-[10px] font-extrabold uppercase tracking-wider text-zinc-700">
+                          Payable Amount (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={total}
+                          step="any"
+                          value={rawPayInput}
+                          onWheel={(e) => e.currentTarget.blur()}
+                          onChange={(e) =>
+                            setPayAmounts((prev) => ({
+                              ...prev,
+                              [b.id]: e.target.value,
+                            }))
+                          }
+                          className="w-full border border-[#09090b] bg-white px-3 py-2 font-mono text-sm font-extrabold text-zinc-950 focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+                        />
+                      </div>
+
+                      <RazorpayPayButton
+                        targetType="booking"
+                        targetId={b.id}
+                        customAmount={
+                          isValidPayAmount ? parsedPayAmount : total
+                        }
+                        disabled={!isValidPayAmount}
+                        label={
+                          isValidPayAmount
+                            ? isPayingFull
+                              ? `Pay Full ₹${parsedPayAmount.toLocaleString("en-IN")}`
+                              : `Pay Advance ₹${parsedPayAmount.toLocaleString("en-IN")}`
+                            : "Enter Valid Amount"
+                        }
+                        className="py-2.5"
+                        onSuccess={(info) => {
+                          setNotice(info.message);
+                          setError("");
+                          setOpenPayId(null);
+                          loadBookings();
+                        }}
+                        onError={(msg) => setError(msg)}
+                      />
+                    </div>
+
+                    {b.paymentStatus === "partial" && (
+                      <p className="font-mono text-[10px] font-semibold text-[#364c00]">
+                        An advance payment is already recorded for this booking.
+                        You can also settle the final invoice balance from{" "}
+                        <Link
+                          href="/customer/billing"
+                          className="underline hover:text-[#09090b]"
+                        >
+                          Quotations &amp; Invoices
+                        </Link>
+                        .
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {chatOpen && (
                   <div className="mt-4">

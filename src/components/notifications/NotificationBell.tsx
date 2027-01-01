@@ -16,16 +16,19 @@ import {
   ShieldCheck,
   Star,
   Trash2,
+  Truck,
   Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
+import { PushNotificationToggle } from "@/components/notifications/PushNotificationToggle";
 
 type CategoryKey =
   | "booking"
   | "quotation"
   | "invoice"
   | "order"
+  | "delivery"
   | "review"
   | "payout"
   | "kyc"
@@ -61,6 +64,10 @@ const CATEGORY_META: Record<
   order: {
     icon: Package,
     wrapClass: "border-[#09090b] bg-[#f7ffe6] text-[#364c00]",
+  },
+  delivery: {
+    icon: Truck,
+    wrapClass: "border-[#09090b] bg-[#09090b] text-[#b3fc00]",
   },
   review: {
     icon: Star,
@@ -284,6 +291,7 @@ export function NotificationBell() {
 
   return (
     <div ref={containerRef} className="relative">
+      {/* Bell Trigger */}
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
@@ -294,7 +302,7 @@ export function NotificationBell() {
         className={`relative inline-flex h-10 w-10 items-center justify-center border transition-all ${
           open
             ? "border-[#09090b] bg-[#b3fc00] text-[#09090b] shadow-[3px_3px_0px_#09090b]"
-            : "border-[#09090b] bg-white text-zinc-900 hover:bg-[#f7ffe6]"
+            : "border-[#09090b] bg-white text-zinc-900 hover:bg-[#f7ffe6] hover:shadow-[2px_2px_0px_#09090b]"
         }`}
       >
         <Bell className="h-[18px] w-[18px]" />
@@ -303,7 +311,7 @@ export function NotificationBell() {
             key={unreadCount}
             initial={{ scale: 0.7 }}
             animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 500, damping: 24 }}
+            transition={{ type: "spring", stiffness: 520, damping: 24 }}
             className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center border border-[#09090b] bg-[#09090b] px-1 font-mono text-[10px] font-black text-[#b3fc00]"
           >
             {unreadCount > 9 ? "9+" : unreadCount}
@@ -313,184 +321,222 @@ export function NotificationBell() {
 
       <AnimatePresence>
         {open && (
-          <motion.div
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 4 }}
-            transition={{ duration: 0.14, ease: "easeOut" }}
-            className="fixed inset-x-3 top-[70px] z-50 overflow-hidden border-2 border-[#09090b] bg-white shadow-[8px_8px_0px_#09090b] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-[410px]"
-          >
-            {/* Obsidian Header */}
-            <div className="border-b-2 border-[#b3fc00] bg-[#09090b] px-4 pb-3.5 pt-4 text-white">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-mono text-xs font-extrabold uppercase tracking-[0.16em] text-white">
-                    Notifications
-                  </h3>
-                  {unreadCount > 0 && (
-                    <span className="bg-[#b3fc00] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#09090b]">
-                      {unreadCount} new
-                    </span>
-                  )}
-                </div>
+          <>
+            {/* Mobile Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setOpen(false)}
+              className="fixed inset-0 z-40 bg-zinc-950/50 sm:hidden"
+            />
 
-                <div className="flex items-center gap-1.5">
-                  {unreadCount > 0 && (
-                    <button
-                      type="button"
-                      disabled={actionBusy}
-                      onClick={handleMarkAllRead}
-                      className="inline-flex items-center gap-1 border border-zinc-700 bg-zinc-900 px-2 py-1 font-mono text-[10px] font-bold uppercase text-[#b3fc00] hover:border-[#b3fc00] disabled:opacity-50"
-                    >
-                      <CheckCheck className="h-3.5 w-3.5" />
-                      Mark all
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setOpen(false)}
-                    aria-label="Close notifications"
-                    className="border border-zinc-700 bg-zinc-900 p-1 text-zinc-300 hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b]"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Sharp Segmented Filter */}
-              <div className="mt-3 grid grid-cols-2 border border-zinc-800 bg-zinc-950 p-0.5">
-                {(["all", "unread"] as const).map((tabKey) => {
-                  const active = filter === tabKey;
-                  return (
-                    <button
-                      key={tabKey}
-                      type="button"
-                      onClick={() => {
-                        setFilter(tabKey);
-                        fetchNotifications({ overrideFilter: tabKey });
-                      }}
-                      className={`py-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider transition-colors ${
-                        active
-                          ? "bg-[#b3fc00] text-[#09090b]"
-                          : "text-zinc-400 hover:text-white"
-                      }`}
-                    >
-                      {tabKey === "all" ? "All Updates" : "Unread Only"}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Notification List */}
-            <div className="max-h-[380px] divide-y divide-zinc-200 overflow-y-auto">
-              {loading && notifications.length === 0 ? (
-                <div className="flex items-center justify-center py-12 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
-                  Loading updates...
-                </div>
-              ) : notifications.length === 0 ? (
-                <div className="px-6 py-12 text-center">
-                  <div className="mx-auto flex h-11 w-11 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-zinc-700">
-                    <Bell className="h-5 w-5" />
+            {/* Popover Panel */}
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 4 }}
+              transition={{ duration: 0.14, ease: "easeOut" }}
+              className="fixed inset-x-3 top-[68px] z-50 flex max-h-[calc(100vh-88px)] flex-col overflow-hidden border-2 border-[#09090b] bg-white shadow-[8px_8px_0px_#09090b] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:max-h-[560px] sm:w-[420px]"
+            >
+              {/* Obsidian Header */}
+              <div className="shrink-0 border-b-2 border-[#b3fc00] bg-[#09090b] px-4 pb-3.5 pt-4 text-white">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-mono text-xs font-extrabold uppercase tracking-[0.16em] text-white">
+                      Notifications
+                    </h3>
+                    {unreadCount > 0 && (
+                      <span className="bg-[#b3fc00] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#09090b]">
+                        {unreadCount} new
+                      </span>
+                    )}
                   </div>
-                  <p className="mt-3 text-sm font-extrabold text-zinc-950">
-                    {filter === "unread"
-                      ? "You're all caught up"
-                      : "No notifications yet"}
-                  </p>
-                  <p className="mt-1 text-xs text-zinc-600">
-                    {filter === "unread"
-                      ? "All recent alerts have been read."
-                      : "Booking updates, quotes, orders, and payouts will appear here."}
-                  </p>
-                </div>
-              ) : (
-                notifications.map((item) => {
-                  const meta =
-                    CATEGORY_META[item.category] ?? CATEGORY_META.system;
-                  const Icon = meta.icon;
 
-                  return (
-                    <div
-                      key={item.id}
-                      className={`group relative flex items-start gap-3 px-4 py-3.5 transition-colors ${
-                        item.isRead
-                          ? "bg-white hover:bg-[#f5f6f2]"
-                          : "bg-[#f7ffe6] hover:bg-[#f0fecc]"
-                      }`}
+                  <div className="flex items-center gap-1.5">
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={handleMarkAllRead}
+                        className="inline-flex items-center gap-1 border border-zinc-700 bg-zinc-900 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#b3fc00] transition-colors hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b] disabled:opacity-50"
+                      >
+                        <CheckCheck className="h-3.5 w-3.5" />
+                        Mark all
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setOpen(false)}
+                      aria-label="Close notifications"
+                      className="border border-zinc-700 bg-zinc-900 p-1 text-zinc-300 transition-colors hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b]"
                     >
-                      <button
-                        type="button"
-                        onClick={() => handleItemClick(item)}
-                        className="flex min-w-0 flex-1 items-start gap-3 text-left"
-                      >
-                        <div
-                          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border ${meta.wrapClass}`}
-                        >
-                          <Icon className="h-4 w-4" />
-                        </div>
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
 
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-2">
-                            <p
-                              className={`text-xs leading-snug ${
-                                item.isRead
-                                  ? "font-bold text-zinc-800"
-                                  : "font-extrabold text-zinc-950"
-                              }`}
-                            >
-                              {item.title}
-                            </p>
-                            {!item.isRead && (
-                              <span className="mt-1 h-2 w-2 shrink-0 border border-[#09090b] bg-[#b3fc00]" />
-                            )}
-                          </div>
-                          <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-700">
-                            {item.message}
-                          </p>
-                          <p className="mt-1.5 font-mono text-[10px] font-semibold uppercase text-zinc-500">
-                            {formatRelativeTime(item.createdAt, nowMs)}
-                          </p>
-                        </div>
-                      </button>
-
+                {/* Segmented Filter */}
+                <div className="mt-3 grid grid-cols-2 border border-zinc-800 bg-zinc-950 p-0.5">
+                  {(["all", "unread"] as const).map((tabKey) => {
+                    const active = filter === tabKey;
+                    return (
                       <button
+                        key={tabKey}
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteOne(item.id);
+                        onClick={() => {
+                          setFilter(tabKey);
+                          fetchNotifications({ overrideFilter: tabKey });
                         }}
-                        aria-label="Remove notification"
-                        className="mt-0.5 shrink-0 border border-transparent p-1 text-zinc-400 opacity-100 transition-colors hover:border-red-600 hover:bg-red-50 hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100"
+                        className={`flex items-center justify-center gap-1.5 py-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider transition-colors ${
+                          active
+                            ? "bg-[#b3fc00] text-[#09090b]"
+                            : "text-zinc-400 hover:text-white"
+                        }`}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>
+                          {tabKey === "all" ? "All Updates" : "Unread Only"}
+                        </span>
+                        {tabKey === "unread" && unreadCount > 0 && (
+                          <span
+                            className={`px-1.5 py-0.2 font-mono text-[9px] font-black ${
+                              active
+                                ? "bg-[#09090b] text-[#b3fc00]"
+                                : "bg-zinc-800 text-zinc-200"
+                            }`}
+                          >
+                            {unreadCount > 99 ? "99+" : unreadCount}
+                          </span>
+                        )}
                       </button>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+                    );
+                  })}
+                </div>
+              </div>
 
-            {/* Footer */}
-            {hasReadItems && filter === "all" && (
-              <div className="flex items-center justify-between border-t border-[#09090b] bg-[#f5f6f2] px-4 py-2.5">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-zinc-500">
-                  <span className="h-1.5 w-1.5 bg-[#486500]" />
+              {/* Integrated Web Push Utility Strip */}
+              <div className="shrink-0">
+                <PushNotificationToggle compact />
+              </div>
+
+              {/* Scrollable Notification Feed */}
+              <div className="min-h-0 flex-1 divide-y divide-zinc-200 overflow-y-auto">
+                {loading && notifications.length === 0 ? (
+                  <div className="flex items-center justify-center py-14 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
+                    Loading updates...
+                  </div>
+                ) : notifications.length === 0 ? (
+                  <div className="px-6 py-12 text-center">
+                    <div className="mx-auto flex h-11 w-11 items-center justify-center border border-[#09090b] bg-[#f5f6f2] text-zinc-800 shadow-[3px_3px_0px_#09090b]">
+                      <Bell className="h-5 w-5" />
+                    </div>
+                    <p className="mt-4 text-sm font-extrabold text-zinc-950">
+                      {filter === "unread"
+                        ? "You're all caught up"
+                        : "No notifications yet"}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-600">
+                      {filter === "unread"
+                        ? "All recent alerts have been read."
+                        : "Booking offers, deliveries, payments, and AMC alerts will appear here."}
+                    </p>
+                  </div>
+                ) : (
+                  notifications.map((item) => {
+                    const meta =
+                      CATEGORY_META[item.category] ?? CATEGORY_META.system;
+                    const Icon = meta.icon;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className={`group relative flex items-start gap-3 border-l-[3px] px-4 py-3.5 transition-colors ${
+                          item.isRead
+                            ? "border-l-transparent bg-white hover:bg-[#f5f6f2]"
+                            : "border-l-[#b3fc00] bg-[#f7ffe6] hover:bg-[#f0fecc]"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleItemClick(item)}
+                          className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                        >
+                          <div
+                            className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border ${meta.wrapClass}`}
+                          >
+                            <Icon className="h-4 w-4" />
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <p
+                                className={`text-xs leading-snug ${
+                                  item.isRead
+                                    ? "font-bold text-zinc-800"
+                                    : "font-extrabold text-zinc-950"
+                                }`}
+                              >
+                                {item.title}
+                              </p>
+                              {!item.isRead && (
+                                <span
+                                  aria-label="Unread"
+                                  className="mt-1 h-2 w-2 shrink-0 border border-[#09090b] bg-[#b3fc00]"
+                                />
+                              )}
+                            </div>
+                            <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-700">
+                              {item.message}
+                            </p>
+                            <div className="mt-1.5 flex items-center gap-2 font-mono text-[10px] font-semibold uppercase text-zinc-500">
+                              <span>{item.category}</span>
+                              <span className="text-zinc-300">·</span>
+                              <span>
+                                {formatRelativeTime(item.createdAt, nowMs)}
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteOne(item.id);
+                          }}
+                          aria-label="Remove notification"
+                          className="mt-0.5 shrink-0 border border-transparent p-1 text-zinc-400 opacity-100 transition-colors hover:border-red-600 hover:bg-red-50 hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Persistent Footer */}
+              <div className="flex shrink-0 items-center justify-between border-t border-[#09090b] bg-[#f5f6f2] px-4 py-2.5">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-600">
+                  <span className="h-2 w-2 border border-[#09090b] bg-[#b3fc00]" />
                   Live updates active
                 </span>
-                <button
-                  type="button"
-                  disabled={actionBusy}
-                  onClick={handleClearRead}
-                  className="inline-flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase text-zinc-700 hover:text-red-600 disabled:opacity-50"
-                >
-                  <Trash2 className="h-3 w-3" />
-                  Clear read
-                </button>
+
+                {hasReadItems && filter === "all" && (
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={handleClearRead}
+                    className="inline-flex items-center gap-1 border border-transparent px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-zinc-700 transition-colors hover:border-red-600 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Clear read
+                  </button>
+                )}
               </div>
-            )}
-          </motion.div>
+            </motion.div>
+          </>
         )}
       </AnimatePresence>
     </div>

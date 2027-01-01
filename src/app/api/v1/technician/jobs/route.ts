@@ -1,5 +1,6 @@
 import { requireTechnician } from "@/lib/technician-guard";
 import { getStartGatesForBookings } from "@/lib/booking-gates";
+import { runBookingOfferSlaSweep } from "@/lib/booking-sla";
 import { ok, handleApiError } from "@/lib/api-response";
 import { Booking } from "@/models/Booking";
 import "@/models/Business";
@@ -9,6 +10,8 @@ export async function GET(request: Request) {
   try {
     const guard = await requireTechnician();
     if (!guard.ok) return guard.response;
+
+    await runBookingOfferSlaSweep();
 
     const { searchParams } = new URL(request.url);
     const tab = searchParams.get("tab") || "all";
@@ -64,6 +67,8 @@ export async function GET(request: Request) {
           status: b.status,
           offerStatus: b.offerStatus,
           offerSentAt: b.offerSentAt,
+          offerExpiresAt: b.offerExpiresAt || null,
+          offerSentWhileOnline: Boolean(b.offerSentWhileOnline),
           estimatedPayout: b.pricing.technicianPayoutAmount,
           totalJobAmount: b.pricing.totalAmount,
           paymentStatus: b.paymentStatus,

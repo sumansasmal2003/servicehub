@@ -6,7 +6,12 @@ import { Booking } from "@/models/Booking";
 
 const cancelSchema = z.object({
   action: z.literal("cancel"),
-  reason: z.string().trim().max(500).optional().default("Cancelled by customer."),
+  reason: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .default("Cancelled by customer."),
 });
 
 export async function PATCH(
@@ -48,6 +53,8 @@ export async function PATCH(
     booking.status = "cancelled";
     booking.cancelledBy = "customer";
     booking.cancellationReason = parsed.reason;
+    booking.offerExpiresAt = null;
+    booking.offerSentWhileOnline = false;
     await booking.save();
 
     return ok({ message: "Booking cancelled successfully." });

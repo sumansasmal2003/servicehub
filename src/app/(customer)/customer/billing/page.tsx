@@ -16,6 +16,7 @@ import {
   DocumentPreviewModal,
   type PreviewDocumentTarget,
 } from "@/components/billing/DocumentPreviewModal";
+import { RazorpayPayButton } from "@/components/payments/RazorpayPayButton";
 
 interface CustomerQuote {
   id: string;
@@ -141,7 +142,7 @@ export default function CustomerBillingPage() {
         </h1>
         <p className="mt-1 text-sm text-zinc-600">
           Review itemized quotes from service providers, approve pricing to
-          unlock dispatch, and preview or download official PDF invoices.
+          unlock dispatch, pay invoices online, and download official PDFs.
         </p>
       </div>
 
@@ -410,83 +411,107 @@ export default function CustomerBillingPage() {
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
-            {invoices.map((inv) => (
-              <div
-                key={inv.id}
-                className="flex flex-col justify-between border border-[#09090b] bg-white p-5 transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#09090b]"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[11px] font-extrabold text-zinc-900">
-                      {inv.invoiceNumber}
-                    </span>
-                    <span
-                      className={`border px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase ${
-                        inv.status === "paid"
-                          ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
-                          : inv.status === "partial"
-                          ? "border-[#09090b] bg-[#f7ffe6] text-[#121900]"
-                          : "border-amber-600 bg-amber-50 text-amber-900"
-                      }`}
-                    >
-                      {inv.status}
-                    </span>
-                  </div>
-                  <h3 className="mt-2.5 text-base font-extrabold text-zinc-950">
-                    {inv.title}
-                  </h3>
-                  <p className="mt-0.5 text-xs text-zinc-600">
-                    {inv.businessName} · Due{" "}
-                    <span className="font-mono font-semibold text-zinc-900">
-                      {inv.dueDate}
-                    </span>
-                  </p>
-                </div>
+            {invoices.map((inv) => {
+              const canPayOnline =
+                inv.balanceDue > 0 &&
+                inv.status !== "paid" &&
+                inv.status !== "void";
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-3.5">
+              return (
+                <div
+                  key={inv.id}
+                  className="flex flex-col justify-between border border-[#09090b] bg-white p-5 transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#09090b]"
+                >
                   <div>
-                    <p className="font-mono text-lg font-extrabold text-zinc-950">
-                      ₹{inv.grandTotal.toLocaleString("en-IN")}
-                    </p>
-                    <p className="font-mono text-[11px] text-zinc-600">
-                      Balance Due: ₹{inv.balanceDue.toLocaleString("en-IN")}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[11px] font-extrabold text-zinc-900">
+                        {inv.invoiceNumber}
+                      </span>
+                      <span
+                        className={`border px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase ${
+                          inv.status === "paid"
+                            ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                            : inv.status === "partial"
+                            ? "border-[#09090b] bg-[#f7ffe6] text-[#121900]"
+                            : inv.status === "void"
+                            ? "border-zinc-400 bg-zinc-200 text-zinc-700"
+                            : "border-amber-600 bg-amber-50 text-amber-900"
+                        }`}
+                      >
+                        {inv.status}
+                      </span>
+                    </div>
+                    <h3 className="mt-2.5 text-base font-extrabold text-zinc-950">
+                      {inv.title}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-zinc-600">
+                      {inv.businessName} · Due{" "}
+                      <span className="font-mono font-semibold text-zinc-900">
+                        {inv.dueDate}
+                      </span>
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPreviewDoc({
-                          type: "invoice",
-                          id: inv.id,
-                          docNumber: inv.invoiceNumber,
-                          title: inv.title,
-                          customerName: inv.businessName,
-                          status: inv.status,
-                          grandTotal: inv.grandTotal,
-                          balanceDue: inv.balanceDue,
-                          dateLabel: `Due ${inv.dueDate}`,
-                        })
-                      }
-                      className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#09090b] px-3 py-2 font-mono text-[11px] font-extrabold uppercase text-[#b3fc00] hover:bg-zinc-900"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      Preview
-                    </button>
-                    <a
-                      href={`/api/v1/documents/invoice/${inv.id}/pdf`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300]"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      PDF
-                    </a>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-3.5">
+                    <div>
+                      <p className="font-mono text-lg font-extrabold text-zinc-950">
+                        ₹{inv.grandTotal.toLocaleString("en-IN")}
+                      </p>
+                      <p className="font-mono text-[11px] text-zinc-600">
+                        Balance Due: ₹{inv.balanceDue.toLocaleString("en-IN")}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {canPayOnline && (
+                        <RazorpayPayButton
+                          targetType="invoice"
+                          targetId={inv.id}
+                          label={`Pay ₹${inv.balanceDue.toLocaleString("en-IN")}`}
+                          onSuccess={(info) => {
+                            setNotice(info.message);
+                            setError("");
+                            loadBilling();
+                          }}
+                          onError={(msg) => setError(msg)}
+                        />
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewDoc({
+                            type: "invoice",
+                            id: inv.id,
+                            docNumber: inv.invoiceNumber,
+                            title: inv.title,
+                            customerName: inv.businessName,
+                            status: inv.status,
+                            grandTotal: inv.grandTotal,
+                            balanceDue: inv.balanceDue,
+                            dateLabel: `Due ${inv.dueDate}`,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#09090b] px-3 py-2 font-mono text-[11px] font-extrabold uppercase text-[#b3fc00] hover:bg-zinc-900"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        Preview
+                      </button>
+
+                      <a
+                        href={`/api/v1/documents/invoice/${inv.id}/pdf`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        PDF
+                      </a>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

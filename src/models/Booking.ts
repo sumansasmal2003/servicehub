@@ -10,7 +10,7 @@ export type BookingStatus =
   | "completed"
   | "cancelled";
 
-export type OfferStatus = "none" | "pending" | "accepted" | "declined";
+export type OfferStatus = "none" | "pending" | "accepted" | "declined" | "timed_out";
 
 export interface IBooking extends Document {
   _id: Types.ObjectId;
@@ -29,7 +29,6 @@ export interface IBooking extends Document {
   technicianProfileId?: Types.ObjectId | null;
   technicianUserId?: Types.ObjectId | null;
   offerStatus: OfferStatus;
-  offerSentAt?: Date | null;
   offerDeclineReason?: string;
   scheduledDate: string;
   scheduledSlot: string;
@@ -60,6 +59,21 @@ export interface IBooking extends Document {
   technicianNotes?: string;
   cancellationReason?: string;
   cancelledBy?: "customer" | "business" | "admin" | null;
+  offerTechnicianProfileId: mongoose.Types.ObjectId | null;
+  offerTechnicianUserId: mongoose.Types.ObjectId | null;
+  offerSentAt: Date | null;
+  offerExpiresAt: Date | null;
+  offerSentWhileOnline: boolean;
+  missedTechnicianProfileIds: mongoose.Types.ObjectId[];
+  offerReassignmentCount: number;
+  offerHistory: Array<{
+    technicianProfileId: mongoose.Types.ObjectId;
+    technicianUserId: mongoose.Types.ObjectId;
+    sentAt: Date;
+    expiresAt: Date | null;
+    outcome: "pending" | "accepted" | "declined" | "timed_out";
+    resolvedAt: Date | null;
+  }>;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -119,7 +133,6 @@ const BookingSchema = new Schema<IBooking>(
       enum: ["none", "pending", "accepted", "declined"],
       default: "none",
     },
-    offerSentAt: { type: Date, default: null },
     offerDeclineReason: { type: String, default: "" },
     scheduledDate: {
       type: String,
@@ -179,14 +192,51 @@ const BookingSchema = new Schema<IBooking>(
       required: true,
       select: false,
     },
-    startedAt: { type: Date, default: null },
-    completedAt: { type: Date, default: null },
-    technicianNotes: { type: String, default: "", maxlength: 1000 },
-    cancellationReason: { type: String, default: "", maxlength: 500 },
-    cancelledBy: {
-      type: String,
-      enum: ["customer", "business", "admin", null],
+    offerTechnicianProfileId: {
+      type: Schema.Types.ObjectId,
+      ref: "TechnicianProfile",
       default: null,
+      index: true,
+    },
+    offerTechnicianUserId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true,
+    },
+    offerSentAt: { type: Date, default: null },
+    offerExpiresAt: { type: Date, default: null, index: true },
+    offerSentWhileOnline: { type: Boolean, default: false },
+    missedTechnicianProfileIds: {
+      type: [Schema.Types.ObjectId],
+      ref: "TechnicianProfile",
+      default: [],
+    },
+    offerReassignmentCount: { type: Number, default: 0, min: 0 },
+    offerHistory: {
+      type: [
+        {
+          technicianProfileId: {
+            type: Schema.Types.ObjectId,
+            ref: "TechnicianProfile",
+            required: true,
+          },
+          technicianUserId: {
+            type: Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+          },
+          sentAt: { type: Date, required: true },
+          expiresAt: { type: Date, default: null },
+          outcome: {
+            type: String,
+            enum: ["pending", "accepted", "declined", "timed_out"],
+            default: "pending",
+          },
+          resolvedAt: { type: Date, default: null },
+        },
+      ],
+      default: [],
     },
   },
   { timestamps: true }

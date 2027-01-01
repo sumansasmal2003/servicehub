@@ -1,7 +1,12 @@
 import { randomBytes } from "crypto";
+import mongoose from "mongoose";
 import { z } from "zod";
 import { requireOwnedBusiness } from "@/lib/business-guard";
 import { hashPassword } from "@/lib/auth";
+import {
+  isProfileSlaSuspended,
+  liftExpiredSlaSuspensions,
+} from "@/lib/booking-sla";
 import { sendEmail } from "@/lib/mailer";
 import { ok, fail, handleApiError } from "@/lib/api-response";
 import { TechnicianProfile } from "@/models/TechnicianProfile";
@@ -27,6 +32,12 @@ export async function PATCH(
     const guard = await requireOwnedBusiness(businessId);
     if (!guard.ok) return guard.response;
 
+    if (!mongoose.Types.ObjectId.isValid(techId)) {
+      return fail("Invalid technician ID.", 400);
+    }
+
+    await liftExpiredSlaSuspensions();
+
     const body = await request.json();
     const parsed = updateTechSchema.parse(body);
 
@@ -37,6 +48,17 @@ export async function PATCH(
 
     if (!profile) {
       return fail("Technician not found in this business.", 404);
+    }
+
+    // Block Business Owners from revoking an active 30-day SLA suspension
+    if (parsed.isActive === true && isProfileSlaSuspended(profile)) {
+      const untilStr = profile.slaSuspendedUntil
+        ? new Date(profile.slaSuspendedUntil).toLocaleDateString("en-IN")
+        : "30 days";
+      return fail(
+        `This technician is under an automatic 30-day SLA suspension until ${untilStr} for missing 5 consecutive booking offers. Only Platform Admin can revoke this suspension.`,
+        403
+      );
     }
 
     if (parsed.designation !== undefined) profile.designation = parsed.designation;
@@ -66,7 +88,7 @@ export async function PATCH(
             bodyHtml: `
               <p>Hi ${user.name},</p>
               <p><strong>${guard.business.name}</strong> has reset your technician portal password.</p>
-              <div style="margin: 20px 0; padding: 16px; background: #f4f4f5; border-radius: 8px;">
+              <div style="margin: 20px 0; padding: 16px; background: #f4f4f5; border-left: 4px solid #09090b;">
                 <p style="margin: 0 0 8px;"><strong>Login URL:</strong> <a href="${loginUrl}">${loginUrl}</a></p>
                 <p style="margin: 0 0 8px;"><strong>Email:</strong> ${user.email}</p>
                 <p style="margin: 0;"><strong>New Password:</strong> <code>${newPassword}</code></p>
@@ -74,7 +96,10 @@ export async function PATCH(
             `,
           });
         } catch (mailErr) {
-          console.warn(`[DEV_TECH_RESET] Email failed for ${user.email}: ${newPassword}`, mailErr);
+          console.warn(
+            `[DEV_TECH_RESET] Email failed for ${user.email}: ${newPassword}`,
+            mailErr
+          );
         }
 
         if (process.env.NODE_ENV !== "production") {

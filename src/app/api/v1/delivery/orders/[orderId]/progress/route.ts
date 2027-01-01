@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { z } from "zod";
 import { requireDeliveryPartner } from "@/lib/delivery-guard";
 import { emailInvoicePdf } from "@/lib/billing-service";
+import { round2 } from "@/lib/billing-math";
 import { notifyUsers, type NotifyPayload } from "@/lib/notifications";
 import { ok, fail, handleApiError } from "@/lib/api-response";
 import { Business } from "@/models/Business";
@@ -55,7 +56,9 @@ export async function PATCH(
       order.deliveryStatus = "accepted";
       await order.save();
 
-      return ok({ message: `Accepted order ${order.orderNumber}. Head to store for pickup.` });
+      return ok({
+        message: `Accepted order ${order.orderNumber}. Head to store for pickup.`,
+      });
     }
 
     if (parsed.action === "mark_picked_up") {
@@ -63,7 +66,10 @@ export async function PATCH(
         order.deliveryStatus !== "assigned" &&
         order.deliveryStatus !== "accepted"
       ) {
-        return fail("Order cannot be marked as picked up from its current state.", 400);
+        return fail(
+          "Order cannot be marked as picked up from its current state.",
+          400
+        );
       }
 
       order.deliveryStatus = "picked_up";
@@ -133,7 +139,10 @@ export async function PATCH(
     }
 
     if (parsed.otp !== order.deliveryOtp) {
-      return fail("Incorrect Delivery OTP. Please confirm with the customer.", 400);
+      return fail(
+        "Incorrect Delivery OTP. Please confirm with the customer.",
+        400
+      );
     }
 
     order.deliveryStatus = "delivered";
@@ -142,35 +151,75 @@ export async function PATCH(
     order.deliveredAt = new Date();
     await order.save();
 
-    const riderPayout = order.deliveryPayoutAmount || 0;
-    const bizNet = Math.max(
-      0,
-      (order.pricing.businessNetAmount || 0) - riderPayout
+    const riderPayout = round2(Number(order.deliveryPayoutAmount || 0));
+    const bizNet = round2(
+      Math.max(0, Number(order.pricing.businessNetAmount || 0) - riderPayout)
     );
+    const isCodOrder = String(order.paymentMethod || "").toLowerCase() === "cod";
+    const codCollectedAmount = isCodOrder
+      ? round2(Number(order.pricing?.grandTotal || 0))
+      : 0;
 
-    const profile = order.deliveryPartnerProfileId
-      ? await DeliveryPartnerProfile.findById(order.deliveryPartnerProfileId)
-      : null;
+    let updatedCodCashInHand = 0;
+    let reachedCodLimit = false;
+    let riderCodLimit = 5000;
 
-    if (profile) {
-      profile.walletBalance = (profile.walletBalance || 0) + riderPayout;
-      profile.totalDeliveriesCompleted =
-        (profile.totalDeliveriesCompleted || 0) + 1;
-      profile.activeOrderCount = Math.max(0, (profile.activeOrderCount || 0) - 1);
-      if (
-        profile.availabilityStatus === "busy" &&
-        profile.activeOrderCount < profile.maxConcurrentOrders
-      ) {
-        profile.availabilityStatus = "online";
+    if (order.deliveryPartnerProfileId) {
+      const incFields: Record<string, number> = {
+        walletBalance: riderPayout,
+        totalDeliveriesCompleted: 1,
+        activeOrderCount: -1,
+      };
+
+      if (codCollectedAmount > 0) {
+        incFields.codCashInHand = codCollectedAmount;
+        incFields.totalCodCollected = codCollectedAmount;
       }
-      await profile.save();
+
+      const updatedProfile = await DeliveryPartnerProfile.findByIdAndUpdate(
+        order.deliveryPartnerProfileId,
+        { $inc: incFields },
+        { new: true }
+      );
+
+      if (updatedProfile) {
+        const clampedActive = Math.max(0, updatedProfile.activeOrderCount || 0);
+        const setFields: Record<string, unknown> = {};
+
+        if (updatedProfile.activeOrderCount < 0) {
+          setFields.activeOrderCount = clampedActive;
+        }
+        if (
+          updatedProfile.availabilityStatus === "busy" &&
+          clampedActive < (updatedProfile.maxConcurrentOrders || 3)
+        ) {
+          setFields.availabilityStatus = "online";
+        }
+
+        if (Object.keys(setFields).length > 0) {
+          await DeliveryPartnerProfile.updateOne(
+            { _id: updatedProfile._id },
+            { $set: setFields }
+          );
+        }
+
+        updatedCodCashInHand = round2(Number(updatedProfile.codCashInHand || 0));
+        riderCodLimit = round2(Number(updatedProfile.codCashLimit ?? 5000));
+        reachedCodLimit =
+          codCollectedAmount > 0 &&
+          riderCodLimit > 0 &&
+          updatedCodCashInHand >= riderCodLimit;
+      }
     }
 
-    const business = await Business.findById(order.businessId);
-    if (business && bizNet > 0) {
-      business.walletBalance = (business.walletBalance || 0) + bizNet;
-      await business.save();
-    }
+    const business =
+      bizNet > 0
+        ? await Business.findByIdAndUpdate(
+            order.businessId,
+            { $inc: { walletBalance: bizNet } },
+            { new: true }
+          )
+        : await Business.findById(order.businessId);
 
     // Settle linked invoice and email paid PDF
     if (order.invoiceId && business) {
@@ -180,7 +229,7 @@ export async function PATCH(
         if (settledNow > 0) {
           invoice.payments.push({
             amount: settledNow,
-            method: order.paymentMethod === "cod" ? "cash" : "online",
+            method: isCodOrder ? "cash" : "online",
             reference: `Delivered by ${guard.actor.name} (${order.orderNumber})`,
             recordedAt: new Date(),
           });
@@ -194,7 +243,7 @@ export async function PATCH(
         await emailInvoicePdf(business, invoice, {
           reason: "payment_received",
           paidAmount: settledNow > 0 ? settledNow : invoice.grandTotal,
-          paymentMethod: order.paymentMethod === "cod" ? "cash" : "online",
+          paymentMethod: isCodOrder ? "cash" : "online",
         }).catch(() => {});
       }
     }
@@ -217,16 +266,39 @@ export async function PATCH(
         businessId: business._id,
         category: "delivery",
         title: `Order delivered · ${order.orderNumber}`,
-        message: `${guard.actor.name} completed delivery (₹${bizNet.toLocaleString("en-IN")} net credited to store wallet).`,
-        href: `/business/${business._id.toString()}/delivery`,
+        message:
+          codCollectedAmount > 0
+            ? `${guard.actor.name} completed COD delivery (collected ₹${codCollectedAmount.toLocaleString("en-IN")} cash · ₹${bizNet.toLocaleString("en-IN")} net credited to store wallet).`
+            : `${guard.actor.name} completed delivery (₹${bizNet.toLocaleString("en-IN")} net credited to store wallet).`,
+        href:
+          codCollectedAmount > 0
+            ? `/business/${business._id.toString()}/cod`
+            : `/business/${business._id.toString()}/delivery`,
+      });
+    }
+
+    if (reachedCodLimit && business?._id) {
+      alerts.push({
+        recipientUserId: order.deliveryPartnerUserId!,
+        portal: "delivery",
+        businessId: business._id,
+        category: "payout",
+        title: "COD cash holding limit reached",
+        message: `You hold ₹${updatedCodCashInHand.toLocaleString("en-IN")} COD cash (limit ₹${riderCodLimit.toLocaleString("en-IN")}). Remit cash to ${business.name} to continue receiving COD orders.`,
+        href: "/delivery/cod",
       });
     }
 
     await notifyUsers(alerts);
 
     return ok({
-      message: `Delivery completed! ₹${riderPayout.toLocaleString("en-IN")} credited to your earnings wallet.`,
+      message:
+        codCollectedAmount > 0
+          ? `Delivery completed! ₹${riderPayout.toLocaleString("en-IN")} credited to your wallet · ₹${codCollectedAmount.toLocaleString("en-IN")} COD cash added to cash-in-hand.`
+          : `Delivery completed! ₹${riderPayout.toLocaleString("en-IN")} credited to your earnings wallet.`,
       creditedAmount: riderPayout,
+      codCollectedAmount,
+      codCashInHand: updatedCodCashInHand,
     });
   } catch (error) {
     return handleApiError(error);

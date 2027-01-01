@@ -1,3 +1,5 @@
+/* ServiceHub Web Push Service Worker */
+
 self.addEventListener("install", () => {
   self.skipWaiting();
 });
@@ -7,29 +9,36 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  if (!event.data) return;
+  let payload = {};
 
-  let data = {};
-  try {
-    data = event.data.json();
-  } catch {
-    data = { title: "Daymark Reminder", body: event.data.text() };
+  if (event.data) {
+    try {
+      payload = event.data.json();
+    } catch {
+      payload = {
+        title: "ServiceHub Update",
+        body: event.data.text(),
+      };
+    }
   }
 
-  const title = data.title || "Daymark Reminder";
+  const title = payload.title || "ServiceHub Notification";
+  const body =
+    payload.body || payload.message || "You have a new update on ServiceHub.";
+  const targetUrl = payload.url || payload.href || "/";
+
   const options = {
-    body: data.body || "Time to check in on your resolution.",
+    body,
     icon: "/icon-192.png",
     badge: "/icon-192.png",
-    tag: data.tag || "daymark-reminder",
+    tag: payload.tag || `servicehub-${payload.category || "general"}`,
     renotify: true,
-    vibrate: [150, 75, 150],
+    vibrate: [120, 60, 120],
     data: {
-      url: data.url || "/",
-      checkinUrl: data.checkinUrl || null,
-      snoozeUrl: data.snoozeUrl || null,
+      url: targetUrl,
+      category: payload.category || "general",
     },
-    actions: data.actions || [],
+    actions: Array.isArray(payload.actions) ? payload.actions : [],
   };
 
   event.waitUntil(self.registration.showNotification(title, options));
@@ -37,47 +46,26 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const payload = event.notification.data || {};
 
-  // Handle background action buttons ("checkin" or "snooze")
-  if (event.action === "checkin" && payload.checkinUrl) {
-    event.waitUntil(
-      fetch(payload.checkinUrl)
-        .then(() =>
-          self.registration.showNotification("Day Marked Complete", {
-            body: "Checked in! Reminders paused until tomorrow.",
-            icon: "/icon-192.png",
-            tag: "daymark-confirm",
-          })
-        )
-        .catch(() => self.clients.openWindow(payload.url || "/"))
-    );
-    return;
-  }
+  const targetPath = event.notification.data?.url || "/";
+  const targetUrl = new URL(targetPath, self.location.origin).href;
 
-  if (event.action === "snooze" && payload.snoozeUrl) {
-    event.waitUntil(
-      fetch(payload.snoozeUrl)
-        .then(() =>
-          self.registration.showNotification("Reminders Snoozed", {
-            body: "Paused for 2 hours so you can focus.",
-            icon: "/icon-192.png",
-            tag: "daymark-confirm",
-          })
-        )
-        .catch(() => self.clients.openWindow(payload.url || "/"))
-    );
-    return;
-  }
-
-  // Default click: focus existing tab or open dashboard
-  const targetUrl = payload.url || "/";
   event.waitUntil(
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
-      .then((clientList) => {
+      .then(async (clientList) => {
         for (const client of clientList) {
-          if ("focus" in client) {
+          if (
+            client.url.startsWith(self.location.origin) &&
+            "focus" in client
+          ) {
+            if ("navigate" in client && client.url !== targetUrl) {
+              try {
+                await client.navigate(targetUrl);
+              } catch {
+                // Ignore if browser restricts navigation on this client
+              }
+            }
             return client.focus();
           }
         }

@@ -1,5 +1,6 @@
 import mongoose, { Schema, model, models, type Document, type Types } from "mongoose";
 import type { IBillingLineItem } from "./Quotation";
+import { randomBytes } from "crypto";
 
 export type InvoiceSourceType = "quotation" | "booking" | "order" | "manual";
 export type InvoiceStatus = "unpaid" | "partial" | "paid" | "overdue" | "void";
@@ -40,6 +41,7 @@ export interface IInvoice extends Document {
   paidAt?: Date | null;
   notes: string;
   terms: string;
+  paymentToken: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -149,6 +151,13 @@ const InvoiceSchema = new Schema<IInvoice>(
       type: String,
       default: "Payment due within 7 days of invoice issue date.",
       maxlength: 1000,
+    },
+    paymentToken: {
+      type: String,
+      unique: true,
+      sparse: true,
+      index: true,
+      default: () => randomBytes(18).toString("hex"),
     },
   },
   { timestamps: true }

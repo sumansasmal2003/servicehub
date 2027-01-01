@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireOwnedBusiness } from "@/lib/business-guard";
 import { getBusinessDispatchGatesForBookings } from "@/lib/booking-gates";
+import {
+  isProfileSlaSuspended,
+  runBookingOfferSlaSweep,
+} from "@/lib/booking-sla";
 import { handleApiError } from "@/lib/api-response";
 import { Booking } from "@/models/Booking";
 import { BusinessCustomer } from "@/models/BusinessCustomer";
@@ -17,6 +21,8 @@ export async function GET(
     const { businessId } = await context.params;
     const guard = await requireOwnedBusiness(businessId);
     if (!guard.ok) return guard.response;
+
+    await runBookingOfferSlaSweep({ businessId: guard.business._id });
 
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status") || "all";
@@ -37,7 +43,7 @@ export async function GET(
         businessId: guard.business._id,
         isActive: true,
       })
-        .populate("userId", "name")
+        .populate("userId", "name status")
         .sort({ createdAt: -1 })
         .lean(),
     ]);
@@ -107,7 +113,6 @@ export async function GET(
         : Promise.resolve([]),
     ]);
 
-    // Prefer an approved/converted quotation per booking, otherwise latest
     const quoteByBooking = new Map<
       string,
       { id: string; quoteNumber: string; status: string }
@@ -158,6 +163,11 @@ export async function GET(
       if (c.customerUserId) crmByUserId.set(c.customerUserId.toString(), cid);
     }
 
+    const eligibleTechnicians = techProfiles.filter((t) => {
+      const u = t.userId as unknown as { status?: string } | null;
+      return u?.status === "active" && !isProfileSlaSuspended(t);
+    });
+
     return NextResponse.json(
       {
         success: true,
@@ -197,6 +207,9 @@ export async function GET(
               },
               status: b.status,
               offerStatus: b.offerStatus || "",
+              offerSentAt: b.offerSentAt || null,
+              offerExpiresAt: b.offerExpiresAt || null,
+              offerReassignmentCount: b.offerReassignmentCount || 0,
               offerDeclineReason: b.offerDeclineReason || "",
               technicianProfileId: b.technicianProfileId?.toString() ?? null,
               customer: {
@@ -226,7 +239,7 @@ export async function GET(
               },
             };
           }),
-          technicians: techProfiles.map((t) => {
+          technicians: eligibleTechnicians.map((t) => {
             const u = t.userId as unknown as { name?: string } | null;
             return {
               profileId: t._id.toString(),
@@ -235,6 +248,7 @@ export async function GET(
               availabilityStatus: t.availabilityStatus || "available",
               payoutType: t.payoutType,
               payoutValue: t.payoutValue,
+              consecutiveMissedOffers: Number(t.consecutiveMissedOffers ?? 0),
             };
           }),
         },

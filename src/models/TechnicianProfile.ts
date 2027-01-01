@@ -23,6 +23,15 @@ export interface ITechnicianProfile extends Document {
   ratingCount: number;
   isActive: boolean;
   onboardedBy: Types.ObjectId;
+  consecutiveMissedOffers: number;
+  totalMissedOffers: number;
+  lastMissedOfferAt: Date | null;
+  isSlaSuspended: boolean;
+  slaSuspendedAt: Date | null;
+  slaSuspendedUntil: Date | null;
+  slaSuspensionReason: string;
+  slaSuspensionRevokedBy: mongoose.Types.ObjectId | null;
+  slaSuspensionRevokedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -101,6 +110,19 @@ const TechnicianProfileSchema = new Schema<ITechnicianProfile>(
       ref: "User",
       required: true,
     },
+    consecutiveMissedOffers: { type: Number, default: 0, min: 0 },
+    totalMissedOffers: { type: Number, default: 0, min: 0 },
+    lastMissedOfferAt: { type: Date, default: null },
+    isSlaSuspended: { type: Boolean, default: false, index: true },
+    slaSuspendedAt: { type: Date, default: null },
+    slaSuspendedUntil: { type: Date, default: null, index: true },
+    slaSuspensionReason: { type: String, trim: true, default: "", maxlength: 500 },
+    slaSuspensionRevokedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    slaSuspensionRevokedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

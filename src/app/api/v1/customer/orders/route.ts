@@ -32,7 +32,11 @@ const checkoutSchema = z.object({
     )
     .min(1, "Your cart is empty"),
   paymentMethod: z.enum(["cod", "online"]).default("cod"),
-  customerPhone: z.string().trim().min(7, "Valid phone number required").max(20),
+  customerPhone: z
+    .string()
+    .trim()
+    .min(7, "Valid phone number required")
+    .max(20),
   customerNotes: z.string().trim().max(1000).optional().default(""),
   shippingAddress: z.object({
     line1: z.string().trim().min(3, "Shipping address is required"),
@@ -123,7 +127,6 @@ async function allocateUniqueInvoiceNumber(
     "invoice"
   );
 
-  // Guard against both compound { businessId, invoiceNumber } and global unique indexes
   const exists = await Invoice.exists({
     $or: [{ businessId, invoiceNumber: candidate }, { invoiceNumber: candidate }],
   });
@@ -310,7 +313,6 @@ export async function POST(request: Request) {
       deducted.push({ productId: pid, qty });
     }
 
-    // Resolve customer drop-off coordinates once for all vendor orders in this checkout
     let shippingGeoPoint =
       typeof parsed.shippingLatitude === "number" &&
       typeof parsed.shippingLongitude === "number"
@@ -403,9 +405,9 @@ export async function POST(request: Request) {
       );
 
       const orderNumber = `ORD-${dateTag}-${randomBytes(2).toString("hex").toUpperCase()}`;
-      const isOnlinePaid = parsed.paymentMethod === "online";
       const deliveryOtp = randomInt(1000, 10000).toString();
 
+      // Orders ALWAYS start unpaid until Razorpay verifies capture (online) or OTP handoff (COD)
       const order = await Order.create({
         orderGroupId,
         orderNumber,
@@ -427,7 +429,7 @@ export async function POST(request: Request) {
           businessNetAmount,
         },
         paymentMethod: parsed.paymentMethod,
-        paymentStatus: isOnlinePaid ? "paid" : "unpaid",
+        paymentStatus: "unpaid",
         fulfillmentStatus: "pending",
         deliveryStatus: "unassigned",
         deliveryOtp,
@@ -472,6 +474,7 @@ export async function POST(request: Request) {
 
       const buildInvoicePayload = (invNum: string) => ({
         invoiceNumber: invNum,
+        paymentToken: randomBytes(18).toString("hex"),
         businessId: business._id,
         crmCustomerId,
         customerUserId: guard.actor.userId,
@@ -490,25 +493,15 @@ export async function POST(request: Request) {
         discountAmount: 0,
         taxTotal: invoiceTotals.taxTotal,
         grandTotal: invoiceTotals.grandTotal,
-        amountPaid: isOnlinePaid ? invoiceTotals.grandTotal : 0,
-        balanceDue: isOnlinePaid ? 0 : invoiceTotals.grandTotal,
+        amountPaid: 0,
+        balanceDue: invoiceTotals.grandTotal,
         dueDate,
         status:
-          isOnlinePaid || invoiceTotals.grandTotal === 0
+          invoiceTotals.grandTotal === 0
             ? ("paid" as const)
             : ("unpaid" as const),
-        paidAt: isOnlinePaid ? new Date() : null,
-        payments:
-          isOnlinePaid && invoiceTotals.grandTotal > 0
-            ? [
-                {
-                  amount: invoiceTotals.grandTotal,
-                  method: "online" as const,
-                  reference: `Online checkout ${order.orderNumber}`,
-                  recordedAt: new Date(),
-                },
-              ]
-            : [],
+        paidAt: invoiceTotals.grandTotal === 0 ? new Date() : null,
+        payments: [],
         notes: parsed.customerNotes,
       });
 
@@ -535,6 +528,11 @@ export async function POST(request: Request) {
         invoiceNumber: invoice.invoiceNumber,
       });
 
+      const paymentModeNote =
+        parsed.paymentMethod === "online"
+          ? "ONLINE · Awaiting Razorpay payment"
+          : "COD";
+
       if (business.ownerId) {
         sideEffectTasks.push(
           notifyUser({
@@ -545,7 +543,7 @@ export async function POST(request: Request) {
             title: `New order ${order.orderNumber}`,
             message: `${guard.actor.name} ordered ${orderItems.length} item${
               orderItems.length === 1 ? "" : "s"
-            } (₹${order.pricing.grandTotal.toLocaleString("en-IN")}).`,
+            } (₹${order.pricing.grandTotal.toLocaleString("en-IN")} · ${paymentModeNote}).`,
             href: `/business/${business._id.toString()}/products`,
           })
         );
@@ -559,8 +557,8 @@ export async function POST(request: Request) {
           heading: `New Order for ${business.name}`,
           bodyHtml: `
             <p><strong>${guard.actor.name}</strong> placed order <strong>${order.orderNumber}</strong> (${orderItems.length} item${orderItems.length === 1 ? "" : "s"}).</p>
-            <div style="margin: 16px 0; padding: 14px; background: #f4f4f5; border-radius: 8px;">
-              <p style="margin: 0 0 6px;"><strong>Total:</strong> ₹${order.pricing.grandTotal.toLocaleString("en-IN")} (${order.paymentMethod.toUpperCase()})</p>
+            <div style="margin: 16px 0; padding: 14px; background: #f4f4f5; border-left: 4px solid #09090b;">
+              <p style="margin: 0 0 6px;"><strong>Total:</strong> ₹${order.pricing.grandTotal.toLocaleString("en-IN")} (${paymentModeNote})</p>
               <p style="margin: 0 0 6px;"><strong>Invoice:</strong> ${invoice.invoiceNumber}</p>
               <p style="margin: 0;"><strong>Ship To:</strong> ${shippingStr}</p>
             </div>
@@ -575,7 +573,9 @@ export async function POST(request: Request) {
     return ok(
       {
         message:
-          createdOrders.length > 1
+          parsed.paymentMethod === "online"
+            ? "Order created. Complete Razorpay checkout to confirm payment."
+            : createdOrders.length > 1
             ? `Checkout complete! Split into ${createdOrders.length} vendor orders with PDF invoices emailed.`
             : `Order ${createdOrders[0].orderNumber} placed and Invoice ${createdOrders[0].invoiceNumber} emailed!`,
         orderGroupId,

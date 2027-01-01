@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  CreditCard,
   Eye,
   EyeOff,
   FileText,
@@ -41,6 +42,7 @@ import {
   AnimatedDropdown,
   type DropdownOption,
 } from "@/components/ui/AnimatedDropdown";
+import { RazorpayPayButton } from "@/components/payments/RazorpayPayButton";
 
 interface OrderLineItem {
   productId?: string;
@@ -238,6 +240,38 @@ function getDeliveryStageBadge(order: CustomerOrder): {
   };
 }
 
+function getPaymentBadge(order: CustomerOrder): {
+  label: string;
+  className: string;
+} {
+  if (order.paymentStatus === "refunded") {
+    return {
+      label: "Refunded",
+      className: "border-zinc-400 bg-zinc-200 text-zinc-700",
+    };
+  }
+  if (order.paymentMethod === "online") {
+    return order.paymentStatus === "paid"
+      ? {
+          label: "Paid Online",
+          className: "border-[#09090b] bg-[#f7ffe6] text-[#121900]",
+        }
+      : {
+          label: "Online · Payment Pending",
+          className: "border-amber-600 bg-amber-50 text-amber-900",
+        };
+  }
+  return order.paymentStatus === "paid"
+    ? {
+        label: "COD · Paid",
+        className: "border-[#09090b] bg-[#f7ffe6] text-[#121900]",
+      }
+    : {
+        label: "Cash on Delivery",
+        className: "border-zinc-300 bg-white text-zinc-700",
+      };
+}
+
 function CustomerOrdersContent() {
   const searchParams = useSearchParams();
   const placedGroupId = searchParams.get("placed") || "";
@@ -253,7 +287,7 @@ function CustomerOrdersContent() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(
     placedGroupId
-      ? `Order group ${placedGroupId} placed successfully! Your invoice has been emailed and your 4-digit Delivery OTP is ready below.`
+      ? `Order group ${placedGroupId} placed successfully! Complete any pending online payment or keep your 4-digit Delivery OTP handy below.`
       : ""
   );
 
@@ -468,8 +502,8 @@ function CustomerOrdersContent() {
             My Product Orders &amp; Delivery Tracking
           </h1>
           <p className="mt-1 text-sm text-zinc-600">
-            Track real-time delivery status, contact your assigned rider, and
-            access your 4-digit Delivery OTP.
+            Complete prepaid payments, track real-time delivery status, contact
+            your assigned rider, and access your 4-digit Delivery OTP.
           </p>
         </div>
 
@@ -668,9 +702,21 @@ function CustomerOrdersContent() {
               order.deliveryStatus === "delivered";
             const isActive = !isCancelled && !isDelivered;
             const stageBadge = getDeliveryStageBadge(order);
+            const paymentBadge = getPaymentBadge(order);
             const currentStep = computeProgressStep(order);
             const existingReview = reviewsByOrder[order.id] ?? null;
             const isOtpHidden = Boolean(hiddenOtpMap[order.id]);
+
+            const isOnlinePending =
+              isActive &&
+              order.paymentMethod === "online" &&
+              order.paymentStatus === "unpaid";
+
+            const canConvertCodToPrepaid =
+              isActive &&
+              order.paymentMethod === "cod" &&
+              order.paymentStatus === "unpaid" &&
+              order.pricing.grandTotal > 0;
 
             return (
               <div
@@ -690,17 +736,9 @@ function CustomerOrdersContent() {
                         {stageBadge.label}
                       </span>
                       <span
-                        className={`border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                          order.paymentStatus === "paid"
-                            ? "border-[#09090b] bg-[#f7ffe6] text-[#121900]"
-                            : "border-zinc-300 bg-white text-zinc-700"
-                        }`}
+                        className={`border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${paymentBadge.className}`}
                       >
-                        {order.paymentMethod === "cod"
-                          ? order.paymentStatus === "paid"
-                            ? "COD · Paid"
-                            : "Cash on Delivery"
-                          : "Paid Online"}
+                        {paymentBadge.label}
                       </span>
                     </div>
 
@@ -728,6 +766,20 @@ function CustomerOrdersContent() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5">
+                    {canConvertCodToPrepaid && (
+                      <RazorpayPayButton
+                        targetType="order"
+                        targetId={order.id}
+                        label="Pay Online Now"
+                        onSuccess={(info) => {
+                          setNotice(info.message);
+                          setError("");
+                          loadData(true);
+                        }}
+                        onError={(msg) => setError(msg)}
+                      />
+                    )}
+
                     {order.invoice && (
                       <a
                         href={`/api/v1/documents/invoice/${order.invoice.id}/pdf`}
@@ -752,7 +804,43 @@ function CustomerOrdersContent() {
 
                 {/* Body */}
                 <div className="space-y-5 p-5 sm:p-6">
-                  {/* Live Delivery Timeline */}
+                  {/* Pending Prepaid Online Checkout Banner */}
+                  {isOnlinePending && (
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-2 border-[#09090b] bg-[#09090b] p-4 text-white shadow-[4px_4px_0px_#b3fc00]">
+                      <div className="flex items-start gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#b3fc00] text-[#09090b]">
+                          <CreditCard className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#b3fc00]">
+                            Prepaid Checkout Pending
+                          </p>
+                          <p className="mt-0.5 text-xs text-zinc-200">
+                            Complete your online payment of{" "}
+                            <strong className="font-mono text-white">
+                              ₹{order.pricing.grandTotal.toLocaleString("en-IN")}
+                            </strong>{" "}
+                            via UPI, Card, or NetBanking to confirm this order
+                            for dispatch.
+                          </p>
+                        </div>
+                      </div>
+
+                      <RazorpayPayButton
+                        targetType="order"
+                        targetId={order.id}
+                        label={`Complete Payment · ₹${order.pricing.grandTotal.toLocaleString("en-IN")}`}
+                        onSuccess={(info) => {
+                          setNotice(info.message);
+                          setError("");
+                          loadData(true);
+                        }}
+                        onError={(msg) => setError(msg)}
+                      />
+                    </div>
+                  )}
+
+                  {/* Live Delivery Timeline (non-cancelled) */}
                   {!isCancelled ? (
                     <div className="grid grid-cols-5 gap-2">
                       {DELIVERY_STEPS.map((step, idx) => {
@@ -915,7 +1003,8 @@ function CustomerOrdersContent() {
                           <p className="flex items-center gap-1.5 text-[10px] font-medium text-zinc-300">
                             <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#b3fc00]" />
                             Share only when your package arrives
-                            {order.paymentMethod === "cod"
+                            {order.paymentMethod === "cod" &&
+                            order.paymentStatus !== "paid"
                               ? ` & pay ₹${order.pricing.grandTotal.toLocaleString("en-IN")} COD.`
                               : "."}
                           </p>

@@ -32,6 +32,18 @@ import {
   type ShippingAddressValue,
 } from "@/components/location/AddressLocationPicker";
 
+import { CustomRazorpayModal } from "@/components/payments/CustomRazorpayModal";
+
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+      on: (event: string, cb: (res: unknown) => void) => void;
+    };
+  }
+}
+
 interface StoreProduct {
   id: string;
   title: string;
@@ -78,6 +90,29 @@ function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") return resolve(false);
+    if (window.Razorpay) return resolve(true);
+
+    const existing = document.querySelector(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(true), { once: true });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export default function CustomerProductsStorefrontPage() {
   const router = useRouter();
 
@@ -104,7 +139,11 @@ export default function CustomerProductsStorefrontPage() {
     useState<ShippingAddressValue>(EMPTY_SHIPPING);
   const [customerNotes, setCustomerNotes] = useState("");
   const [checkingOut, setCheckingOut] = useState(false);
+  const [checkoutStage, setCheckoutStage] = useState<
+    "idle" | "creating_order" | "opening_razorpay" | "verifying_payment"
+  >("idle");
   const [checkoutError, setCheckoutError] = useState("");
+  const [pendingPayGroupId, setPendingPayGroupId] = useState<string | null>(null);
 
   // Hydrate persisted cart
   useEffect(() => {
@@ -272,9 +311,119 @@ export default function CustomerProductsStorefrontPage() {
   );
   const cartGrandTotal = round2(cartSubtotal + cartTax + cartShipping);
 
+  async function launchRazorpayForOrderGroup(orderGroupId: string) {
+    setCheckoutStage("opening_razorpay");
+
+    const scriptReady = await loadRazorpayScript();
+    if (!scriptReady || !window.Razorpay) {
+      setCheckingOut(false);
+      setCheckoutStage("idle");
+      setCartOpen(false);
+      router.push(
+        `/customer/orders?placed=${encodeURIComponent(orderGroupId)}`
+      );
+      return;
+    }
+
+    const rzpRes = await fetch("/api/v1/payments/razorpay/create-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        targetType: "order_group",
+        orderGroupId,
+      }),
+    });
+    const rzpJson = await rzpRes.json();
+
+    if (!rzpRes.ok || !rzpJson.success) {
+      setCheckoutError(
+        rzpJson.message ||
+          "Could not initialize Razorpay checkout. You can retry payment from My Orders."
+      );
+      setCheckingOut(false);
+      setCheckoutStage("idle");
+      return;
+    }
+
+    const {
+      keyId,
+      transactionId,
+      gatewayOrderId,
+      amountPaise,
+      currency,
+      name,
+      description,
+      prefill,
+    } = rzpJson.data;
+
+    let handled = false;
+
+    const rzp = new window.Razorpay({
+      key: keyId,
+      amount: amountPaise,
+      currency,
+      name,
+      description,
+      order_id: gatewayOrderId,
+      prefill,
+      theme: { color: "#09090b" },
+      modal: {
+        ondismiss: () => {
+          if (handled) return;
+          setCheckingOut(false);
+          setCheckoutStage("idle");
+          setCartOpen(false);
+          router.push(
+            `/customer/orders?placed=${encodeURIComponent(orderGroupId)}`
+          );
+        },
+      },
+      handler: async (response: {
+        razorpay_order_id: string;
+        razorpay_payment_id: string;
+        razorpay_signature: string;
+      }) => {
+        handled = true;
+        setCheckoutStage("verifying_payment");
+        try {
+          await fetch("/api/v1/payments/razorpay/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              transactionId,
+              ...response,
+            }),
+          });
+        } catch {
+          // Webhook will reconcile if the client network drops here
+        } finally {
+          setCheckingOut(false);
+          setCheckoutStage("idle");
+          setCartOpen(false);
+          router.push(
+            `/customer/orders?placed=${encodeURIComponent(orderGroupId)}`
+          );
+        }
+      },
+    });
+
+    rzp.on("payment.failed", () => {
+      if (handled) return;
+      handled = true;
+      setCheckingOut(false);
+      setCheckoutStage("idle");
+      setCartOpen(false);
+      router.push(
+        `/customer/orders?placed=${encodeURIComponent(orderGroupId)}`
+      );
+    });
+
+    rzp.open();
+  }
+
   async function handleCheckout(e: FormEvent) {
     e.preventDefault();
-    if (cart.length === 0) return;
+    if (cart.length === 0 || checkingOut) return;
 
     setCheckoutError("");
 
@@ -294,6 +443,7 @@ export default function CustomerProductsStorefrontPage() {
     }
 
     setCheckingOut(true);
+    setCheckoutStage("creating_order");
 
     try {
       const res = await fetch("/api/v1/customer/orders", {
@@ -325,21 +475,41 @@ export default function CustomerProductsStorefrontPage() {
           ? Object.values(json.errors as Record<string, string[]>).flat()[0]
           : null;
         setCheckoutError(firstErr || json.message || "Checkout failed.");
+        setCheckingOut(false);
+        setCheckoutStage("idle");
         return;
       }
 
+      const orderGroupId = String(json.data.orderGroupId || "");
       setCart([]);
       setCustomerNotes("");
       setCartOpen(false);
-      router.push(
-        `/customer/orders?placed=${encodeURIComponent(json.data.orderGroupId)}`
-      );
+      setCheckingOut(false);
+      setCheckoutStage("idle");
+
+      if (paymentMethod === "online" && orderGroupId) {
+        setPendingPayGroupId(orderGroupId);
+        return;
+      }
+
+      router.push(`/customer/orders?placed=${encodeURIComponent(orderGroupId)}`);
     } catch {
       setCheckoutError("Network error while placing order.");
-    } finally {
       setCheckingOut(false);
+      setCheckoutStage("idle");
     }
   }
+
+  const checkoutButtonLabel =
+    checkoutStage === "creating_order"
+      ? "Creating Order..."
+      : checkoutStage === "opening_razorpay"
+      ? "Opening Razorpay..."
+      : checkoutStage === "verifying_payment"
+      ? "Verifying Payment..."
+      : paymentMethod === "online"
+      ? `Pay ₹${cartGrandTotal.toLocaleString("en-IN")} Online (${vendorGroups.length} Seller${vendorGroups.length === 1 ? "" : "s"})`
+      : `Place COD Order (${vendorGroups.length} Seller${vendorGroups.length === 1 ? "" : "s"})`;
 
   return (
     <div className="space-y-6">
@@ -569,7 +739,9 @@ export default function CustomerProductsStorefrontPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setCartOpen(false)}
+              onClick={() => {
+                if (!checkingOut) setCartOpen(false);
+              }}
               className="fixed inset-0 bg-zinc-950/70"
             />
             <motion.aside
@@ -596,15 +768,28 @@ export default function CustomerProductsStorefrontPage() {
                 </div>
                 <button
                   type="button"
+                  disabled={checkingOut}
                   onClick={() => setCartOpen(false)}
-                  className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b]"
+                  className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b] disabled:opacity-40"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               <div className="flex-1 space-y-5 overflow-y-auto p-5">
-                {cart.length === 0 ? (
+                {checkingOut && checkoutStage !== "creating_order" ? (
+                  <div className="flex flex-col items-center justify-center border-2 border-[#09090b] bg-[#f7ffe6] px-6 py-16 text-center">
+                    <Loader2 className="h-7 w-7 animate-spin text-[#09090b]" />
+                    <p className="mt-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b]">
+                      {checkoutStage === "opening_razorpay"
+                        ? "Launching Razorpay Checkout..."
+                        : "Verifying Your Payment..."}
+                    </p>
+                    <p className="mt-1 text-xs text-zinc-600">
+                      Do not close this tab while we confirm your transaction.
+                    </p>
+                  </div>
+                ) : cart.length === 0 ? (
                   <div className="border-2 border-dashed border-[#09090b] bg-[#f5f6f2] py-16 text-center text-xs font-bold text-zinc-600">
                     Your cart is empty. Add products from the storefront to
                     check out.
@@ -760,7 +945,7 @@ export default function CustomerProductsStorefrontPage() {
                             <div>
                               <p className="font-extrabold">Pay Online</p>
                               <p className="text-[10px] opacity-80">
-                                Instant prepaid checkout
+                                UPI, Card &amp; NetBanking (Razorpay)
                               </p>
                             </div>
                           </button>
@@ -818,17 +1003,13 @@ export default function CustomerProductsStorefrontPage() {
                     className="mt-4 flex w-full items-center justify-center gap-2 border border-[#b3fc00] bg-[#b3fc00] px-4 py-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300] disabled:opacity-55"
                   >
                     {checkingOut ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Placing Order...
-                      </>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : paymentMethod === "online" ? (
+                      <CreditCard className="h-4 w-4" />
                     ) : (
-                      <>
-                        <CheckCircle2 className="h-4 w-4" />
-                        Place Order ({vendorGroups.length} Seller
-                        {vendorGroups.length === 1 ? "" : "s"})
-                      </>
+                      <CheckCircle2 className="h-4 w-4" />
                     )}
+                    {checkoutButtonLabel}
                   </button>
                 </div>
               )}
@@ -836,6 +1017,19 @@ export default function CustomerProductsStorefrontPage() {
           </div>
         )}
       </AnimatePresence>
+      <CustomRazorpayModal
+        open={Boolean(pendingPayGroupId)}
+        targetType="order_group"
+        orderGroupId={pendingPayGroupId || undefined}
+        onClose={() => {
+          const gid = pendingPayGroupId;
+          setPendingPayGroupId(null);
+          if (gid) {
+            router.push(`/customer/orders?placed=${encodeURIComponent(gid)}`);
+          }
+        }}
+      />
+
     </div>
   );
 }

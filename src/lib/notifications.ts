@@ -6,6 +6,7 @@ import {
   type NotificationPortal,
 } from "@/models/Notification";
 import { User } from "@/models/User";
+import { sendWebPushNotifications } from "@/lib/web-push";
 
 export interface NotifyPayload {
   recipientUserId: mongoose.Types.ObjectId | string;
@@ -43,6 +44,16 @@ export async function notifyUser(payload: NotifyPayload): Promise<void> {
       isRead: false,
       metadata: payload.metadata ?? {},
     });
+    await sendWebPushNotifications([
+    {
+      recipientUserId: payload.recipientUserId,
+      portal: payload.portal,
+      title: payload.title,
+      message: payload.message,
+      href: payload.href,
+      category: payload.category,
+    },
+  ]).catch(() => {});
   } catch (err) {
     console.warn("[NOTIFY_USER_WARN]", err);
   }
@@ -68,6 +79,16 @@ export async function notifyUsers(payloads: NotifyPayload[]): Promise<void> {
       })),
       { ordered: false }
     );
+    await sendWebPushNotifications(
+      payloads.map((p) => ({
+        recipientUserId: p.recipientUserId,
+        portal: p.portal,
+        title: p.title,
+        message: p.message,
+        href: p.href,
+        category: p.category,
+      }))
+    ).catch(() => {});
   } catch (err) {
     console.warn("[NOTIFY_USERS_WARN]", err);
   }

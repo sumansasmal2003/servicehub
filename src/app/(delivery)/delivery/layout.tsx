@@ -8,6 +8,7 @@ const navItems: NavItem[] = [
   { label: "My Deliveries", href: "/delivery/orders", icon: "truck" },
   { label: "Earnings & Payouts", href: "/delivery/earnings", icon: "wallet" },
   { label: "Earnings Ledger", href: "/delivery/ledger", icon: "ledger" },
+  { label: "COD Cash", href: "/delivery/cod", icon: "billing" },
 ];
 
 async function DeliveryPortalGate({ children }: { children: ReactNode }) {

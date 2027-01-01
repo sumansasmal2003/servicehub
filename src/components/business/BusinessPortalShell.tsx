@@ -97,6 +97,8 @@ export function BusinessPortalShell({
           href: `/business/${activeBusiness.id}/ledger`,
           icon: "ledger",
         },
+        { label: "COD Reconciliation", href: `/business/${activeBusiness.id}/cod`, icon: "billing" },
+        { label: "AMC Plans", href: `/business/${activeBusiness.id}/amc`, icon: "services" },
       ]
     : [
         { label: "All Businesses", href: "/business", icon: "businesses" },

@@ -94,6 +94,36 @@ async function ensureOrderAndStoreCoordinates(
   return { pickupLocation, dropoffLocation };
 }
 
+async function getCodStatusMap(profileIds: string[]) {
+  if (profileIds.length === 0) {
+    return new Map<string, { codCashInHand: number; codCashLimit: number }>();
+  }
+
+  const docs = await DeliveryPartnerProfile.find({
+    _id: { $in: profileIds },
+  })
+    .select("codCashInHand codCashLimit")
+    .lean();
+
+  return new Map(
+    docs.map((d) => [
+      d._id.toString(),
+      {
+        codCashInHand: round2(Number(d.codCashInHand ?? 0)),
+        codCashLimit: round2(Number(d.codCashLimit ?? 5000)),
+      },
+    ])
+  );
+}
+
+function isRiderCodBlocked(
+  isCodOrder: boolean,
+  codCashInHand: number,
+  codCashLimit: number
+): boolean {
+  return isCodOrder && codCashLimit > 0 && codCashInHand >= codCashLimit;
+}
+
 export async function GET(
   request: Request,
   context: { params: Promise<{ businessId: string; orderId: string }> }
@@ -122,12 +152,33 @@ export async function GET(
     const { pickupLocation, dropoffLocation } =
       await ensureOrderAndStoreCoordinates(guard.business, order);
 
-    const candidates = await rankDeliveryPartnersForOrder({
+    const ranked = await rankDeliveryPartnersForOrder({
       businessId: guard.business._id,
       pickupLocation,
       dropoffLocation,
       customerPincode: order.shippingAddress.pincode,
       includeOffline,
+    });
+
+    const isCodOrder = String(order.paymentMethod || "").toLowerCase() === "cod";
+    const codMap = await getCodStatusMap(ranked.map((c) => c.profileId));
+
+    const candidates = ranked.map((c) => {
+      const cod = codMap.get(c.profileId) ?? {
+        codCashInHand: 0,
+        codCashLimit: 5000,
+      };
+      const codBlocked = isRiderCodBlocked(
+        isCodOrder,
+        cod.codCashInHand,
+        cod.codCashLimit
+      );
+      return {
+        ...c,
+        codCashInHand: cod.codCashInHand,
+        codCashLimit: cod.codCashLimit,
+        codBlocked,
+      };
     });
 
     const routeKm =
@@ -175,11 +226,13 @@ export async function GET(
                 }
               : null,
           },
-          recommended: candidates.find(
-            (c) =>
-              c.availabilityStatus !== "offline" &&
-              c.activeOrderCount < c.maxConcurrentOrders
-          ) ?? null,
+          recommended:
+            candidates.find(
+              (c) =>
+                c.availabilityStatus !== "offline" &&
+                c.activeOrderCount < c.maxConcurrentOrders &&
+                !c.codBlocked
+            ) ?? null,
           candidates,
         },
       },
@@ -234,6 +287,8 @@ export async function POST(
       );
     }
 
+    const isCodOrder = String(order.paymentMethod || "").toLowerCase() === "cod";
+
     const { pickupLocation, dropoffLocation } =
       await ensureOrderAndStoreCoordinates(guard.business, order);
 
@@ -261,15 +316,38 @@ export async function POST(
         includeOffline: false,
       });
 
-      const best = ranked.find(
+      const onlineWithCapacity = ranked.filter(
         (c) =>
           c.availabilityStatus !== "offline" &&
           c.activeOrderCount < c.maxConcurrentOrders
       );
 
-      if (!best) {
+      if (onlineWithCapacity.length === 0) {
         return fail(
           "No online delivery partners with available capacity found. Ask a partner to go Online or toggle offline riders to assign manually.",
+          409
+        );
+      }
+
+      const codMap = await getCodStatusMap(
+        onlineWithCapacity.map((c) => c.profileId)
+      );
+
+      const best = onlineWithCapacity.find((c) => {
+        const cod = codMap.get(c.profileId) ?? {
+          codCashInHand: 0,
+          codCashLimit: 5000,
+        };
+        return !isRiderCodBlocked(
+          isCodOrder,
+          cod.codCashInHand,
+          cod.codCashLimit
+        );
+      });
+
+      if (!best) {
+        return fail(
+          "All available online riders have reached their COD cash holding limit. Clear their COD cash in COD Reconciliation before auto-dispatching COD orders.",
           409
         );
       }
@@ -309,9 +387,20 @@ export async function POST(
       return fail("Selected delivery partner user account is not active.", 400);
     }
 
+    // Enforce COD holding limit for both manual and auto dispatch
+    const currentCodCash = round2(Number(targetProfile.codCashInHand ?? 0));
+    const codLimit = round2(Number(targetProfile.codCashLimit ?? 5000));
+    if (isRiderCodBlocked(isCodOrder, currentCodCash, codLimit)) {
+      return fail(
+        `${partnerUser.name} currently holds ₹${currentCodCash.toLocaleString("en-IN")} unremitted COD cash (limit ₹${codLimit.toLocaleString("en-IN")}). Clear their cash in COD Reconciliation before assigning more COD orders.`,
+        409
+      );
+    }
+
     const previousProfileId = order.deliveryPartnerProfileId?.toString() ?? null;
     const isReassigningDifferentPartner =
-      previousProfileId !== null && previousProfileId !== targetProfile._id.toString();
+      previousProfileId !== null &&
+      previousProfileId !== targetProfile._id.toString();
 
     if (
       previousProfileId !== targetProfile._id.toString() &&
@@ -359,9 +448,14 @@ export async function POST(
     }
 
     if (isReassigningDifferentPartner && previousProfileId) {
-      const prevProfile = await DeliveryPartnerProfile.findById(previousProfileId);
+      const prevProfile = await DeliveryPartnerProfile.findById(
+        previousProfileId
+      );
       if (prevProfile) {
-        prevProfile.activeOrderCount = Math.max(0, prevProfile.activeOrderCount - 1);
+        prevProfile.activeOrderCount = Math.max(
+          0,
+          prevProfile.activeOrderCount - 1
+        );
         if (
           prevProfile.availabilityStatus === "busy" &&
           prevProfile.activeOrderCount < prevProfile.maxConcurrentOrders
@@ -497,7 +591,10 @@ export async function DELETE(
       order.deliveryPartnerProfileId
     );
     if (prevProfile) {
-      prevProfile.activeOrderCount = Math.max(0, prevProfile.activeOrderCount - 1);
+      prevProfile.activeOrderCount = Math.max(
+        0,
+        prevProfile.activeOrderCount - 1
+      );
       if (
         prevProfile.availabilityStatus === "busy" &&
         prevProfile.activeOrderCount < prevProfile.maxConcurrentOrders

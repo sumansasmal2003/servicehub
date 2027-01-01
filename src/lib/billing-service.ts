@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import mongoose from "mongoose";
 import { normalizePhone } from "@/lib/portal";
 import {
@@ -5,14 +6,17 @@ import {
   generateNextDocumentNumber,
 } from "@/lib/billing-math";
 import { generateBillingPdf } from "@/lib/pdf-generator";
+import { buildInvoicePayUrl } from "@/lib/razorpay";
 import { sendEmail } from "@/lib/mailer";
 import { User } from "@/models/User";
-import { Business, type IBusiness } from "@/models/Business";
+import { type IBusiness, Business } from "@/models/Business";
 import { Quotation, type IQuotation } from "@/models/Quotation";
 import { Invoice, type IInvoice } from "@/models/Invoice";
 import { Booking } from "@/models/Booking";
 
-export function formatBusinessAddress(business: Pick<IBusiness, "address">): string {
+export function formatBusinessAddress(
+  business: Pick<IBusiness, "address">
+): string {
   return [
     business.address?.line1,
     business.address?.line2,
@@ -117,7 +121,7 @@ export async function emailQuotationPdf(
       bodyHtml: `
         <p>Hi ${quotation.customerSnapshot.name},</p>
         <p><strong>${business.name}</strong> has sent you an itemized quotation (PDF attached).</p>
-        <div style="margin: 16px 0; padding: 14px; background: #f4f4f5; border-radius: 8px;">
+        <div style="margin: 16px 0; padding: 14px; background: #f4f4f5; border-left: 4px solid #09090b;">
           <p style="margin: 0 0 6px;"><strong>Quotation No:</strong> ${quotation.quoteNumber}</p>
           <p style="margin: 0 0 6px;"><strong>Grand Total:</strong> ₹${quotation.grandTotal.toLocaleString("en-IN")}</p>
           <p style="margin: 0;"><strong>Valid Until:</strong> ${quotation.validUntil}</p>
@@ -142,7 +146,12 @@ export async function emailQuotationPdf(
 }
 
 export interface InvoiceEmailContext {
-  reason: "created" | "converted" | "booking_completed" | "payment_received" | "resend";
+  reason:
+    | "created"
+    | "converted"
+    | "booking_completed"
+    | "payment_received"
+    | "resend";
   quoteNumber?: string;
   paidAmount?: number;
   paymentMethod?: string;
@@ -172,13 +181,49 @@ export async function emailInvoicePdf(
     | "balanceDue"
     | "notes"
     | "terms"
-  >,
+  > & {
+    _id?: mongoose.Types.ObjectId | string;
+    paymentToken?: string;
+  },
   ctx: InvoiceEmailContext
 ): Promise<{ sent: boolean; error?: string }> {
   const to = invoice.customerSnapshot?.email?.trim();
   if (!to) return { sent: false, error: "Customer email is missing." };
 
   try {
+    const hasBalanceDue =
+      invoice.balanceDue > 0 &&
+      invoice.status !== "paid" &&
+      invoice.status !== "void";
+
+    // Ensure a permanent 1-click paymentToken exists for unpaid/partial invoices
+    let paymentToken = invoice.paymentToken?.trim() || "";
+    if (hasBalanceDue && !paymentToken && invoice._id) {
+      paymentToken = randomBytes(18).toString("hex");
+      await Invoice.updateOne(
+        {
+          _id: invoice._id,
+          $or: [
+            { paymentToken: { $exists: false } },
+            { paymentToken: null },
+            { paymentToken: "" },
+          ],
+        },
+        { $set: { paymentToken } }
+      ).catch(() => {});
+    }
+
+    const payUrl =
+      hasBalanceDue && paymentToken ? buildInvoicePayUrl(paymentToken) : "";
+
+    const baseNotes = (invoice.notes || "").trim();
+    const pdfNotes =
+      payUrl && !baseNotes.includes(payUrl)
+        ? [baseNotes, `Pay Online (UPI / Card / NetBanking): ${payUrl}`]
+            .filter(Boolean)
+            .join("\n")
+        : baseNotes;
+
     const pdfBytes = await generateBillingPdf({
       kind: "INVOICE",
       documentNumber: invoice.invoiceNumber,
@@ -204,7 +249,7 @@ export async function emailInvoicePdf(
       grandTotal: invoice.grandTotal,
       amountPaid: invoice.amountPaid,
       balanceDue: invoice.balanceDue,
-      notes: invoice.notes,
+      notes: pdfNotes,
       terms: invoice.terms,
     });
 
@@ -226,7 +271,7 @@ export async function emailInvoicePdf(
       intro = `
         <p>Your service <strong>${invoice.title}</strong> has been verified and completed${
           ctx.technicianName ? ` by <strong>${ctx.technicianName}</strong>` : ""
-        }. Your official paid invoice is attached.</p>
+        }. Your official invoice is attached.</p>
         ${
           ctx.technicianNotes
             ? `<p><strong>Technician Notes:</strong> ${ctx.technicianNotes}</p>`
@@ -239,10 +284,26 @@ export async function emailInvoicePdf(
       intro = `<p>We recorded a payment of <strong>₹${(ctx.paidAmount ?? 0).toLocaleString(
         "en-IN"
       )}</strong> (${(ctx.paymentMethod || "online").replace(
-        "_",
+        /_/g,
         " "
       )}) on invoice <strong>${invoice.invoiceNumber}</strong>. Your updated PDF invoice is attached.</p>`;
     }
+
+    const payNowBlock = payUrl
+      ? `
+        <div style="margin: 20px 0;">
+          <a
+            href="${payUrl}"
+            style="display: inline-block; background: #b3fc00; color: #09090b; border: 2px solid #09090b; padding: 12px 22px; font-weight: 800; font-size: 13px; text-decoration: none; text-transform: uppercase; letter-spacing: 0.06em;"
+          >
+            Pay ₹${invoice.balanceDue.toLocaleString("en-IN")} Online Now →
+          </a>
+          <p style="margin: 8px 0 0; font-size: 11px; color: #52525b;">
+            Secure 1-click payment link (UPI, Cards, NetBanking): <a href="${payUrl}">${payUrl}</a>
+          </p>
+        </div>
+      `
+      : "";
 
     await sendEmail({
       to,
@@ -251,13 +312,14 @@ export async function emailInvoicePdf(
       bodyHtml: `
         <p>Hi ${invoice.customerSnapshot.name},</p>
         ${intro}
-        <div style="margin: 16px 0; padding: 14px; background: #f4f4f5; border-radius: 8px;">
+        <div style="margin: 16px 0; padding: 14px; background: #f4f4f5; border-left: 4px solid #09090b;">
           <p style="margin: 0 0 6px;"><strong>Invoice No:</strong> ${invoice.invoiceNumber}</p>
           <p style="margin: 0 0 6px;"><strong>Grand Total:</strong> ₹${invoice.grandTotal.toLocaleString("en-IN")}</p>
           <p style="margin: 0 0 6px;"><strong>Amount Paid:</strong> ₹${invoice.amountPaid.toLocaleString("en-IN")}</p>
           <p style="margin: 0 0 6px;"><strong>Balance Due:</strong> ₹${invoice.balanceDue.toLocaleString("en-IN")}</p>
           <p style="margin: 0;"><strong>Status:</strong> ${invoice.status.toUpperCase()} · Due ${invoice.dueDate}</p>
         </div>
+        ${payNowBlock}
         <p>View or download your invoice anytime in your <a href="${portalLink}">Customer Portal</a>.</p>
       `,
       attachments: [
@@ -327,6 +389,13 @@ export async function ensureInvoiceForBooking(
   });
 
   if (existing) {
+    let dirty = false;
+
+    if (!existing.paymentToken) {
+      existing.paymentToken = randomBytes(18).toString("hex");
+      dirty = true;
+    }
+
     if (
       booking.paymentStatus === "paid" &&
       existing.status !== "paid" &&
@@ -344,6 +413,10 @@ export async function ensureInvoiceForBooking(
       existing.balanceDue = 0;
       existing.status = "paid";
       existing.paidAt = new Date();
+      dirty = true;
+    }
+
+    if (dirty) {
       await existing.save();
     }
 
@@ -382,7 +455,9 @@ export async function ensureInvoiceForBooking(
 
   const taxRate =
     booking.pricing.serviceAmount > 0 && booking.pricing.taxAmount > 0
-      ? Math.round((booking.pricing.taxAmount / booking.pricing.serviceAmount) * 100)
+      ? Math.round(
+          (booking.pricing.taxAmount / booking.pricing.serviceAmount) * 100
+        )
       : 0;
 
   const totals = computeBillingTotals(
@@ -411,6 +486,7 @@ export async function ensureInvoiceForBooking(
 
   const invoice = await Invoice.create({
     invoiceNumber,
+    paymentToken: randomBytes(18).toString("hex"),
     businessId: business._id,
     customerUserId: cust?._id ?? null,
     customerSnapshot: {

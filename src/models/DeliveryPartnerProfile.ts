@@ -76,6 +76,12 @@ export interface IDeliveryPartnerProfile extends Document {
   basePayoutAmount: number;
   perKmRate: number;
 
+  codCashInHand: number;
+  codCashLimit: number;
+  totalCodCollected: number;
+  totalCodRemitted: number;
+  lastCodRemittedAt: Date | null;
+
   walletBalance: number;
   totalDeliveriesCompleted: number;
   ratingAvg: number;
@@ -284,6 +290,11 @@ const DeliveryPartnerProfileSchema = new Schema<IDeliveryPartnerProfile>(
       default: true,
       index: true,
     },
+    codCashInHand: { type: Number, default: 0, min: 0 },
+    codCashLimit: { type: Number, default: 5000, min: 0 },
+    totalCodCollected: { type: Number, default: 0, min: 0 },
+    totalCodRemitted: { type: Number, default: 0, min: 0 },
+    lastCodRemittedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
