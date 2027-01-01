@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -47,7 +47,20 @@ interface PublicInvoiceData {
   };
 }
 
-export default function PublicInvoicePayPage() {
+function PublicInvoicePayFallback() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#f5f6f2] px-4">
+      <div className="flex items-center gap-3 border-2 border-[#09090b] bg-white px-5 py-3.5 shadow-[4px_4px_0px_#09090b]">
+        <Loader2 className="h-4 w-4 animate-spin text-[#09090b]" />
+        <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b]">
+          Loading Secure Invoice...
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function PublicInvoicePayContent() {
   const params = useParams<{ token: string }>();
   const token = params.token;
 
@@ -84,16 +97,7 @@ export default function PublicInvoicePayPage() {
   }, [token, loadInvoice]);
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f5f6f2] px-4">
-        <div className="flex items-center gap-3 border-2 border-[#09090b] bg-white px-5 py-3.5 shadow-[4px_4px_0px_#09090b]">
-          <Loader2 className="h-4 w-4 animate-spin text-[#09090b]" />
-          <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b]">
-            Loading Secure Invoice...
-          </span>
-        </div>
-      </div>
-    );
+    return <PublicInvoicePayFallback />;
   }
 
   if (!data) {
@@ -326,5 +330,13 @@ export default function PublicInvoicePayPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function PublicInvoicePayPage() {
+  return (
+    <Suspense fallback={<PublicInvoicePayFallback />}>
+      <PublicInvoicePayContent />
+    </Suspense>
   );
 }

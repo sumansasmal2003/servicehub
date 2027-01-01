@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -84,7 +84,7 @@ const SUB_STATUS_OPTIONS: DropdownOption[] = [
   { value: "completed", label: "Completed" },
 ];
 
-export default function BusinessAmcPage() {
+function BusinessAmcContent() {
   const params = useParams<{ businessId: string }>();
   const businessId = params.businessId;
 
@@ -173,7 +173,9 @@ export default function BusinessAmcPage() {
   async function handleCreatePlan(e: FormEvent) {
     e.preventDefault();
     if (!serviceId) {
-      setError("Create at least one active Service first before adding an AMC plan.");
+      setError(
+        "Create at least one active Service first before adding an AMC plan."
+      );
       return;
     }
     setBusyKey("create-plan");
@@ -895,5 +897,20 @@ export default function BusinessAmcPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function BusinessAmcPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center py-20 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#09090b]" />
+          Loading AMC workspace...
+        </div>
+      }
+    >
+      <BusinessAmcContent />
+    </Suspense>
   );
 }
