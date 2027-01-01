@@ -1,8 +1,19 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { unstable_rethrow } from "next/navigation";
 
 export function ok<T>(data: T, status = 200) {
   return NextResponse.json({ success: true, data }, { status });
+}
+
+function isNextInternalBailout(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const digest = (error as { digest?: unknown }).digest;
+  return (
+    digest === "HANGING_PROMISE_REJECTION" ||
+    digest === "DYNAMIC_SERVER_USAGE" ||
+    digest === "NEXT_PRERENDER_INTERRUPTED"
+  );
 }
 
 export function fail(
@@ -17,6 +28,10 @@ export function fail(
 }
 
 export function handleApiError(error: unknown) {
+  unstable_rethrow(error);
+  if (isNextInternalBailout(error)) {
+    throw error;
+  }
   if (error instanceof ZodError) {
     const fieldErrors: Record<string, string[]> = {};
     for (const issue of error.issues) {

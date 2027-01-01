@@ -1,11 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     agentFeedback: true,
   },
-  serverExternalPackages: ["web-push", "nodemailer", "mongoose", "web-push"],
+  serverExternalPackages: ["web-push", "nodemailer", "mongoose"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -17,16 +16,22 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-  return [
-    {
-      source: "/sw.js",
-      headers: [
-        { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
-        { key: "Content-Type", value: "application/javascript; charset=utf-8" },
-      ],
-    },
-  ];
-},
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+          {
+            key: "Content-Type",
+            value: "application/javascript; charset=utf-8",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
