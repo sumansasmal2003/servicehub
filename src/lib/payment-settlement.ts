@@ -8,6 +8,11 @@ import { Invoice } from "@/models/Invoice";
 import { Order, type IOrder } from "@/models/Order";
 import { Booking } from "@/models/Booking";
 import { Business } from "@/models/Business";
+import {
+  activateBusinessSubscription,
+  activateSponsoredCampaign,
+} from "@/lib/monetization-settlement";
+
 
 export interface CapturePaymentInput {
   gatewayOrderId: string;
@@ -177,6 +182,20 @@ export async function capturePaymentTransaction(input: CapturePaymentInput) {
     // Self-heal if a prior AMC activation threw after the transaction was marked captured
     if (existing.targetType === "amc_subscription") {
       await activateAmcSubscription({
+        subscriptionId: existing.targetId.toString(),
+        gatewayPaymentId: existing.gatewayPaymentId || input.gatewayPaymentId,
+        paymentMethod: existing.method || input.paymentMethod || "online",
+      });
+    }
+
+        if (existing.targetType === "sponsored_campaign") {
+      await activateSponsoredCampaign({
+        campaignId: existing.targetId.toString(),
+        gatewayPaymentId: existing.gatewayPaymentId || input.gatewayPaymentId,
+        paymentMethod: existing.method || input.paymentMethod || "online",
+      });
+    } else if (existing.targetType === "business_subscription") {
+      await activateBusinessSubscription({
         subscriptionId: existing.targetId.toString(),
         gatewayPaymentId: existing.gatewayPaymentId || input.gatewayPaymentId,
         paymentMethod: existing.method || input.paymentMethod || "online",
@@ -374,6 +393,18 @@ export async function capturePaymentTransaction(input: CapturePaymentInput) {
         referenceId: tx.receiptNumber,
       };
     }
+  } else if (tx.targetType === "sponsored_campaign") {
+    await activateSponsoredCampaign({
+      campaignId: tx.targetId.toString(),
+      gatewayPaymentId: input.gatewayPaymentId,
+      paymentMethod: methodLabel,
+    });
+  } else if (tx.targetType === "business_subscription") {
+    await activateBusinessSubscription({
+      subscriptionId: tx.targetId.toString(),
+      gatewayPaymentId: input.gatewayPaymentId,
+      paymentMethod: methodLabel,
+    });
   }
 
   if (alerts.length > 0) {

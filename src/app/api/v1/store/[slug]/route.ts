@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { resolveBusinessPartnerBadge } from "@/lib/sponsored-tracking";
 import { fail, handleApiError } from "@/lib/api-response";
 import { Business } from "@/models/Business";
 import { Product } from "@/models/Product";
@@ -42,12 +43,12 @@ export async function GET(
 
     const [servicesRaw, productsRaw, reviewsRaw, session] = await Promise.all([
       Service.find({ businessId: business._id, isActive: true })
-        .sort({ createdAt: -1 })
+        .sort({ totalBookings: -1, createdAt: -1 })
         .lean(),
       Product.find({ businessId: business._id, isActive: true })
         .sort({ totalSold: -1, createdAt: -1 })
         .lean(),
-      Review.find({ businessId: business._id, isHidden: { $ne: true } })
+      Review.find({ businessId: business._id, status: "published" })
         .populate("customerId", "name")
         .sort({ createdAt: -1 })
         .limit(12)
@@ -96,11 +97,16 @@ export async function GET(
         id: String(s._id ?? ""),
         title: String(s.title ?? s.name ?? "Service"),
         description: String(s.description ?? ""),
-        category: String(s.category ?? sector?.name ?? "Service"),
+        category: String(
+          s.subCategory ?? s.category ?? sector?.name ?? "Service"
+        ),
+        pricingType: String(s.pricingType ?? "fixed"),
         price: Number(s.basePrice ?? s.price ?? 0),
-        taxRate: Number(s.taxRate ?? business.taxConfig?.defaultTaxRate ?? 18),
+        taxRate: business.taxConfig?.isGstRegistered
+          ? Number(s.taxRate ?? business.taxConfig?.defaultTaxRate ?? 18)
+          : 0,
         durationMinutes: Number(
-          s.durationMinutes ?? s.estimatedDurationMinutes ?? 60
+          s.durationMins ?? s.durationMinutes ?? s.estimatedDurationMinutes ?? 60
         ),
         warrantyDays: Number(s.warrantyDays ?? 0),
       };
@@ -160,6 +166,7 @@ export async function GET(
             ratingAvg: business.ratingAvg || 0,
             ratingCount: business.ratingCount || 0,
             isGstRegistered: Boolean(business.taxConfig?.isGstRegistered),
+            partnerBadgeLabel: resolveBusinessPartnerBadge(business),
             sector: sector
               ? {
                   id: sector._id?.toString() ?? "",

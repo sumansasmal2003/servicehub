@@ -107,14 +107,17 @@ function resolvePostLoginTarget(
   if (
     portal === "customer" &&
     nextParam &&
-    nextParam.startsWith("/store/") &&
-    !nextParam.startsWith("//")
+    !nextParam.startsWith("//") &&
+    (nextParam.startsWith("/store/") ||
+      nextParam === "/explore" ||
+      nextParam.startsWith("/explore/"))
   ) {
     return nextParam;
   }
 
   return apiRedirect || prefix;
 }
+
 
 function LoginFormContent() {
   const searchParams = useSearchParams();
@@ -688,16 +691,23 @@ function LoginFormContent() {
               )}
             </AnimatePresence>
 
-            {/* Bottom Sign-Up Prompt */}
+                        {/* Bottom Sign-Up Prompt */}
             <p className="mt-7 border-t border-zinc-200 pt-5 text-center text-xs font-medium text-zinc-600">
               New to ServiceHub?{" "}
               <Link
-                href="/register"
+                href={
+                  nextParam &&
+                  nextParam.startsWith("/") &&
+                  !nextParam.startsWith("//")
+                    ? `/register?next=${encodeURIComponent(nextParam)}`
+                    : "/register"
+                }
                 className="font-extrabold text-[#364c00] underline decoration-[#b3fc00] decoration-2 underline-offset-4 hover:text-[#09090b]"
               >
                 Create a free account
               </Link>
             </p>
+
           </motion.div>
         )}
       </AnimatePresence>

@@ -19,6 +19,8 @@ import "@/models/User";
 import { Quotation } from "@/models/Quotation";
 import { WarrantyClaim } from "@/models/WarrantyClaim";
 import { computeBookingWarrantyStatus } from "@/lib/warranty-utils";
+import { resolveEffectiveCommissionRate } from "@/lib/monetization-service";
+import { attributeSponsoredConversion } from "@/lib/sponsored-tracking";
 
 const createBookingSchema = z.object({
   serviceId: z.string().trim().min(1, "Service is required"),
@@ -65,22 +67,21 @@ export async function GET(request: Request) {
       .lean();
 
     const bookingIds = bookings.map((b) => b._id);
-    const bookingQuotes =
+    const [bookingQuotes, bookingClaims] = await Promise.all([
       bookingIds.length > 0
-        ? await Quotation.find({ bookingId: { $in: bookingIds } })
+        ? Quotation.find({ bookingId: { $in: bookingIds } })
             .sort({ createdAt: -1 })
             .lean()
-        : [];
-
-    const bookingClaims =
+        : [],
       bookingIds.length > 0
-        ? await WarrantyClaim.find({
+        ? WarrantyClaim.find({
             sourceType: "booking",
             sourceId: { $in: bookingIds },
           })
             .sort({ createdAt: -1 })
             .lean()
-        : [];
+        : [],
+    ]);
 
     const latestClaimByBooking = new Map<string, (typeof bookingClaims)[number]>();
     for (const c of bookingClaims) {
@@ -161,7 +162,7 @@ export async function GET(request: Request) {
                   phone: tech.phone ?? "",
                 }
               : null,
-            linkedQuotation: latestQuote
+          linkedQuotation: latestQuote
             ? {
                 id: latestQuote._id.toString(),
                 quoteNumber: latestQuote.quoteNumber,
@@ -314,8 +315,10 @@ export async function POST(request: Request) {
     }
 
     const totalDiscount = round2(couponDiscount + referralCreditUsed);
-    const commissionRate =
-      business.commissionOverride ?? sector?.defaultCommissionRate ?? 10;
+    const commissionRate = resolveEffectiveCommissionRate(
+      business,
+      sector?.defaultCommissionRate ?? 10
+    );
     const commissionBase = round2(Math.max(0, serviceAmount - couponDiscount));
     const platformCommissionAmount = round2(
       (commissionBase * commissionRate) / 100
@@ -326,7 +329,8 @@ export async function POST(request: Request) {
 
     const startOtp = String(randomInt(1000, 10000));
     const completionOtp = String(randomInt(1000, 10000));
-    const isFullyCoveredByPromos = !isQuoteBased && grossTotal > 0 && totalAmount === 0;
+    const isFullyCoveredByPromos =
+      !isQuoteBased && grossTotal > 0 && totalAmount === 0;
 
     const booking = await Booking.create({
       _id: bookingId,
@@ -412,6 +416,12 @@ export async function POST(request: Request) {
           <p>Log in to your Business Panel to confirm and dispatch a technician.</p>
         `,
       }),
+      attributeSponsoredConversion({
+        customerUserId: guard.actor.userId,
+        targetType: "service",
+        targetId: service._id,
+        revenueAmount: totalAmount,
+      }),
     ];
 
     if (isFullyCoveredByPromos) {
@@ -424,7 +434,7 @@ export async function POST(request: Request) {
       );
     }
 
-    Promise.allSettled(sideEffects).catch(() => {});
+    await Promise.allSettled(sideEffects);
 
     return ok(
       {

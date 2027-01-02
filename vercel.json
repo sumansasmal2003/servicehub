@@ -4,5 +4,26 @@
       "path": "/api/v1/cron/monthly-commission-invoices",
       "schedule": "0 3 1 * *"
     }
-  ]
+  ],
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "booking-sla": {
+      "schedule": "*/15 * * * *",
+      "timezone": "Asia/Kolkata",
+      "path": "/api/v1/cron/booking-sla",
+      "requestMethod": "GET"
+    },
+    "amc-scheduler": {
+      "schedule": "0 7 * * *",
+      "timezone": "Asia/Kolkata",
+      "path": "/api/v1/cron/amc-scheduler",
+      "requestMethod": "GET"
+    },
+    "monetization-lifecycle": {
+      "schedule": "15 0 * * *",
+      "timezone": "Asia/Kolkata",
+      "path": "/api/v1/cron/monetization-lifecycle",
+      "requestMethod": "GET"
+    }
+  }
 }

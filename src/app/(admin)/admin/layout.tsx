@@ -90,11 +90,18 @@ async function AdminShellGate({ children }: { children: ReactNode }) {
   }
 
   if (can("manage_payouts")) {
-    navItems.push({
-      label: "Payouts & Finance",
-      href: "/admin/payouts",
-      icon: "wallet",
-    });
+    navItems.push(
+      {
+        label: "Payouts & Finance",
+        href: "/admin/payouts",
+        icon: "wallet",
+      },
+      {
+        label: "Ads & Pro Plans",
+        href: "/admin/monetization",
+        icon: "analytics",
+      }
+    );
   }
 
   if (isSuper) {

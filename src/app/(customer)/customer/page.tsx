@@ -30,6 +30,10 @@ import {
   PromoCodeBox,
   type PromoAppliedState,
 } from "@/components/promos/PromoCodeBox";
+import {
+  SponsoredTrackerCard,
+  trackSponsoredClick,
+} from "@/components/marketplace/SponsoredTrackerCard";
 
 interface MarketplaceService {
   id: string;
@@ -44,6 +48,8 @@ interface MarketplaceService {
   exclusions: string[];
   totalBookings: number;
   sector: { id: string; name: string } | null;
+  isSponsored?: boolean;
+  sponsoredCampaignId?: string | null;
   business: {
     id: string;
     name: string;
@@ -54,6 +60,7 @@ interface MarketplaceService {
     ratingCount: number;
     isGstRegistered: boolean;
     defaultTaxRate: number;
+    partnerBadgeLabel?: string;
   } | null;
 }
 
@@ -208,6 +215,9 @@ export default function CustomerMarketplacePage() {
   );
 
   function openBookingModal(svc: MarketplaceService) {
+    if (svc.isSponsored && svc.sponsoredCampaignId) {
+      trackSponsoredClick(svc.sponsoredCampaignId);
+    }
     setSelectedService(svc);
     setBookingError("");
     setBookingPromo(EMPTY_PROMO);
@@ -396,19 +406,39 @@ export default function CustomerMarketplacePage() {
       ) : (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {services.map((svc) => (
-            <div
+            <SponsoredTrackerCard
               key={svc.id}
-              className="flex flex-col justify-between border border-[#09090b] bg-white transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_#09090b]"
+              campaignId={svc.isSponsored ? svc.sponsoredCampaignId : null}
+              className={`flex flex-col justify-between bg-white transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 ${
+                svc.isSponsored
+                  ? "border-2 border-[#09090b] shadow-[4px_4px_0px_#b3fc00] hover:shadow-[6px_6px_0px_#b3fc00]"
+                  : "border border-[#09090b] hover:shadow-[5px_5px_0px_#09090b]"
+              }`}
             >
               <div className="p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="border border-[#09090b] bg-[#f7ffe6] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#121900]">
-                    {svc.sector?.name || "Service"}
-                  </span>
-                  <span className="inline-flex items-center gap-1 border border-[#09090b] bg-[#09090b] px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase text-[#b3fc00]">
-                    <CheckCircle2 className="h-3 w-3" />
-                    KYC Verified
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {svc.isSponsored && (
+                      <span className="border border-[#09090b] bg-[#b3fc00] px-2 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider text-[#09090b]">
+                        SPONSORED
+                      </span>
+                    )}
+                    <span className="border border-[#09090b] bg-[#f7ffe6] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#121900]">
+                      {svc.sector?.name || "Service"}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {svc.business?.partnerBadgeLabel && (
+                      <span className="border border-[#09090b] bg-[#b3fc00] px-2 py-0.5 font-mono text-[9px] font-black uppercase text-[#09090b]">
+                        {svc.business.partnerBadgeLabel}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1 border border-[#09090b] bg-[#09090b] px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase text-[#b3fc00]">
+                      <CheckCircle2 className="h-3 w-3" />
+                      KYC Verified
+                    </span>
+                  </div>
                 </div>
 
                 <h3 className="mt-3.5 text-base font-extrabold text-zinc-950">
@@ -490,7 +520,7 @@ export default function CustomerMarketplacePage() {
                   Book Now
                 </button>
               </div>
-            </div>
+            </SponsoredTrackerCard>
           ))}
         </div>
       )}
@@ -520,6 +550,11 @@ export default function CustomerMarketplacePage() {
                     <span className="bg-[#b3fc00] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#09090b]">
                       {selectedService.business?.name}
                     </span>
+                    {selectedService.business?.partnerBadgeLabel && (
+                      <span className="border border-[#b3fc00] px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase text-[#b3fc00]">
+                        {selectedService.business.partnerBadgeLabel}
+                      </span>
+                    )}
                     {selectedService.business &&
                       selectedService.business.ratingCount > 0 && (
                         <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#b3fc00]">

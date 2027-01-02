@@ -386,14 +386,15 @@ export function LandingHome() {
     };
   }, []);
 
-  function handleSearchSubmit(e: FormEvent) {
+    function handleSearchSubmit(e: FormEvent) {
     e.preventDefault();
     const params = new URLSearchParams();
     if (searchQuery.trim()) params.set("q", searchQuery.trim());
     if (pincode.trim()) params.set("pincode", pincode.trim());
     const qs = params.toString();
-    router.push(qs ? `/customer?${qs}` : "/customer");
+    router.push(qs ? `/explore?${qs}` : "/explore");
   }
+
 
   const activePortal = ECOSYSTEM_PORTALS[activePortalTab];
   const ActivePortalIcon = activePortal.icon;
@@ -494,9 +495,7 @@ export function LandingHome() {
                     <button
                       key={term}
                       type="button"
-                      onClick={() =>
-                        router.push(`/customer?q=${encodeURIComponent(term)}`)
-                      }
+                      onClick={() => router.push(`/explore?q=${encodeURIComponent(term)}`)}
                       className="border border-zinc-300 bg-[#f5f6f2] px-3 py-1.5 text-xs font-semibold text-zinc-800 transition-colors hover:border-[#09090b] hover:bg-[#b3fc00] hover:text-[#09090b]"
                     >
                       {term}
@@ -650,14 +649,14 @@ export function LandingHome() {
 
               <div className="flex flex-wrap gap-3">
                 <Link
-                  href="/customer"
+                  href="/explore"
                   className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-5 py-3 text-xs font-bold uppercase tracking-wider text-zinc-950 transition-colors hover:bg-[#f7ffe6]"
                 >
                   All Services
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
-                  href="/customer/products"
+                  href="/explore?tab=products"
                   className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#09090b] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#b3fc00] transition-colors hover:bg-zinc-900"
                 >
                   <Package className="h-4 w-4" />
@@ -672,7 +671,7 @@ export function LandingHome() {
                 const isProductsCard = sector.slug === "parts";
                 const href = isProductsCard
                   ? "/customer/products"
-                  : `/customer?q=${encodeURIComponent(sector.name)}`;
+                  : `/explore?q=${encodeURIComponent(sector.name)}`;
 
                 return (
                   <Link
@@ -967,7 +966,7 @@ export function LandingHome() {
               </p>
               <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
                 <Link
-                  href="/customer"
+                  href="/explore"
                   className="inline-flex items-center gap-2 border-2 border-[#09090b] bg-[#09090b] px-7 py-3.5 text-xs font-extrabold uppercase tracking-wider text-[#b3fc00] transition-colors hover:bg-zinc-900 sm:text-sm"
                 >
                   Browse Services

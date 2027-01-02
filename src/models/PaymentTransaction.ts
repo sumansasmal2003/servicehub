@@ -5,7 +5,9 @@ export type PaymentTargetType =
   | "order"
   | "order_group"
   | "booking"
-  | "amc_subscription";
+  | "amc_subscription"
+  | "sponsored_campaign"
+  | "business_subscription";
 
 export type PaymentTxStatus = "created" | "captured" | "failed" | "refunded";
 
@@ -66,7 +68,15 @@ const PaymentTransactionSchema = new Schema<IPaymentTransaction>(
     },
     targetType: {
       type: String,
-      enum: ["invoice", "order", "order_group", "booking", "amc_subscription"],
+      enum: [
+        "invoice",
+        "order",
+        "order_group",
+        "booking",
+        "amc_subscription",
+        "sponsored_campaign",
+        "business_subscription",
+      ],
       required: true,
       index: true,
     },

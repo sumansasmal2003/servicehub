@@ -5,14 +5,17 @@ import {
   AlertCircle,
   Building2,
   CheckCircle2,
+  Crown,
   Download,
   FileSpreadsheet,
   FileText,
   Loader2,
   Mail,
   RefreshCw,
+  Rocket,
   Search,
   Send,
+  TrendingUp,
 } from "lucide-react";
 
 interface AdminCommissionStatement {
@@ -62,6 +65,52 @@ interface DispatchStatusInfo {
   triggeredBy: "cron" | "admin";
 }
 
+interface GrowthTaxItem {
+  id: string;
+  kind: "sponsored_campaign" | "business_subscription";
+  invoiceNumber: string;
+  referenceNumber: string;
+  sacCode: string;
+  businessId: string;
+  businessName: string;
+  businessGstin: string;
+  placeOfSupply: string;
+  description: string;
+  paidAt: string;
+  taxableAmount: number;
+  cgstAmount: number;
+  sgstAmount: number;
+  igstAmount: number;
+  taxAmount: number;
+  grandTotal: number;
+}
+
+interface MonthlyGrowthTax {
+  adsCount: number;
+  adsTaxable: number;
+  adsCgst: number;
+  adsSgst: number;
+  adsIgst: number;
+  adsTax: number;
+  adsGross: number;
+  subsCount: number;
+  subsTaxable: number;
+  subsCgst: number;
+  subsSgst: number;
+  subsIgst: number;
+  subsTax: number;
+  subsGross: number;
+  totalGrowthTaxable: number;
+  totalGrowthCgst: number;
+  totalGrowthSgst: number;
+  totalGrowthIgst: number;
+  totalGrowthGst: number;
+  totalGrowthGross: number;
+  combinedPlatformTaxable: number;
+  combinedOutputGst: number;
+  items: GrowthTaxItem[];
+}
+
 function currentMonthYyyyMm(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -79,6 +128,7 @@ export default function AdminTaxReportsPage() {
   const [statement, setStatement] = useState<AdminCommissionStatement | null>(
     null
   );
+  const [growthTax, setGrowthTax] = useState<MonthlyGrowthTax | null>(null);
   const [dispatchesByBusiness, setDispatchesByBusiness] = useState<
     Record<string, DispatchStatusInfo>
   >({});
@@ -103,6 +153,7 @@ export default function AdminTaxReportsPage() {
         return;
       }
       setStatement(json.data.statement);
+      setGrowthTax(json.data.growthTax || null);
       setDispatchesByBusiness(json.data.dispatchesByBusiness || {});
     } catch {
       setError("Network error while loading platform tax statement.");
@@ -278,12 +329,12 @@ export default function AdminTaxReportsPage() {
             PLATFORM TAX &amp; COMMISSION FINANCE
           </span>
           <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
-            Monthly Commission &amp; GSTR-8 / TCS Reports
+            Monthly Commission, Ads/SaaS GST &amp; TCS Reports
           </h1>
           <p className="mt-1 text-sm text-zinc-600">
-            Reconcile platform commission revenue, 18% GST output liability (SAC
-            998599), Sec 52 TCS summary, and dispatch seller-wise GSTR-1 &amp;
-            ITC invoices.
+            Reconcile platform commission revenue (SAC 998599), Sponsored Ads
+            (SAC 998365), Pro Seller Subscriptions (SAC 998314), Sec 52 TCS, and
+            dispatch seller-wise GSTR-1 &amp; ITC invoices.
           </p>
         </div>
 
@@ -317,7 +368,7 @@ export default function AdminTaxReportsPage() {
             {statement?.periodLabel || month}
           </span>
           <span className="font-mono text-[11px] font-bold text-[#121900]">
-            SAC 998599 · 18% GST · Sec 52 TCS 0.5%
+            SAC 998599 / 998365 / 998314 · 18% GST · Sec 52 TCS 0.5%
           </span>
         </div>
 
@@ -352,6 +403,13 @@ export default function AdminTaxReportsPage() {
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             Full Commission (.xlsx)
+          </a>
+          <a
+            href={`${baseUrl}&format=csv&mode=growth`}
+            className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-zinc-950 transition-colors hover:bg-[#b3fc00]"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Ads &amp; SaaS GST CSV
           </a>
           <a
             href={`${baseUrl}&format=csv&mode=businesses`}
@@ -395,26 +453,33 @@ export default function AdminTaxReportsPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="border border-[#09090b] bg-[#09090b] p-5 text-white shadow-[4px_4px_0px_#b3fc00]">
               <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                Platform Commission
+                Combined Output GST
               </p>
               <p className="mt-2 font-mono text-2xl font-extrabold tabular-nums text-[#b3fc00]">
-                {formatInr(statement.totals.platformCommission)}
+                {formatInr(
+                  growthTax?.combinedOutputGst ??
+                    statement.totals.gstOnCommission
+                )}
               </p>
               <p className="mt-1.5 font-mono text-[10px] text-zinc-400">
-                +{formatInr(statement.totals.gstOnCommission)} GST (18% output)
+                Taxable Base:{" "}
+                {formatInr(
+                  growthTax?.combinedPlatformTaxable ??
+                    statement.totals.platformCommission
+                )}
               </p>
             </div>
 
             <div className="border border-[#09090b] bg-white p-5">
               <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                Platform Gross GMV
+                Platform Commission
               </p>
               <p className="mt-2 font-mono text-2xl font-extrabold tabular-nums text-zinc-950">
-                {formatInr(statement.totals.grossGmv)}
+                {formatInr(statement.totals.platformCommission)}
               </p>
-              <p className="mt-1.5 text-xs text-zinc-600">
-                {statement.totals.transactionsCount} txns ·{" "}
-                {statement.byBusiness.length} active sellers
+              <p className="mt-1.5 font-mono text-[10px] text-zinc-600">
+                +{formatInr(statement.totals.gstOnCommission)} GST · GMV{" "}
+                {formatInr(statement.totals.grossGmv)}
               </p>
             </div>
 
@@ -438,10 +503,239 @@ export default function AdminTaxReportsPage() {
                 {formatInr(statement.totals.businessNetSettlement)}
               </p>
               <p className="mt-1.5 text-xs text-zinc-600">
-                Promos funded: {formatInr(statement.totals.promoDiscount)}
+                {statement.totals.transactionsCount} txns · Promos:{" "}
+                {formatInr(statement.totals.promoDiscount)}
               </p>
             </div>
           </div>
+
+          {/* Monthly B2B Growth GST Breakdown (Sponsored Ads + Pro Subscriptions) */}
+          {growthTax && (
+            <div className="border border-[#09090b] bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#b3fc00] bg-[#09090b] px-5 py-3.5 text-white">
+                <h2 className="flex items-center gap-2 font-mono text-xs font-extrabold uppercase tracking-wider">
+                  <TrendingUp className="h-4 w-4 text-[#b3fc00]" />
+                  B2B Sponsored Ads &amp; Pro Subscription GST (
+                  {statement.periodLabel})
+                </h2>
+                <span className="font-mono text-[10px] text-zinc-400">
+                  {growthTax.items.length} B2B invoice
+                  {growthTax.items.length === 1 ? "" : "s"} · CGST{" "}
+                  {formatInr(growthTax.totalGrowthCgst)} · SGST{" "}
+                  {formatInr(growthTax.totalGrowthSgst)} · IGST{" "}
+                  {formatInr(growthTax.totalGrowthIgst)}
+                </span>
+              </div>
+
+              <div className="grid divide-y divide-zinc-200 border-b border-zinc-200 md:grid-cols-3 md:divide-x md:divide-y-0">
+                <div className="p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-zinc-500">
+                      <Rocket className="h-3.5 w-3.5 text-[#486500]" />
+                      Sponsored Ads (SAC 998365)
+                    </span>
+                    <span className="font-mono text-[10px] font-bold text-zinc-500">
+                      {growthTax.adsCount} inv
+                    </span>
+                  </div>
+                  <p className="mt-2 font-mono text-lg font-extrabold tabular-nums text-zinc-950">
+                    {formatInr(growthTax.adsTaxable)}
+                  </p>
+                  <p className="mt-0.5 font-mono text-[10px] text-zinc-600">
+                    GST: {formatInr(growthTax.adsTax)} · Gross:{" "}
+                    {formatInr(growthTax.adsGross)}
+                  </p>
+                </div>
+
+                <div className="p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-zinc-500">
+                      <Crown className="h-3.5 w-3.5 text-[#486500]" />
+                      Pro Subscriptions (SAC 998314)
+                    </span>
+                    <span className="font-mono text-[10px] font-bold text-zinc-500">
+                      {growthTax.subsCount} inv
+                    </span>
+                  </div>
+                  <p className="mt-2 font-mono text-lg font-extrabold tabular-nums text-zinc-950">
+                    {formatInr(growthTax.subsTaxable)}
+                  </p>
+                  <p className="mt-0.5 font-mono text-[10px] text-zinc-600">
+                    GST: {formatInr(growthTax.subsTax)} · Gross:{" "}
+                    {formatInr(growthTax.subsGross)}
+                  </p>
+                </div>
+
+                <div className="bg-[#f7ffe6] p-4">
+                  <span className="font-mono text-[10px] font-extrabold uppercase text-[#121900]">
+                    Total B2B Growth Output GST
+                  </span>
+                  <p className="mt-2 font-mono text-lg font-extrabold tabular-nums text-[#364c00]">
+                    {formatInr(growthTax.totalGrowthGst)}
+                  </p>
+                  <p className="mt-0.5 font-mono text-[10px] text-zinc-700">
+                    Taxable: {formatInr(growthTax.totalGrowthTaxable)} · Total:{" "}
+                    {formatInr(growthTax.totalGrowthGross)}
+                  </p>
+                </div>
+              </div>
+
+              {growthTax.items.length === 0 ? (
+                <p className="p-8 text-center text-xs text-zinc-500">
+                  No paid Sponsored Listings or Pro Seller subscriptions in{" "}
+                  {statement.periodLabel}.
+                </p>
+              ) : (
+                <>
+                  {/* Desktop Table */}
+                  <div className="hidden overflow-x-auto md:block">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-zinc-200 bg-[#f5f6f2] font-mono text-[10px] font-extrabold uppercase tracking-wider text-zinc-600">
+                        <tr>
+                          <th className="px-4 py-3">Invoice &amp; SAC</th>
+                          <th className="px-3 py-3">Business &amp; GSTIN</th>
+                          <th className="px-3 py-3">Stream &amp; Detail</th>
+                          <th className="px-3 py-3 text-right">Taxable</th>
+                          <th className="px-3 py-3 text-right">
+                            CGST / SGST / IGST
+                          </th>
+                          <th className="px-3 py-3 text-right">Total</th>
+                          <th className="px-4 py-3 text-right">PDF</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-200 font-mono tabular-nums">
+                        {growthTax.items.map((item) => (
+                          <tr
+                            key={`${item.kind}-${item.id}`}
+                            className="transition-colors hover:bg-[#f7ffe6]"
+                          >
+                            <td className="px-4 py-3">
+                              <p className="font-extrabold text-zinc-950">
+                                {item.invoiceNumber}
+                              </p>
+                              <p className="text-[10px] text-zinc-500">
+                                SAC {item.sacCode} · {item.paidAt.slice(0, 10)}
+                              </p>
+                            </td>
+                            <td className="px-3 py-3 font-sans">
+                              <p className="font-bold text-zinc-950">
+                                {item.businessName}
+                              </p>
+                              <p className="font-mono text-[10px] text-zinc-500">
+                                {item.businessGstin}
+                                {item.placeOfSupply
+                                  ? ` · ${item.placeOfSupply}`
+                                  : ""}
+                              </p>
+                            </td>
+                            <td className="px-3 py-3 font-sans">
+                              <span
+                                className={`inline-block border px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
+                                  item.kind === "sponsored_campaign"
+                                    ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                                    : "border-[#09090b] bg-[#09090b] text-[#b3fc00]"
+                                }`}
+                              >
+                                {item.kind === "sponsored_campaign"
+                                  ? "SPONSORED AD"
+                                  : "PRO PLAN"}
+                              </span>
+                              <p className="mt-1 max-w-xs truncate text-xs text-zinc-700">
+                                {item.description}
+                              </p>
+                            </td>
+                            <td className="px-3 py-3 text-right font-bold text-zinc-950">
+                              {formatInr(item.taxableAmount)}
+                            </td>
+                            <td className="px-3 py-3 text-right text-[11px] text-zinc-700">
+                              {item.igstAmount > 0
+                                ? `IGST ${formatInr(item.igstAmount)}`
+                                : `C ${formatInr(item.cgstAmount)} / S ${formatInr(
+                                    item.sgstAmount
+                                  )}`}
+                            </td>
+                            <td className="px-3 py-3 text-right font-extrabold text-[#364c00]">
+                              {formatInr(item.grandTotal)}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <a
+                                href={`/api/v1/documents/growth-invoice/${item.kind}/${item.id}/pdf`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 border border-[#09090b] bg-white px-2.5 py-1.5 text-[10px] font-extrabold uppercase text-zinc-950 hover:bg-[#b3fc00]"
+                              >
+                                <FileText className="h-3 w-3 text-[#486500]" />
+                                PDF
+                              </a>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Mobile Cards */}
+                  <div className="divide-y divide-zinc-200 md:hidden">
+                    {growthTax.items.map((item) => (
+                      <div
+                        key={`${item.kind}-${item.id}`}
+                        className="space-y-2.5 p-4 text-xs"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-mono text-[11px] font-extrabold text-zinc-950">
+                              {item.invoiceNumber}
+                            </p>
+                            <p className="truncate font-bold text-zinc-800">
+                              {item.businessName}
+                            </p>
+                            <p className="font-mono text-[10px] text-zinc-500">
+                              {item.businessGstin} · SAC {item.sacCode}
+                            </p>
+                          </div>
+                          <span
+                            className={`shrink-0 border px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
+                              item.kind === "sponsored_campaign"
+                                ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                                : "border-[#09090b] bg-[#09090b] text-[#b3fc00]"
+                            }`}
+                          >
+                            {item.kind === "sponsored_campaign"
+                              ? "AD"
+                              : "PRO PLAN"}
+                          </span>
+                        </div>
+
+                        <p className="text-[11px] text-zinc-600">
+                          {item.description}
+                        </p>
+
+                        <div className="flex items-center justify-between border border-zinc-200 bg-[#f5f6f2] px-3 py-2 font-mono text-[10px]">
+                          <span>
+                            Base {formatInr(item.taxableAmount)} + GST{" "}
+                            {formatInr(item.taxAmount)}
+                          </span>
+                          <strong className="text-zinc-950">
+                            {formatInr(item.grandTotal)}
+                          </strong>
+                        </div>
+
+                        <a
+                          href={`/api/v1/documents/growth-invoice/${item.kind}/${item.id}/pdf`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3 py-1.5 font-mono text-[10px] font-extrabold uppercase"
+                        >
+                          <FileText className="h-3 w-3 text-[#486500]" />
+                          Download B2B GST PDF
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
 
           {/* Per-Business Breakdown Table (Desktop) + Cards (Mobile) */}
           <div className="border border-[#09090b] bg-white">

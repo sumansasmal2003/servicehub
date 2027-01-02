@@ -5,7 +5,10 @@ import {
   computeBillingTotals,
   generateNextDocumentNumber,
 } from "@/lib/billing-math";
-import { generateBillingPdf } from "@/lib/pdf-generator";
+import {
+  generateBillingPdf,
+  resolvePdfBrandingForBusiness,
+} from "@/lib/pdf-generator";
 import { buildInvoicePayUrl } from "@/lib/razorpay";
 import { sendEmail } from "@/lib/mailer";
 import { User } from "@/models/User";
@@ -13,6 +16,12 @@ import { type IBusiness, Business } from "@/models/Business";
 import { Quotation, type IQuotation } from "@/models/Quotation";
 import { Invoice, type IInvoice } from "@/models/Invoice";
 import { Booking } from "@/models/Booking";
+
+type PdfBusinessInput = Pick<
+  IBusiness,
+  "name" | "contactEmail" | "contactPhone" | "address" | "kyc"
+> &
+  Partial<Pick<IBusiness, "logoUrl" | "subscription" | "branding">>;
 
 export function formatBusinessAddress(
   business: Pick<IBusiness, "address">
@@ -55,10 +64,7 @@ export async function resolveCustomerUserId(
 }
 
 export async function emailQuotationPdf(
-  business: Pick<
-    IBusiness,
-    "name" | "contactEmail" | "contactPhone" | "address" | "kyc"
-  >,
+  business: PdfBusinessInput,
   quotation: Pick<
     IQuotation,
     | "quoteNumber"
@@ -98,6 +104,11 @@ export async function emailQuotationPdf(
         address: formatBusinessAddress(business),
         gstNumber: business.kyc?.gstNumber,
       },
+      branding: resolvePdfBrandingForBusiness({
+        logoUrl: business.logoUrl || "",
+        subscription: business.subscription,
+        branding: business.branding,
+      }),
       customer: quotation.customerSnapshot,
       lineItems: quotation.lineItems,
       subtotal: quotation.subtotal,
@@ -160,10 +171,7 @@ export interface InvoiceEmailContext {
 }
 
 export async function emailInvoicePdf(
-  business: Pick<
-    IBusiness,
-    "name" | "contactEmail" | "contactPhone" | "address" | "kyc"
-  >,
+  business: PdfBusinessInput,
   invoice: Pick<
     IInvoice,
     | "invoiceNumber"
@@ -241,6 +249,11 @@ export async function emailInvoicePdf(
         address: formatBusinessAddress(business),
         gstNumber: business.kyc?.gstNumber,
       },
+      branding: resolvePdfBrandingForBusiness({
+        logoUrl: business.logoUrl || "",
+        subscription: business.subscription,
+        branding: business.branding,
+      }),
       customer: invoice.customerSnapshot,
       lineItems: invoice.lineItems,
       subtotal: invoice.subtotal,

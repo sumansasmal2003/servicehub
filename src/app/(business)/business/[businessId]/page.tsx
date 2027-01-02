@@ -17,6 +17,7 @@ import {
   Wallet,
   Wrench,
 } from "lucide-react";
+import { StorefrontShareKit } from "@/components/business/StorefrontShareKit";
 
 interface WorkspaceData {
   business: {
@@ -293,6 +294,17 @@ export default function BusinessWorkspaceOverviewPage() {
           </p>
         </Link>
       </div>
+
+            {/* Public Storefront Share Kit & Live View/Share Analytics */}
+      <StorefrontShareKit
+        businessId={business.id}
+        businessName={business.name}
+        slug={business.slug}
+        city={business.address.city}
+        sectorName={business.sector?.name}
+        kycApproved={business.kyc.status === "approved"}
+      />
+
 
       {/* Service Coverage */}
       <div className="border border-[#09090b] bg-white p-5">

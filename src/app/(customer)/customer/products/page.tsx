@@ -36,6 +36,10 @@ import {
   PromoCodeBox,
   type PromoAppliedState,
 } from "@/components/promos/PromoCodeBox";
+import {
+  SponsoredTrackerCard,
+  trackSponsoredClick,
+} from "@/components/marketplace/SponsoredTrackerCard";
 
 interface StoreProduct {
   id: string;
@@ -53,12 +57,15 @@ interface StoreProduct {
   warrantyMonths: number;
   shippingFee: number;
   sector: { id: string; name: string } | null;
+  isSponsored?: boolean;
+  sponsoredCampaignId?: string | null;
   business: {
     id: string;
     name: string;
     city: string;
     state: string;
     servicePincodes: string[];
+    partnerBadgeLabel?: string;
   } | null;
 }
 
@@ -219,6 +226,9 @@ export default function CustomerProductsStorefrontPage() {
 
   function addToCart(product: StoreProduct) {
     if (product.stockQty <= 0) return;
+    if (product.isSponsored && product.sponsoredCampaignId) {
+      trackSponsoredClick(product.sponsoredCampaignId);
+    }
     setCart((prev) => {
       const idx = prev.findIndex((c) => c.product.id === product.id);
       if (idx >= 0) {
@@ -501,9 +511,14 @@ export default function CustomerProductsStorefrontPage() {
               prod.compareAtPrice > 0 && prod.compareAtPrice > prod.price;
 
             return (
-              <div
+              <SponsoredTrackerCard
                 key={prod.id}
-                className="flex flex-col justify-between overflow-hidden border border-[#09090b] bg-white transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_#09090b]"
+                campaignId={prod.isSponsored ? prod.sponsoredCampaignId : null}
+                className={`flex flex-col justify-between overflow-hidden bg-white transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 ${
+                  prod.isSponsored
+                    ? "border-2 border-[#09090b] shadow-[4px_4px_0px_#b3fc00] hover:shadow-[6px_6px_0px_#b3fc00]"
+                    : "border border-[#09090b] hover:shadow-[5px_5px_0px_#09090b]"
+                }`}
               >
                 <div>
                   {prod.imageUrl ? (
@@ -522,10 +537,22 @@ export default function CustomerProductsStorefrontPage() {
                   )}
 
                   <div className="p-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="border border-[#09090b] bg-[#f7ffe6] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#121900]">
-                        {prod.sector?.name || prod.category || "General"}
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {prod.isSponsored && (
+                          <span className="border border-[#09090b] bg-[#b3fc00] px-2 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider text-[#09090b]">
+                            SPONSORED
+                          </span>
+                        )}
+                        <span className="border border-[#09090b] bg-[#f7ffe6] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#121900]">
+                          {prod.sector?.name || prod.category || "General"}
+                        </span>
+                        {prod.business?.partnerBadgeLabel && (
+                          <span className="border border-[#09090b] bg-[#09090b] px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase text-[#b3fc00]">
+                            {prod.business.partnerBadgeLabel}
+                          </span>
+                        )}
+                      </div>
                       <span className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[10px] font-bold text-[#364c00]">
                         {prod.stockQty} IN STOCK
                       </span>
@@ -616,7 +643,7 @@ export default function CustomerProductsStorefrontPage() {
                     </button>
                   )}
                 </div>
-              </div>
+              </SponsoredTrackerCard>
             );
           })}
         </div>

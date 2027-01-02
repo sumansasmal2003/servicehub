@@ -54,10 +54,14 @@ function resolveSafeRedirectForRole(
     return nextParam;
   }
 
-  if (role === "customer" && nextPathOnly.startsWith("/store/")) {
+  if (
+    role === "customer" &&
+    (nextPathOnly.startsWith("/store/") ||
+      nextPathOnly === "/explore" ||
+      nextPathOnly.startsWith("/explore/"))
+  ) {
     return nextParam;
   }
-
 
   return fallback;
 }

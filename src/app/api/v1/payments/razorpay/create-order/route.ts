@@ -11,9 +11,19 @@ import { Order } from "@/models/Order";
 import { Booking } from "@/models/Booking";
 import { Business } from "@/models/Business";
 import { AmcSubscription } from "@/models/AmcSubscription";
+import { SponsoredCampaign } from "@/models/SponsoredCampaign";
+import { BusinessSubscription } from "@/models/BusinessSubscription";
 
 const createOrderSchema = z.object({
-  targetType: z.enum(["invoice", "order", "order_group", "booking", "amc_subscription"]),
+  targetType: z.enum([
+    "invoice",
+    "order",
+    "order_group",
+    "booking",
+    "amc_subscription",
+    "sponsored_campaign",
+    "business_subscription",
+  ]),
   targetId: z.string().trim().optional().default(""),
   orderGroupId: z.string().trim().optional().default(""),
   payToken: z.string().trim().optional().default(""),
@@ -179,7 +189,9 @@ export async function POST(request: Request) {
         if (sub.paymentStatus === "paid") {
           return fail("This AMC contract is already paid.", 400);
         }
-        const biz = await Business.findById(sub.businessId).select("name").lean();
+        const biz = await Business.findById(sub.businessId)
+          .select("name")
+          .lean();
         businessId = sub.businessId;
         businessName = biz?.name || "ServiceHub Provider";
         customerId = sub.customerId;
@@ -187,8 +199,107 @@ export async function POST(request: Request) {
         payableInr = round2(Number(sub.pricing?.grandTotal || 0));
         receiptPrefix = sub.subscriptionNumber;
         description = `AMC ${sub.subscriptionNumber} · ${sub.planSnapshot.title}`;
-      }
- else {
+      } else if (parsed.targetType === "sponsored_campaign") {
+        if (
+          !session ||
+          !["business_owner", "admin", "super_admin"].includes(session.role)
+        ) {
+          return fail(
+            "Business owner sign-in required to pay for a Sponsored Listing.",
+            401
+          );
+        }
+
+        const campaign = await SponsoredCampaign.findById(
+          resolvedTargetId
+        ).lean();
+        if (!campaign) return fail("Sponsored campaign not found.", 404);
+        if (campaign.paymentStatus === "paid") {
+          return fail("This Sponsored Listing campaign is already paid.", 400);
+        }
+        if (campaign.status !== "pending_payment") {
+          return fail(
+            `Campaign cannot be paid from status "${campaign.status}".`,
+            400
+          );
+        }
+
+        const biz = await Business.findById(campaign.businessId)
+          .select("name ownerId contactEmail contactPhone isActive kyc.status")
+          .lean();
+        if (!biz) return fail("Business not found.", 404);
+
+        const isAdmin =
+          session.role === "admin" || session.role === "super_admin";
+        if (!isAdmin && biz.ownerId.toString() !== session.userId) {
+          return fail("Unauthorized to pay for this campaign.", 403);
+        }
+        if (!biz.isActive || biz.kyc?.status !== "approved") {
+          return fail(
+            "Business must be active and KYC-approved to activate a Sponsored Listing.",
+            403
+          );
+        }
+
+        businessId = biz._id;
+        businessName = process.env.NEXT_PUBLIC_APP_NAME || "ServiceHub Ads";
+        customerId = new mongoose.Types.ObjectId(session.userId);
+        payerName = biz.name || payerName;
+        payerEmail = biz.contactEmail || payerEmail;
+        payerPhone = biz.contactPhone || "";
+        payableInr = round2(Number(campaign.grandTotal || 0));
+        receiptPrefix = campaign.campaignNumber;
+        description = `${campaign.durationDays}d Boost · ${campaign.targetTitleSnapshot}`;
+      } else if (parsed.targetType === "business_subscription") {
+        if (
+          !session ||
+          !["business_owner", "admin", "super_admin"].includes(session.role)
+        ) {
+          return fail(
+            "Business owner sign-in required to pay for a Pro Seller plan.",
+            401
+          );
+        }
+
+        const sub = await BusinessSubscription.findById(
+          resolvedTargetId
+        ).lean();
+        if (!sub) return fail("Subscription order not found.", 404);
+        if (sub.paymentStatus === "paid") {
+          return fail("This subscription order is already paid.", 400);
+        }
+        if (sub.status !== "pending_payment") {
+          return fail(
+            `Subscription cannot be paid from status "${sub.status}".`,
+            400
+          );
+        }
+
+        const biz = await Business.findById(sub.businessId)
+          .select("name ownerId contactEmail contactPhone isActive")
+          .lean();
+        if (!biz) return fail("Business not found.", 404);
+
+        const isAdmin =
+          session.role === "admin" || session.role === "super_admin";
+        if (!isAdmin && biz.ownerId.toString() !== session.userId) {
+          return fail("Unauthorized to pay for this subscription.", 403);
+        }
+        if (!biz.isActive) {
+          return fail("Suspended businesses cannot activate paid plans.", 403);
+        }
+
+        businessId = biz._id;
+        businessName =
+          process.env.NEXT_PUBLIC_APP_NAME || "ServiceHub Pro Plans";
+        customerId = new mongoose.Types.ObjectId(session.userId);
+        payerName = biz.name || payerName;
+        payerEmail = biz.contactEmail || payerEmail;
+        payerPhone = biz.contactPhone || "";
+        payableInr = round2(Number(sub.grandTotal || 0));
+        receiptPrefix = sub.subscriptionNumber;
+        description = `${sub.planName} (${sub.billingCycle}) · ${biz.name}`;
+      } else {
         // booking (full or advance online payment)
         if (!session || session.role !== "customer") {
           return fail("Customer sign-in required to pay for a booking.", 401);

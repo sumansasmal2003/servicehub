@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
+  ArrowUpRight,
   BarChart3,
   Bike,
   Building2,
   CheckCircle2,
   Clock,
+  Crown,
   Download,
   FileSpreadsheet,
   IndianRupee,
@@ -15,7 +18,9 @@ import {
   Layers,
   Loader2,
   RefreshCw,
+  Rocket,
   Smartphone,
+  TrendingUp,
   Wallet,
   Wrench,
   X,
@@ -26,6 +31,20 @@ import {
   type DropdownOption,
 } from "@/components/ui/AnimatedDropdown";
 
+interface GrowthRevenueBreakdown {
+  sponsoredAdTaxable: number;
+  sponsoredAdGst: number;
+  sponsoredAdGross: number;
+  sponsoredAdCount: number;
+  activeSponsoredCount: number;
+  subscriptionTaxable: number;
+  subscriptionGst: number;
+  subscriptionGross: number;
+  subscriptionPaidCount: number;
+  activePaidSubscribers: number;
+  estimatedMrr: number;
+}
+
 interface AnalyticsData {
   serviceGmv: number;
   orderGmv: number;
@@ -33,6 +52,8 @@ interface AnalyticsData {
   serviceCommission: number;
   orderCommission: number;
   totalPlatformRevenue: number;
+  combinedPlatformRevenue?: number;
+  growthRevenue?: GrowthRevenueBreakdown;
   completedBookingsCount: number;
   deliveredOrdersCount: number;
   heldWalletLiability: number;
@@ -296,6 +317,10 @@ export default function AdminPayoutsFinancePage() {
     ...(analytics?.sectorRevenue.map((s) => s.gmv) ?? [1])
   );
 
+  const growth = analytics?.growthRevenue;
+  const combinedRev =
+    analytics?.combinedPlatformRevenue ?? analytics?.totalPlatformRevenue ?? 0;
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -308,8 +333,9 @@ export default function AdminPayoutsFinancePage() {
             Platform Finance &amp; Payouts Queue
           </h1>
           <p className="mt-1 text-sm text-zinc-600">
-            Monitor GMV, commission revenue, held wallets, create NEFT/RazorpayX
-            settlement batches, and dispatch Payout Advice PDFs.
+            Monitor unified platform revenue (Commissions + Sponsored Ads + Pro
+            Plans), held wallets, NEFT/RazorpayX settlement batches, and Payout
+            Advice PDFs.
           </p>
         </div>
 
@@ -340,6 +366,27 @@ export default function AdminPayoutsFinancePage() {
       {analytics && (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="border border-[#09090b] bg-[#09090b] p-5 text-white shadow-[4px_4px_0px_#b3fc00]">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                  Combined Platform Revenue
+                </span>
+                <span className="flex h-8 w-8 items-center justify-center bg-[#b3fc00] text-[#09090b]">
+                  <TrendingUp className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-3 font-mono text-2xl font-extrabold tabular-nums text-[#b3fc00]">
+                ₹{combinedRev.toLocaleString("en-IN")}
+              </p>
+              <p className="mt-1.5 font-mono text-[10px] text-zinc-400">
+                Comm: ₹{analytics.totalPlatformRevenue.toLocaleString("en-IN")}{" "}
+                · Ads: ₹
+                {(growth?.sponsoredAdTaxable ?? 0).toLocaleString("en-IN")} ·
+                Plans: ₹
+                {(growth?.subscriptionTaxable ?? 0).toLocaleString("en-IN")}
+              </p>
+            </div>
+
             <div className="border border-[#09090b] bg-white p-5">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
@@ -357,24 +404,6 @@ export default function AdminPayoutsFinancePage() {
                 {analytics.completedBookingsCount}) · Orders: ₹
                 {analytics.orderGmv.toLocaleString("en-IN")} (
                 {analytics.deliveredOrdersCount})
-              </p>
-            </div>
-
-            <div className="border border-[#09090b] bg-[#09090b] p-5 text-white shadow-[4px_4px_0px_#b3fc00]">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                  Platform Commission
-                </span>
-                <span className="flex h-8 w-8 items-center justify-center bg-[#b3fc00] text-[#09090b]">
-                  <BarChart3 className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="mt-3 font-mono text-2xl font-extrabold tabular-nums text-[#b3fc00]">
-                ₹{analytics.totalPlatformRevenue.toLocaleString("en-IN")}
-              </p>
-              <p className="mt-1.5 font-mono text-[10px] text-zinc-400">
-                Services: ₹{analytics.serviceCommission.toLocaleString("en-IN")}{" "}
-                · Products: ₹{analytics.orderCommission.toLocaleString("en-IN")}
               </p>
             </div>
 
@@ -415,6 +444,89 @@ export default function AdminPayoutsFinancePage() {
                 {analytics.totalPaidOutAmount.toLocaleString("en-IN")} (
                 {analytics.totalPaidOutCount})
               </p>
+            </div>
+          </div>
+
+          {/* Unified Revenue Streams Breakdown (Commission vs Sponsored Ads vs Pro Subscriptions) */}
+          <div className="border border-[#09090b] bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#09090b] bg-[#f5f6f2] px-5 py-3">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-[#486500]" />
+                <h2 className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-950">
+                  Revenue Streams Breakdown (Excl. Wallet Liabilities)
+                </h2>
+              </div>
+              <Link
+                href="/admin/monetization"
+                className="inline-flex items-center gap-1 border border-[#09090b] bg-white px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase text-zinc-950 hover:bg-[#b3fc00]"
+              >
+                Manage Ads &amp; Pro Plans
+                <ArrowUpRight className="h-3 w-3" />
+              </Link>
+            </div>
+
+            <div className="grid divide-y divide-zinc-200 md:grid-cols-3 md:divide-x md:divide-y-0">
+              <div className="p-5">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                    Transaction Commissions
+                  </span>
+                  <span className="border border-zinc-300 bg-[#f5f6f2] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-zinc-700">
+                    SAC 998599
+                  </span>
+                </div>
+                <p className="mt-2 font-mono text-xl font-extrabold tabular-nums text-zinc-950">
+                  ₹{analytics.totalPlatformRevenue.toLocaleString("en-IN")}
+                </p>
+                <p className="mt-1 font-mono text-[10px] text-zinc-600">
+                  Services: ₹
+                  {analytics.serviceCommission.toLocaleString("en-IN")} ·
+                  Products: ₹{analytics.orderCommission.toLocaleString("en-IN")}
+                </p>
+              </div>
+
+              <div className="p-5">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                    <Rocket className="h-3.5 w-3.5 text-[#486500]" />
+                    Sponsored Listings Ads
+                  </span>
+                  <span className="border border-zinc-300 bg-[#f7ffe6] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-[#121900]">
+                    SAC 998365
+                  </span>
+                </div>
+                <p className="mt-2 font-mono text-xl font-extrabold tabular-nums text-zinc-950">
+                  ₹{(growth?.sponsoredAdTaxable ?? 0).toLocaleString("en-IN")}
+                </p>
+                <p className="mt-1 font-mono text-[10px] text-zinc-600">
+                  +₹{(growth?.sponsoredAdGst ?? 0).toLocaleString("en-IN")} GST
+                  (Gross ₹
+                  {(growth?.sponsoredAdGross ?? 0).toLocaleString("en-IN")}) ·{" "}
+                  {growth?.activeSponsoredCount ?? 0} live /{" "}
+                  {growth?.sponsoredAdCount ?? 0} paid
+                </p>
+              </div>
+
+              <div className="p-5">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                    <Crown className="h-3.5 w-3.5 text-[#486500]" />
+                    Pro Seller Subscriptions
+                  </span>
+                  <span className="border border-[#09090b] bg-[#b3fc00] px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase text-[#09090b]">
+                    MRR ₹{(growth?.estimatedMrr ?? 0).toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <p className="mt-2 font-mono text-xl font-extrabold tabular-nums text-zinc-950">
+                  ₹{(growth?.subscriptionTaxable ?? 0).toLocaleString("en-IN")}
+                </p>
+                <p className="mt-1 font-mono text-[10px] text-zinc-600">
+                  +₹{(growth?.subscriptionGst ?? 0).toLocaleString("en-IN")} GST
+                  (Gross ₹
+                  {(growth?.subscriptionGross ?? 0).toLocaleString("en-IN")}) ·{" "}
+                  {growth?.activePaidSubscribers ?? 0} active plans
+                </p>
+              </div>
             </div>
           </div>
 

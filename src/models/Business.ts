@@ -1,10 +1,44 @@
 import mongoose, { Schema, model, models, type Document, type Types } from "mongoose";
 
 export type KycStatus = "pending" | "approved" | "rejected";
+export type SubscriptionPlanCode = "starter" | "pro" | "enterprise";
+export type BusinessSubscriptionState =
+  | "active"
+  | "grace_period"
+  | "expired"
+  | "cancelled";
 
 export interface BusinessGeoPoint {
   type: "Point";
   coordinates: [number, number]; // [longitude, latitude]
+}
+
+export interface IBusinessEntitlements {
+  priorityDispatchAnalytics: boolean;
+  brandedPdf: boolean;
+  boostDiscountPercent: number;
+  monthlyFreeBoosts: number;
+  partnerBadgeLabel: string;
+}
+
+export interface IBusinessSubscriptionSnapshot {
+  planCode: SubscriptionPlanCode;
+  planName: string;
+  status: BusinessSubscriptionState;
+  activeSubscriptionId?: Types.ObjectId | null;
+  commissionRateCap?: number | null;
+  currentPeriodEnd?: Date | null;
+  graceEndsAt?: Date | null;
+  entitlements: IBusinessEntitlements;
+}
+
+export interface IBusinessBranding {
+  logoUrl: string;
+  primaryColor: string;
+  accentColor: string;
+  invoiceTagline: string;
+  signatoryName: string;
+  signatoryTitle: string;
 }
 
 export interface IBusiness extends Document {
@@ -47,6 +81,10 @@ export interface IBusiness extends Document {
     nextQuoteSeq: number;
   };
   commissionOverride?: number | null;
+  manualCommissionOverride?: number | null;
+  manualOverrideLocked?: boolean;
+  subscription?: IBusinessSubscriptionSnapshot;
+  branding?: IBusinessBranding;
   walletBalance: number;
   ratingAvg: number;
   ratingCount: number;
@@ -198,6 +236,57 @@ const BusinessSchema = new Schema<IBusiness>(
       max: 50,
       default: null,
     },
+    manualCommissionOverride: {
+      type: Number,
+      min: 0,
+      max: 50,
+      default: null,
+    },
+    manualOverrideLocked: {
+      type: Boolean,
+      default: false,
+    },
+    subscription: {
+      planCode: {
+        type: String,
+        enum: ["starter", "pro", "enterprise"],
+        default: "starter",
+      },
+      planName: { type: String, trim: true, default: "Starter" },
+      status: {
+        type: String,
+        enum: ["active", "grace_period", "expired", "cancelled"],
+        default: "active",
+      },
+      activeSubscriptionId: {
+        type: Schema.Types.ObjectId,
+        ref: "BusinessSubscription",
+        default: null,
+      },
+      commissionRateCap: {
+        type: Number,
+        min: 0,
+        max: 50,
+        default: null,
+      },
+      currentPeriodEnd: { type: Date, default: null },
+      graceEndsAt: { type: Date, default: null },
+      entitlements: {
+        priorityDispatchAnalytics: { type: Boolean, default: false },
+        brandedPdf: { type: Boolean, default: false },
+        boostDiscountPercent: { type: Number, default: 0, min: 0, max: 50 },
+        monthlyFreeBoosts: { type: Number, default: 0, min: 0 },
+        partnerBadgeLabel: { type: String, trim: true, default: "" },
+      },
+    },
+    branding: {
+      logoUrl: { type: String, trim: true, default: "", maxlength: 500 },
+      primaryColor: { type: String, trim: true, default: "#09090b" },
+      accentColor: { type: String, trim: true, default: "#b3fc00" },
+      invoiceTagline: { type: String, trim: true, default: "", maxlength: 120 },
+      signatoryName: { type: String, trim: true, default: "", maxlength: 80 },
+      signatoryTitle: { type: String, trim: true, default: "", maxlength: 80 },
+    },
     walletBalance: {
       type: Number,
       default: 0,
@@ -236,6 +325,7 @@ const BusinessSchema = new Schema<IBusiness>(
 
 BusinessSchema.index({ storeLocation: "2dsphere" }, { sparse: true });
 BusinessSchema.index({ isActive: 1, "kyc.status": 1, sectorId: 1 });
+BusinessSchema.index({ "subscription.planCode": 1, "subscription.status": 1 });
 
 export const Business =
   (models.Business as mongoose.Model<IBusiness>) ||

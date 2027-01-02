@@ -35,7 +35,7 @@ export function BusinessPortalShell({
 
   const isSuspended = activeBusiness?.isActive === false;
 
-    const navItems: NavItem[] = activeBusiness
+  const navItems: NavItem[] = activeBusiness
     ? [
         {
           label: "Workspace Overview",
@@ -71,6 +71,18 @@ export function BusinessPortalShell({
           label: "Products & Orders",
           href: `/business/${activeBusiness.id}/products`,
           icon: "products",
+        },
+        {
+          label: "Promotions & Boosts",
+          href: `/business/${activeBusiness.id}/promotions`,
+          icon: "analytics",
+          badge: "ADS",
+        },
+        {
+          label: "Pro Plan & Analytics",
+          href: `/business/${activeBusiness.id}/subscription`,
+          icon: "store",
+          badge: "PRO",
         },
         {
           label: "Reviews & Ratings",
@@ -118,22 +130,20 @@ export function BusinessPortalShell({
           icon: "shield",
         },
         {
-          label: "Business Settings",
-          href: `/business/${activeBusiness.id}/settings`,
-          icon: "settings",
-        },
-        {
           label: "Warranty Claims",
           href: `/business/${activeBusiness.id}/warranty`,
           icon: "shield",
         },
-
+        {
+          label: "Business Settings",
+          href: `/business/${activeBusiness.id}/settings`,
+          icon: "settings",
+        },
       ]
     : [
         { label: "All Businesses", href: "/business", icon: "businesses" },
         { label: "Register Business", href: "/business/new", icon: "dashboard" },
       ];
-
 
   return (
     <PortalShell

@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -9,21 +16,28 @@ import {
   BadgeCheck,
   Banknote,
   Calendar,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   CreditCard,
+  Download,
   Eye,
   EyeOff,
   KeyRound,
   LayoutDashboard,
+  Link2,
   Loader2,
   Lock,
   Mail,
   MapPin,
+  MessageCircle,
   Minus,
   Package,
   Phone,
   Plus,
+  QrCode,
+  Share2,
   ShieldCheck,
   ShoppingCart,
   Star,
@@ -37,6 +51,15 @@ import {
   AddressLocationPicker,
   type ShippingAddressValue,
 } from "@/components/location/AddressLocationPicker";
+import {
+  buildWhatsAppShareUrl,
+  copyTextSafely,
+  downloadBrandedQrPosterPng,
+  downloadRawQrPng,
+  StorefrontQrPreview,
+  trackStorefrontEvent,
+  type ShareChannel,
+} from "@/components/store/StorefrontQrPoster";
 
 interface StorefrontBusiness {
   id: string;
@@ -58,6 +81,7 @@ interface StorefrontBusiness {
   ratingAvg: number;
   ratingCount: number;
   isGstRegistered: boolean;
+  partnerBadgeLabel?: string;
   sector: { id: string; name: string; slug: string } | null;
 }
 
@@ -66,6 +90,7 @@ interface StorefrontService {
   title: string;
   description: string;
   category: string;
+  pricingType?: "fixed" | "hourly" | "quote" | string;
   price: number;
   taxRate: number;
   durationMinutes: number;
@@ -151,6 +176,16 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
     useState<StorefrontService | null>(null);
   const [notice, setNotice] = useState("");
 
+  // Share & QR Modal State
+  const [origin, setOrigin] = useState("");
+  const [canNativeShare, setCanNativeShare] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [qrDownloading, setQrDownloading] = useState<"poster" | "raw" | null>(
+    null
+  );
+  const viewTrackedSlugRef = useRef<string | null>(null);
+
   // Customer Auth Gate Modal
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pendingIntent, setPendingIntent] = useState<PendingIntent>(null);
@@ -182,6 +217,13 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
   const [bookingNotes, setBookingNotes] = useState("");
   const [bookingBusy, setBookingBusy] = useState(false);
   const [bookingError, setBookingError] = useState("");
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+    setCanNativeShare(
+      typeof navigator !== "undefined" && typeof navigator.share === "function"
+    );
+  }, []);
 
   const loadStorefront = useCallback(async () => {
     setLoading(true);
@@ -215,6 +257,14 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
     loadStorefront();
   }, [loadStorefront]);
 
+  // Fire a single deduplicated storefront view event once the storefront loads
+  useEffect(() => {
+    if (!business?.slug) return;
+    if (viewTrackedSlugRef.current === business.slug) return;
+    viewTrackedSlugRef.current = business.slug;
+    trackStorefrontEvent(business.slug, { eventType: "view" });
+  }, [business?.slug]);
+
   // Auto-connect authenticated customer into this business's Client Portal CRM
   const connectCustomerToBusiness = useCallback(async () => {
     try {
@@ -234,6 +284,81 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
 
   const isCustomerSignedIn =
     viewer.authenticated && viewer.role === "customer";
+
+  const canonicalStoreUrl = business
+    ? origin
+      ? `${origin}/store/${business.slug}`
+      : `/store/${business.slug}`
+    : "";
+
+  function recordShare(channel: ShareChannel) {
+    if (!business?.slug) return;
+    trackStorefrontEvent(business.slug, { eventType: "share", channel });
+  }
+
+  async function handleCopyStoreUrl() {
+    if (!canonicalStoreUrl) return;
+    const ok = await copyTextSafely(canonicalStoreUrl);
+    if (!ok) return;
+    setShareCopied(true);
+    recordShare("copy_link");
+    setTimeout(() => setShareCopied(false), 2000);
+  }
+
+  function handleWhatsAppShare() {
+    if (!business || !canonicalStoreUrl) return;
+    const waUrl = buildWhatsAppShareUrl({
+      businessName: business.name,
+      sectorName: business.sector?.name,
+      city: business.address.city,
+      storeUrl: canonicalStoreUrl,
+    });
+    recordShare("whatsapp");
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function handleNativeShare() {
+    if (!business || !canonicalStoreUrl || !navigator.share) return;
+    try {
+      await navigator.share({
+        title: `${business.name} — Verified Services & Store`,
+        text: `Book verified services or shop genuine parts from ${business.name} in ${business.address.city}.`,
+        url: canonicalStoreUrl,
+      });
+      recordShare("native_share");
+    } catch {
+      // user dismissed share sheet
+    }
+  }
+
+  async function handleDownloadPoster() {
+    if (!business || !origin || qrDownloading) return;
+    setQrDownloading("poster");
+    try {
+      await downloadBrandedQrPosterPng({
+        storeUrl: canonicalStoreUrl,
+        slug: business.slug,
+        businessName: business.name,
+        sectorName: business.sector?.name,
+        city: business.address.city,
+        partnerBadgeLabel: business.partnerBadgeLabel || "",
+      });
+      recordShare("qr_download");
+    } finally {
+      setQrDownloading(null);
+    }
+  }
+
+  async function handleDownloadRawQr() {
+    if (!business || !origin || qrDownloading) return;
+    setQrDownloading("raw");
+    try {
+      await downloadRawQrPng(canonicalStoreUrl, business.slug);
+      recordShare("qr_download");
+    } finally {
+      setQrDownloading(null);
+    }
+  }
 
   // Cart Calculations
   const cartSummary = useMemo(() => {
@@ -625,12 +750,20 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
             {notFoundMsg ||
               "This business website does not exist or is awaiting verification."}
           </p>
-          <Link
-            href="/"
-            className="mt-6 inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-5 py-2.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300]"
-          >
-            Back to ServiceHub
-          </Link>
+          <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+            <Link
+              href="/explore"
+              className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-5 py-2.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300]"
+            >
+              Explore Directory
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-zinc-950 hover:bg-[#f7ffe6]"
+            >
+              Home
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -661,6 +794,11 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                   {business.name}
                 </span>
                 <BadgeCheck className="h-4 w-4 shrink-0 text-[#486500]" />
+                {business.partnerBadgeLabel && (
+                  <span className="hidden border border-[#09090b] bg-[#b3fc00] px-1.5 py-0.5 font-mono text-[9px] font-black uppercase text-[#09090b] sm:inline-block">
+                    {business.partnerBadgeLabel}
+                  </span>
+                )}
               </div>
               <p className="truncate font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                 {business.sector?.name || "Verified Business"} ·{" "}
@@ -669,7 +807,7 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
             </div>
           </div>
 
-          <nav className="hidden items-center gap-7 font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-600 md:flex">
+          <nav className="hidden items-center gap-6 font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-600 lg:flex">
             {services.length > 0 && (
               <a href="#services" className="hover:text-[#09090b]">
                 Services ({services.length})
@@ -688,7 +826,17 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              aria-label="Share storefront link or QR code"
+              className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
+            >
+              <Share2 className="h-3.5 w-3.5 text-[#486500]" />
+              <span className="hidden sm:inline">Share</span>
+            </button>
+
             {isCustomerSignedIn ? (
               <Link
                 href="/customer/orders"
@@ -701,9 +849,9 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
               <button
                 type="button"
                 onClick={() => openAuthGate(null)}
-                className="border border-[#09090b] bg-white px-3.5 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
+                className="border border-[#09090b] bg-white px-3 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
               >
-                Customer Sign In
+                Sign In
               </button>
             )}
 
@@ -768,8 +916,13 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                 <ShieldCheck className="h-3.5 w-3.5" />
                 KYC Verified Business
               </span>
+              {business.partnerBadgeLabel && (
+                <span className="border-2 border-[#09090b] bg-[#09090b] px-3 py-1 font-mono text-[10px] font-black uppercase tracking-wider text-[#b3fc00]">
+                  {business.partnerBadgeLabel}
+                </span>
+              )}
               {business.isGstRegistered && (
-                <span className="border border-[#09090b] bg-[#09090b] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#b3fc00]">
+                <span className="border border-[#09090b] bg-[#f7ffe6] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#121900]">
                   GST Billing Ready
                 </span>
               )}
@@ -823,6 +976,14 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                   {business.contactPhone}
                 </a>
               )}
+              <button
+                type="button"
+                onClick={() => setShareModalOpen(true)}
+                className="inline-flex items-center gap-2 border border-[#09090b] bg-[#f5f6f2] px-4 py-3 font-mono text-xs font-extrabold uppercase text-zinc-950 hover:bg-[#b3fc00]"
+              >
+                <QrCode className="h-4 w-4 text-[#486500]" />
+                Share / QR
+              </button>
             </div>
           </div>
 
@@ -913,58 +1074,71 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
           </div>
 
           <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((srv) => (
-              <div
-                key={srv.id}
-                className="flex flex-col justify-between border border-[#09090b] bg-white transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_#09090b]"
-              >
-                <div className="p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="border border-[#09090b] bg-[#f7ffe6] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#121900]">
-                      {srv.category}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-zinc-600">
-                      <Clock className="h-3 w-3 text-[#486500]" />~
-                      {srv.durationMinutes} min
-                    </span>
+            {services.map((srv) => {
+              const isQuote = srv.pricingType === "quote";
+              return (
+                <div
+                  key={srv.id}
+                  className="flex flex-col justify-between border border-[#09090b] bg-white transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_#09090b]"
+                >
+                  <div className="p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="border border-[#09090b] bg-[#f7ffe6] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#121900]">
+                        {srv.category}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-zinc-600">
+                        <Clock className="h-3 w-3 text-[#486500]" />~
+                        {srv.durationMinutes} min
+                      </span>
+                    </div>
+
+                    <h3 className="mt-3.5 text-base font-extrabold text-zinc-950">
+                      {srv.title}
+                    </h3>
+                    {srv.description && (
+                      <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-zinc-600">
+                        {srv.description}
+                      </p>
+                    )}
+                    {srv.warrantyDays > 0 && (
+                      <p className="mt-3 inline-flex items-center gap-1 border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#364c00]">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        {srv.warrantyDays}-day service warranty
+                      </p>
+                    )}
                   </div>
 
-                  <h3 className="mt-3.5 text-base font-extrabold text-zinc-950">
-                    {srv.title}
-                  </h3>
-                  {srv.description && (
-                    <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-zinc-600">
-                      {srv.description}
-                    </p>
-                  )}
-                  {srv.warrantyDays > 0 && (
-                    <p className="mt-3 inline-flex items-center gap-1 border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#364c00]">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      {srv.warrantyDays}-day service warranty
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between border-t border-zinc-200 bg-[#f5f6f2] px-5 py-3.5">
-                  <div>
-                    <p className="font-mono text-lg font-extrabold text-zinc-950">
-                      ₹{srv.price.toLocaleString("en-IN")}
-                    </p>
-                    <p className="font-mono text-[10px] uppercase text-zinc-500">
-                      Base · +{srv.taxRate}% GST
-                    </p>
+                  <div className="flex items-center justify-between border-t border-zinc-200 bg-[#f5f6f2] px-5 py-3.5">
+                    <div>
+                      <p className="font-mono text-lg font-extrabold text-zinc-950">
+                        {isQuote
+                          ? "QUOTE"
+                          : `₹${srv.price.toLocaleString("en-IN")}`}
+                      </p>
+                      <p className="font-mono text-[10px] uppercase text-zinc-500">
+                        {isQuote
+                          ? "Inspection / custom quote"
+                          : srv.pricingType === "hourly"
+                          ? srv.taxRate > 0
+                            ? `Per hour · +${srv.taxRate}% GST`
+                            : "Per hour"
+                          : srv.taxRate > 0
+                          ? `Base · +${srv.taxRate}% GST`
+                          : "Fixed base price"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRequestBookService(srv)}
+                      className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2 font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300]"
+                    >
+                      {isQuote ? "Request Quote" : "Book Now"}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleRequestBookService(srv)}
-                    className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2 font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300]"
-                  >
-                    Book Now
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -1137,40 +1311,53 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
             {reviews.map((rev) => (
               <div
                 key={rev.id}
-                className="border border-[#09090b] bg-white p-5 transition-shadow hover:shadow-[4px_4px_0px_#09090b]"
+                className="flex flex-col justify-between border border-[#09090b] bg-white p-5 transition-shadow hover:shadow-[4px_4px_0px_#09090b]"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-extrabold text-zinc-950">
-                    {rev.customerName}
-                  </p>
-                  <div className="flex items-center gap-0.5">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star
-                        key={s}
-                        className={`h-3.5 w-3.5 ${
-                          s <= rev.rating
-                            ? "fill-amber-400 text-amber-500"
-                            : "text-zinc-300"
-                        }`}
-                      />
-                    ))}
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-extrabold text-zinc-950">
+                      {rev.customerName}
+                    </p>
+                    <div className="flex items-center gap-0.5">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          className={`h-3.5 w-3.5 ${
+                            s <= rev.rating
+                              ? "fill-amber-400 text-amber-500"
+                              : "text-zinc-300"
+                          }`}
+                        />
+                      ))}
+                    </div>
                   </div>
+                  {rev.comment && (
+                    <p className="mt-2.5 text-xs leading-relaxed text-zinc-700">
+                      &ldquo;{rev.comment}&rdquo;
+                    </p>
+                  )}
+                  {rev.tags.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {rev.tags.map((t) => (
+                        <span
+                          key={t}
+                          className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-zinc-800"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                {rev.comment && (
-                  <p className="mt-2.5 text-xs leading-relaxed text-zinc-700">
-                    &ldquo;{rev.comment}&rdquo;
-                  </p>
-                )}
-                {rev.tags.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {rev.tags.map((t) => (
-                      <span
-                        key={t}
-                        className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-zinc-800"
-                      >
-                        {t}
-                      </span>
-                    ))}
+
+                {rev.businessReply && (
+                  <div className="mt-4 border-l-2 border-[#09090b] bg-[#f7ffe6] p-3 text-xs">
+                    <p className="font-mono text-[9px] font-extrabold uppercase tracking-wider text-[#364c00]">
+                      Reply from {business.name}
+                    </p>
+                    <p className="mt-1 leading-relaxed text-zinc-800">
+                      {rev.businessReply}
+                    </p>
                   </div>
                 )}
               </div>
@@ -1218,17 +1405,164 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
             </div>
           </div>
 
-          <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-            Powered by{" "}
+          <div className="flex flex-col items-start gap-2 sm:items-end">
             <Link
-              href="/"
-              className="font-extrabold text-[#b3fc00] hover:underline"
+              href="/explore"
+              className="font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-300 underline decoration-[#b3fc00] underline-offset-4 hover:text-[#b3fc00]"
             >
-              SERVICEHUB
+              Explore All Verified Businesses →
             </Link>
-          </p>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+              Powered by{" "}
+              <Link
+                href="/"
+                className="font-extrabold text-[#b3fc00] hover:underline"
+              >
+                SERVICEHUB
+              </Link>
+            </p>
+          </div>
         </div>
       </footer>
+
+      {/* Share & QR Code Modal */}
+      <AnimatePresence>
+        {shareModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShareModalOpen(false)}
+              className="fixed inset-0 bg-zinc-950/75"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.98, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.98, y: 10 }}
+              className="relative z-10 w-full max-w-md overflow-hidden border-2 border-[#09090b] bg-white shadow-[8px_8px_0px_#b3fc00]"
+            >
+              <div className="flex items-start justify-between gap-3 border-b-2 border-[#b3fc00] bg-[#09090b] px-5 py-4 text-white">
+                <div>
+                  <span className="inline-block bg-[#b3fc00] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#09090b]">
+                    SHARE STOREFRONT
+                  </span>
+                  <h2 className="mt-1.5 text-base font-extrabold text-white">
+                    {business.name}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShareModalOpen(false)}
+                  className="border border-zinc-700 bg-zinc-900 p-1.5 text-zinc-300 hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-4 p-5">
+                {/* QR Preview */}
+                <div className="flex flex-col items-center border border-[#09090b] bg-[#f5f6f2] p-4 text-center">
+                  <div className="border-2 border-[#09090b] bg-white p-2.5 shadow-[4px_4px_0px_#b3fc00]">
+                    {origin ? (
+                      <StorefrontQrPreview url={canonicalStoreUrl} size={160} />
+                    ) : (
+                      <div className="flex h-[160px] w-[160px] items-center justify-center">
+                        <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
+                      </div>
+                    )}
+                  </div>
+                  <p className="mt-2.5 font-mono text-[10px] font-bold uppercase text-zinc-600">
+                    Scan to open {business.name} on any phone
+                  </p>
+                </div>
+
+                {/* Copy URL Field */}
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#486500]" />
+                    <input
+                      type="text"
+                      readOnly
+                      value={canonicalStoreUrl}
+                      onFocus={(e) => e.currentTarget.select()}
+                      className="w-full border border-[#09090b] bg-[#f5f6f2] py-2 pl-9 pr-3 font-mono text-xs font-bold text-zinc-950 focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyStoreUrl}
+                    className="inline-flex shrink-0 items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300]"
+                  >
+                    {shareCopied ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 stroke-[3]" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        Copy
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {/* Share & Download Actions */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleWhatsAppShare}
+                    className="inline-flex items-center justify-center gap-1.5 border border-[#09090b] bg-[#09090b] px-3 py-2.5 font-mono text-[11px] font-extrabold uppercase text-[#b3fc00] hover:bg-zinc-800"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    WhatsApp
+                  </button>
+
+                  {canNativeShare ? (
+                    <button
+                      type="button"
+                      onClick={handleNativeShare}
+                      className="inline-flex items-center justify-center gap-1.5 border border-[#09090b] bg-white px-3 py-2.5 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                      Share...
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!origin || Boolean(qrDownloading)}
+                      onClick={handleDownloadRawQr}
+                      className="inline-flex items-center justify-center gap-1.5 border border-[#09090b] bg-white px-3 py-2.5 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6] disabled:opacity-50"
+                    >
+                      {qrDownloading === "raw" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <QrCode className="h-3.5 w-3.5 text-[#486500]" />
+                      )}
+                      Raw QR PNG
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!origin || Boolean(qrDownloading)}
+                  onClick={handleDownloadPoster}
+                  className="flex w-full items-center justify-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2.5 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:opacity-50"
+                >
+                  {qrDownloading === "poster" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  Download Branded QR Poster (PNG)
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Cart & GPS Checkout Drawer */}
       <AnimatePresence>
@@ -1496,8 +1830,10 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                     BOOK SERVICE · {business.name}
                   </p>
                   <h2 className="mt-1 text-lg font-extrabold text-white">
-                    {bookingService.title} — ₹
-                    {bookingService.price.toLocaleString("en-IN")}
+                    {bookingService.title} —{" "}
+                    {bookingService.pricingType === "quote"
+                      ? "Custom Quote / Inspection"
+                      : `₹${bookingService.price.toLocaleString("en-IN")}`}
                   </h2>
                 </div>
                 <button
@@ -1510,6 +1846,14 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
               </div>
 
               <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                {bookingService.pricingType === "quote" && (
+                  <div className="border border-[#09090b] bg-[#f7ffe6] p-3 text-xs text-[#121900]">
+                    <strong>Quote-Gated Booking:</strong> {business.name} will
+                    send you an itemized PDF quotation for approval before
+                    dispatching a technician.
+                  </div>
+                )}
+
                 {bookingError && (
                   <div className="flex items-start gap-2 border border-red-600 bg-red-50 p-3 text-xs font-semibold text-red-700">
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -1589,7 +1933,9 @@ export function PublicStorefrontClient({ slug }: { slug: string }) {
                   {bookingBusy && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   )}
-                  Confirm Booking
+                  {bookingService.pricingType === "quote"
+                    ? "Request Inspection"
+                    : "Confirm Booking"}
                 </button>
               </div>
             </motion.form>

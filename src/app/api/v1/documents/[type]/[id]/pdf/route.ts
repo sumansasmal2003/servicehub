@@ -3,7 +3,10 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { fail, handleApiError } from "@/lib/api-response";
-import { generateBillingPdf } from "@/lib/pdf-generator";
+import {
+  generateBillingPdf,
+  resolvePdfBrandingForBusiness,
+} from "@/lib/pdf-generator";
 import { Quotation } from "@/models/Quotation";
 import { Invoice } from "@/models/Invoice";
 import { Business } from "@/models/Business";
@@ -17,7 +20,10 @@ export async function GET(
     if (!session) return fail("Authentication required.", 401);
 
     const { type, id } = await context.params;
-    if ((type !== "invoice" && type !== "quotation") || !mongoose.Types.ObjectId.isValid(id)) {
+    if (
+      (type !== "invoice" && type !== "quotation") ||
+      !mongoose.Types.ObjectId.isValid(id)
+    ) {
       return fail("Invalid document request.", 400);
     }
 
@@ -36,7 +42,8 @@ export async function GET(
         (session.role === "customer" &&
           (quote.customerSnapshot.email || "").trim().toLowerCase() ===
             session.email.trim().toLowerCase());
-      const isAdmin = session.role === "super_admin" || session.role === "admin";
+      const isAdmin =
+        session.role === "super_admin" || session.role === "admin";
 
       if (!isOwner && !isCustomer && !isAdmin) {
         return fail("Access denied.", 403);
@@ -58,6 +65,7 @@ export async function GET(
           address: bizAddr,
           gstNumber: business.kyc.gstNumber,
         },
+        branding: resolvePdfBrandingForBusiness(business),
         customer: quote.customerSnapshot,
         lineItems: quote.lineItems,
         subtotal: quote.subtotal,
@@ -89,8 +97,10 @@ export async function GET(
     const isCustomer =
       invoice.customerUserId?.toString() === session.userId ||
       (session.role === "customer" &&
-        invoice.customerSnapshot.email.toLowerCase() === session.email.toLowerCase());
-    const isAdmin = session.role === "super_admin" || session.role === "admin";
+        invoice.customerSnapshot.email.toLowerCase() ===
+          session.email.toLowerCase());
+    const isAdmin =
+      session.role === "super_admin" || session.role === "admin";
 
     if (!isOwner && !isCustomer && !isAdmin) {
       return fail("Access denied.", 403);
@@ -112,6 +122,7 @@ export async function GET(
         address: bizAddr,
         gstNumber: business.kyc.gstNumber,
       },
+      branding: resolvePdfBrandingForBusiness(business),
       customer: invoice.customerSnapshot,
       lineItems: invoice.lineItems,
       subtotal: invoice.subtotal,

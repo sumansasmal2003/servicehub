@@ -17,6 +17,8 @@ import { Business } from "@/models/Business";
 import { TechnicianProfile } from "@/models/TechnicianProfile";
 import { DeliveryPartnerProfile } from "@/models/DeliveryPartnerProfile";
 import { Sector } from "@/models/Sector";
+import { SponsoredCampaign } from "@/models/SponsoredCampaign";
+import { BusinessSubscription } from "@/models/BusinessSubscription";
 import "@/models/User";
 
 const batchActionSchema = z.discriminatedUnion("action", [
@@ -213,6 +215,8 @@ export async function GET(request: Request) {
       });
     }
 
+    const now = new Date();
+
     const [
       payouts,
       bookingAgg,
@@ -225,6 +229,10 @@ export async function GET(request: Request) {
       sectorBookingAgg,
       sectorOrderAgg,
       sectors,
+      sponsoredAgg,
+      activeSponsoredCount,
+      subscriptionAgg,
+      activePaidSubs,
     ] = await Promise.all([
       PayoutRequest.find(query)
         .populate("businessId", "name")
@@ -315,6 +323,41 @@ export async function GET(request: Request) {
         },
       ]),
       Sector.find().select("name").lean(),
+      SponsoredCampaign.aggregate([
+        { $match: { paymentStatus: "paid" } },
+        {
+          $group: {
+            _id: null,
+            taxable: { $sum: "$taxableAmount" },
+            tax: { $sum: "$taxAmount" },
+            gross: { $sum: "$grandTotal" },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      SponsoredCampaign.countDocuments({
+        status: "active",
+        paymentStatus: "paid",
+        endsAt: { $gt: now },
+      }),
+      BusinessSubscription.aggregate([
+        { $match: { paymentStatus: "paid" } },
+        {
+          $group: {
+            _id: null,
+            taxable: { $sum: "$taxableAmount" },
+            tax: { $sum: "$taxAmount" },
+            gross: { $sum: "$grandTotal" },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      BusinessSubscription.find({
+        status: { $in: ["active", "grace_period"] },
+        planCode: { $ne: "starter" },
+      })
+        .select("billingCycle taxableAmount paymentStatus")
+        .lean(),
     ]);
 
     const serviceGmv = round2(bookingAgg[0]?.gmv || 0);
@@ -324,6 +367,32 @@ export async function GET(request: Request) {
     const orderGmv = round2(orderAgg[0]?.gmv || 0);
     const orderCommission = round2(orderAgg[0]?.commission || 0);
     const deliveredOrdersCount = orderAgg[0]?.count || 0;
+
+    const commissionRevenue = round2(serviceCommission + orderCommission);
+
+    const sponsoredAdTaxable = round2(sponsoredAgg[0]?.taxable || 0);
+    const sponsoredAdGst = round2(sponsoredAgg[0]?.tax || 0);
+    const sponsoredAdGross = round2(sponsoredAgg[0]?.gross || 0);
+    const sponsoredAdCount = sponsoredAgg[0]?.count || 0;
+
+    const subscriptionTaxable = round2(subscriptionAgg[0]?.taxable || 0);
+    const subscriptionGst = round2(subscriptionAgg[0]?.tax || 0);
+    const subscriptionGross = round2(subscriptionAgg[0]?.gross || 0);
+    const subscriptionPaidCount = subscriptionAgg[0]?.count || 0;
+
+    let estimatedMrr = 0;
+    for (const sub of activePaidSubs) {
+      if (sub.paymentStatus === "waived") continue;
+      const monthlyEq =
+        sub.billingCycle === "annual"
+          ? round2(Number(sub.taxableAmount || 0) / 12)
+          : round2(Number(sub.taxableAmount || 0));
+      estimatedMrr = round2(estimatedMrr + monthlyEq);
+    }
+
+    const combinedPlatformRevenue = round2(
+      commissionRevenue + sponsoredAdTaxable + subscriptionTaxable
+    );
 
     const heldBusinessWallets = round2(bizWalletAgg[0]?.total || 0);
     const heldTechWallets = round2(techWalletAgg[0]?.total || 0);
@@ -391,7 +460,21 @@ export async function GET(request: Request) {
             totalGmv: round2(serviceGmv + orderGmv),
             serviceCommission,
             orderCommission,
-            totalPlatformRevenue: round2(serviceCommission + orderCommission),
+            totalPlatformRevenue: commissionRevenue,
+            combinedPlatformRevenue,
+            growthRevenue: {
+              sponsoredAdTaxable,
+              sponsoredAdGst,
+              sponsoredAdGross,
+              sponsoredAdCount,
+              activeSponsoredCount,
+              subscriptionTaxable,
+              subscriptionGst,
+              subscriptionGross,
+              subscriptionPaidCount,
+              activePaidSubscribers: activePaidSubs.length,
+              estimatedMrr,
+            },
             completedBookingsCount,
             deliveredOrdersCount,
             heldWalletLiability: round2(

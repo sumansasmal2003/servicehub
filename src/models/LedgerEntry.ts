@@ -18,10 +18,18 @@ export type LedgerCategory =
   | "customer_order_spend"
   | "customer_service_spend"
   | "customer_invoice_payment"
-  | "customer_refund";
+  | "customer_refund"
+  | "sponsored_ad_spend"
+  | "subscription_plan_spend";
 
 export type LedgerStatus = "posted" | "pending" | "reversed";
-export type LedgerSourceType = "order" | "booking" | "invoice" | "payout";
+export type LedgerSourceType =
+  | "order"
+  | "booking"
+  | "invoice"
+  | "payout"
+  | "sponsored_campaign"
+  | "business_subscription";
 
 export interface ILedgerEntry extends Document {
   _id: Types.ObjectId;
@@ -119,6 +127,8 @@ const LedgerEntrySchema = new Schema<ILedgerEntry>(
         "customer_service_spend",
         "customer_invoice_payment",
         "customer_refund",
+        "sponsored_ad_spend",
+        "subscription_plan_spend",
       ],
       required: true,
       index: true,
@@ -135,7 +145,14 @@ const LedgerEntrySchema = new Schema<ILedgerEntry>(
     netAmount: { type: Number, required: true, min: 0 },
     sourceType: {
       type: String,
-      enum: ["order", "booking", "invoice", "payout"],
+      enum: [
+        "order",
+        "booking",
+        "invoice",
+        "payout",
+        "sponsored_campaign",
+        "business_subscription",
+      ],
       required: true,
     },
     sourceId: {

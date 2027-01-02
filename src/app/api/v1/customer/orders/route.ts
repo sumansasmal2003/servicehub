@@ -21,6 +21,8 @@ import {
   type PromoPreviewResult,
 } from "@/lib/promo-engine";
 import { computeProductWarrantyStatus } from "@/lib/warranty-utils";
+import { resolveEffectiveCommissionRate } from "@/lib/monetization-service";
+import { attributeSponsoredConversion } from "@/lib/sponsored-tracking";
 import { ok, fail, handleApiError } from "@/lib/api-response";
 import { Product } from "@/models/Product";
 import { Business } from "@/models/Business";
@@ -689,10 +691,10 @@ export async function POST(request: Request) {
       const groupCouponCode =
         groupCouponDiscount > 0 ? promo.couponCode : "";
 
-      const commissionRate =
-        business.commissionOverride ??
-        sectorCommissionMap.get(business.sectorId.toString()) ??
-        10;
+      const commissionRate = resolveEffectiveCommissionRate(
+        business,
+        sectorCommissionMap.get(business.sectorId.toString()) ?? 10
+      );
       const commissionBase = round2(Math.max(0, subtotal - groupCouponDiscount));
       const platformCommissionAmount = round2(
         (commissionBase * commissionRate) / 100
@@ -844,6 +846,18 @@ export async function POST(request: Request) {
         referralCreditUsed: groupCreditUsed,
         invoiceNumber: invoice.invoiceNumber,
       });
+
+      // Attribute sponsored product conversions if customer clicked a boosted listing within 24h
+      for (const item of orderItems) {
+        sideEffectTasks.push(
+          attributeSponsoredConversion({
+            customerUserId: guard.actor.userId,
+            targetType: "product",
+            targetId: item.productId,
+            revenueAmount: item.lineTotal,
+          })
+        );
+      }
 
       const paymentModeNote = isFullyCoveredByPromos
         ? "PAID VIA PROMO/CREDITS"
