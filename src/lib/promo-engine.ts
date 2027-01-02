@@ -188,12 +188,18 @@ export async function previewCouponAndCredits(
       code: normalizedCode,
       isActive: true,
       $or: [
-        { scope: "platform" },
+        { scope: "platform" as const },
         ...(validBizObjectIds.length > 0
-          ? [{ scope: "business", businessId: { $in: validBizObjectIds } }]
+          ? [
+              {
+                scope: "business" as const,
+                businessId: { $in: validBizObjectIds },
+              },
+            ]
           : []),
       ],
     }).lean();
+
 
     const coupon = (candidates[0] as unknown as ICoupon | undefined) ?? null;
 

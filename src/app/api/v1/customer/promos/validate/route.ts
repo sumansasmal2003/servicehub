@@ -40,21 +40,23 @@ export async function POST(request: Request) {
     const publicCoupons = await Coupon.find({
       isActive: true,
       isPublic: true,
-      applicableTo: { $in: ["all", parsed.targetType] },
-      startsAt: { $lte: now },
+      applicableTo: { $in: ["all" as const, parsed.targetType] },
       $and: [
+        { $or: [{ startsAt: null }, { startsAt: { $lte: now } }] },
         { $or: [{ expiresAt: null }, { expiresAt: { $gte: now } }] },
         {
           $or: [
-            { scope: "platform" },
+            { scope: "platform" as const },
             ...(bizIds.length > 0
-              ? [{ scope: "business", businessId: { $in: bizIds } }]
+              ? [{ scope: "business" as const, businessId: { $in: bizIds } }]
               : []),
           ],
         },
       ],
     })
-      .select("code title discountType discountValue maxDiscountAmount minOrderAmount")
+      .select(
+        "code title discountType discountValue maxDiscountAmount minOrderAmount"
+      )
       .sort({ discountValue: -1 })
       .limit(8)
       .lean();
