@@ -32,6 +32,10 @@ import {
   type ShippingAddressValue,
 } from "@/components/location/AddressLocationPicker";
 import { CustomRazorpayModal } from "@/components/payments/CustomRazorpayModal";
+import {
+  PromoCodeBox,
+  type PromoAppliedState,
+} from "@/components/promos/PromoCodeBox";
 
 interface StoreProduct {
   id: string;
@@ -75,6 +79,15 @@ const EMPTY_SHIPPING: ShippingAddressValue = {
   longitude: null,
 };
 
+const EMPTY_PROMO: PromoAppliedState = {
+  couponCode: "",
+  couponDiscount: 0,
+  applyReferralCredits: false,
+  referralCreditUsed: 0,
+  totalDiscount: 0,
+  finalPayable: 0,
+};
+
 function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
@@ -104,6 +117,7 @@ export default function CustomerProductsStorefrontPage() {
   const [shipping, setShipping] =
     useState<ShippingAddressValue>(EMPTY_SHIPPING);
   const [customerNotes, setCustomerNotes] = useState("");
+  const [promo, setPromo] = useState<PromoAppliedState>(EMPTY_PROMO);
   const [checkingOut, setCheckingOut] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [pendingPayGroupId, setPendingPayGroupId] = useState<string | null>(
@@ -133,6 +147,13 @@ export default function CustomerProductsStorefrontPage() {
       // ignore storage quota errors
     }
   }, [cart, cartHydrated]);
+
+  // Clear stale promo discounts whenever the cart becomes empty
+  useEffect(() => {
+    if (cart.length === 0) {
+      setPromo(EMPTY_PROMO);
+    }
+  }, [cart.length]);
 
   useEffect(() => {
     let active = true;
@@ -266,6 +287,14 @@ export default function CustomerProductsStorefrontPage() {
     return Array.from(map.values());
   }, [cart]);
 
+  const cartBusinessIds = useMemo(
+    () =>
+      vendorGroups
+        .map((g) => g.businessId)
+        .filter((id) => id && id !== "unknown"),
+    [vendorGroups]
+  );
+
   const totalCartItems = cart.reduce((sum, e) => sum + e.quantity, 0);
   const cartSubtotal = round2(
     vendorGroups.reduce((sum, g) => sum + g.subtotal, 0)
@@ -275,6 +304,12 @@ export default function CustomerProductsStorefrontPage() {
     vendorGroups.reduce((sum, g) => sum + g.shippingFee, 0)
   );
   const cartGrandTotal = round2(cartSubtotal + cartTax + cartShipping);
+  const payableTotal = round2(
+    Math.max(
+      0,
+      cartGrandTotal - promo.couponDiscount - promo.referralCreditUsed
+    )
+  );
 
   async function handleCheckout(e: FormEvent) {
     e.preventDefault();
@@ -320,6 +355,8 @@ export default function CustomerProductsStorefrontPage() {
           },
           shippingLatitude: shipping.latitude,
           shippingLongitude: shipping.longitude,
+          couponCode: promo.couponCode,
+          applyReferralCredits: promo.applyReferralCredits,
         }),
       });
       const json = await res.json();
@@ -333,11 +370,14 @@ export default function CustomerProductsStorefrontPage() {
       }
 
       const orderGroupId = String(json.data.orderGroupId || "");
+      const serverPayable = Number(json.data.totalPayable ?? payableTotal);
+
       setCart([]);
+      setPromo(EMPTY_PROMO);
       setCustomerNotes("");
       setCartOpen(false);
 
-      if (paymentMethod === "online" && orderGroupId) {
+      if (paymentMethod === "online" && orderGroupId && serverPayable > 0) {
         setPendingPayGroupId(orderGroupId);
         return;
       }
@@ -350,11 +390,17 @@ export default function CustomerProductsStorefrontPage() {
     }
   }
 
+  const sellerCountLabel = `${vendorGroups.length} Seller${
+    vendorGroups.length === 1 ? "" : "s"
+  }`;
+
   const checkoutButtonLabel = checkingOut
     ? "Creating Order..."
+    : payableTotal === 0
+    ? `Confirm Free Order (${sellerCountLabel})`
     : paymentMethod === "online"
-    ? `Pay ₹${cartGrandTotal.toLocaleString("en-IN")} Online (${vendorGroups.length} Seller${vendorGroups.length === 1 ? "" : "s"})`
-    : `Place COD Order (${vendorGroups.length} Seller${vendorGroups.length === 1 ? "" : "s"})`;
+    ? `Pay ₹${payableTotal.toLocaleString("en-IN")} Online (${sellerCountLabel})`
+    : `Place COD Order · ₹${payableTotal.toLocaleString("en-IN")} (${sellerCountLabel})`;
 
   return (
     <div className="space-y-6">
@@ -691,6 +737,15 @@ export default function CustomerProductsStorefrontPage() {
                       ))}
                     </div>
 
+                    {/* Live Promo Codes & Referral Credits */}
+                    <PromoCodeBox
+                      targetType="products"
+                      businessIds={cartBusinessIds}
+                      subtotal={cartSubtotal}
+                      grossTotal={cartGrandTotal}
+                      onChange={setPromo}
+                    />
+
                     {/* Checkout Form with Smart Location Picker */}
                     <form
                       id="checkout-form"
@@ -742,48 +797,60 @@ export default function CustomerProductsStorefrontPage() {
                         </div>
                       </div>
 
-                      <div>
-                        <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
-                          Payment Method
-                        </p>
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() => setPaymentMethod("cod")}
-                            className={`flex items-center gap-2.5 border p-3 text-left text-xs transition-colors ${
-                              paymentMethod === "cod"
-                                ? "border-2 border-[#09090b] bg-[#b3fc00] text-[#09090b]"
-                                : "border-zinc-300 bg-white text-zinc-700 hover:border-[#09090b]"
-                            }`}
-                          >
-                            <Banknote className="h-4 w-4 shrink-0" />
-                            <div>
-                              <p className="font-extrabold">Cash on Delivery</p>
-                              <p className="text-[10px] opacity-80">
-                                Pay rider on OTP handoff
-                              </p>
-                            </div>
-                          </button>
+                      {payableTotal > 0 ? (
+                        <div>
+                          <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-700">
+                            Payment Method
+                          </p>
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setPaymentMethod("cod")}
+                              className={`flex items-center gap-2.5 border p-3 text-left text-xs transition-colors ${
+                                paymentMethod === "cod"
+                                  ? "border-2 border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                                  : "border-zinc-300 bg-white text-zinc-700 hover:border-[#09090b]"
+                              }`}
+                            >
+                              <Banknote className="h-4 w-4 shrink-0" />
+                              <div>
+                                <p className="font-extrabold">
+                                  Cash on Delivery
+                                </p>
+                                <p className="text-[10px] opacity-80">
+                                  Pay rider on OTP handoff
+                                </p>
+                              </div>
+                            </button>
 
-                          <button
-                            type="button"
-                            onClick={() => setPaymentMethod("online")}
-                            className={`flex items-center gap-2.5 border p-3 text-left text-xs transition-colors ${
-                              paymentMethod === "online"
-                                ? "border-2 border-[#09090b] bg-[#b3fc00] text-[#09090b]"
-                                : "border-zinc-300 bg-white text-zinc-700 hover:border-[#09090b]"
-                            }`}
-                          >
-                            <CreditCard className="h-4 w-4 shrink-0" />
-                            <div>
-                              <p className="font-extrabold">Pay Online</p>
-                              <p className="text-[10px] opacity-80">
-                                UPI, Card &amp; NetBanking (Razorpay)
-                              </p>
-                            </div>
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => setPaymentMethod("online")}
+                              className={`flex items-center gap-2.5 border p-3 text-left text-xs transition-colors ${
+                                paymentMethod === "online"
+                                  ? "border-2 border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                                  : "border-zinc-300 bg-white text-zinc-700 hover:border-[#09090b]"
+                              }`}
+                            >
+                              <CreditCard className="h-4 w-4 shrink-0" />
+                              <div>
+                                <p className="font-extrabold">Pay Online</p>
+                                <p className="text-[10px] opacity-80">
+                                  UPI, Card &amp; NetBanking (Razorpay)
+                                </p>
+                              </div>
+                            </button>
+                          </div>
                         </div>
-                      </div>
+                      ) : (
+                        <div className="flex items-center gap-2 border border-[#09090b] bg-[#f7ffe6] p-3 text-xs font-bold text-[#121900]">
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#486500]" />
+                          <span>
+                            100% covered by promo &amp; referral credits — ₹0
+                            due at checkout.
+                          </span>
+                        </div>
+                      )}
                     </form>
                   </>
                 )}
@@ -818,11 +885,33 @@ export default function CustomerProductsStorefrontPage() {
                           : "FREE"}
                       </span>
                     </div>
+                    {promo.couponDiscount > 0 && (
+                      <div className="flex justify-between font-bold text-[#b3fc00]">
+                        <span>Promo ({promo.couponCode})</span>
+                        <span>
+                          -₹
+                          {promo.couponDiscount.toLocaleString("en-IN", {
+                            minimumFractionDigits: 2,
+                          })}
+                        </span>
+                      </div>
+                    )}
+                    {promo.referralCreditUsed > 0 && (
+                      <div className="flex justify-between font-bold text-[#b3fc00]">
+                        <span>Referral Credits</span>
+                        <span>
+                          -₹
+                          {promo.referralCreditUsed.toLocaleString("en-IN", {
+                            minimumFractionDigits: 2,
+                          })}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex justify-between border-t border-zinc-800 pt-2.5 text-base font-extrabold text-[#b3fc00]">
                       <span>TOTAL PAYABLE</span>
                       <span>
                         ₹
-                        {cartGrandTotal.toLocaleString("en-IN", {
+                        {payableTotal.toLocaleString("en-IN", {
                           minimumFractionDigits: 2,
                         })}
                       </span>
@@ -837,7 +926,7 @@ export default function CustomerProductsStorefrontPage() {
                   >
                     {checkingOut ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : paymentMethod === "online" ? (
+                    ) : paymentMethod === "online" && payableTotal > 0 ? (
                       <CreditCard className="h-4 w-4" />
                     ) : (
                       <CheckCircle2 className="h-4 w-4" />

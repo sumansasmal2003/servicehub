@@ -21,6 +21,7 @@ export interface SessionPayload extends JWTPayload {
   name: string;
   role: UserRole;
   permissions: AdminPermission[];
+  linkedUserIds?: string[];
 }
 
 export const AUTH_COOKIE_NAME = "fsm_session";
@@ -38,15 +39,21 @@ export async function signSessionToken(
 ): Promise<string> {
   const expiresIn = process.env.JWT_EXPIRES_IN || "7d";
 
-  const plainPayload = {
+  const plainPayload: Record<string, unknown> = {
     userId: String(payload.userId),
     email: String(payload.email),
     name: String(payload.name),
     role: payload.role,
     permissions: Array.isArray(payload.permissions)
-    ? (payload.permissions.map(String) as AdminPermission[])
-    : [],
+      ? (payload.permissions.map(String) as AdminPermission[])
+      : [],
   };
+
+  if (Array.isArray(payload.linkedUserIds)) {
+    plainPayload.linkedUserIds = Array.from(
+      new Set(payload.linkedUserIds.map(String).filter(Boolean))
+    );
+  }
 
   return new SignJWT(plainPayload)
     .setProtectedHeader({ alg: "HS256" })
@@ -54,7 +61,6 @@ export async function signSessionToken(
     .setExpirationTime(expiresIn)
     .sign(getSecretKey());
 }
-
 
 export async function verifySessionToken(
   token: string

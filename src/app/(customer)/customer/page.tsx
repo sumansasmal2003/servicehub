@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -20,6 +26,10 @@ import {
   AnimatedDropdown,
   type DropdownOption,
 } from "@/components/ui/AnimatedDropdown";
+import {
+  PromoCodeBox,
+  type PromoAppliedState,
+} from "@/components/promos/PromoCodeBox";
 
 interface MarketplaceService {
   id: string;
@@ -62,6 +72,19 @@ const TIME_SLOTS = [
   "06:00 PM - 08:00 PM",
 ];
 
+const EMPTY_PROMO: PromoAppliedState = {
+  couponCode: "",
+  couponDiscount: 0,
+  applyReferralCredits: false,
+  referralCreditUsed: 0,
+  totalDiscount: 0,
+  finalPayable: 0,
+};
+
+function round2(n: number): number {
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
 function getTomorrowDate(): string {
   const d = new Date();
   d.setDate(d.getDate() + 1);
@@ -82,6 +105,7 @@ export default function CustomerMarketplacePage() {
   const [sectorId, setSectorId] = useState("all");
   const [pincode, setPincode] = useState("");
   const [pricingType, setPricingType] = useState("all");
+  const [warrantyOnly, setWarrantyOnly] = useState(false);
 
   // Booking Modal State
   const [selectedService, setSelectedService] =
@@ -94,6 +118,8 @@ export default function CustomerMarketplacePage() {
   const [stateName, setStateName] = useState("");
   const [bookingPincode, setBookingPincode] = useState("");
   const [customerNotes, setCustomerNotes] = useState("");
+  const [bookingPromo, setBookingPromo] =
+    useState<PromoAppliedState>(EMPTY_PROMO);
   const [bookingBusy, setBookingBusy] = useState(false);
   const [bookingError, setBookingError] = useState("");
 
@@ -101,7 +127,7 @@ export default function CustomerMarketplacePage() {
     async function loadMeta() {
       const [secRes, meRes] = await Promise.all([
         fetch("/api/v1/sectors"),
-        fetch("/api/v1/auth/me"),
+        fetch("/api/v1/auth/me", { cache: "no-store" }),
       ]);
       const [secJson, meJson] = await Promise.all([
         secRes.json(),
@@ -134,6 +160,7 @@ export default function CustomerMarketplacePage() {
       if (sectorId !== "all") params.set("sectorId", sectorId);
       if (pincode.trim()) params.set("pincode", pincode.trim());
       if (pricingType !== "all") params.set("pricingType", pricingType);
+      if (warrantyOnly) params.set("warrantyOnly", "true");
 
       const res = await fetch(
         `/api/v1/marketplace/services?${params.toString()}`,
@@ -146,7 +173,7 @@ export default function CustomerMarketplacePage() {
     } finally {
       setLoading(false);
     }
-  }, [searchQuery, sectorId, pincode, pricingType]);
+  }, [searchQuery, sectorId, pincode, pricingType, warrantyOnly]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -155,9 +182,35 @@ export default function CustomerMarketplacePage() {
     return () => clearTimeout(timer);
   }, [fetchServices]);
 
+  // Derived pricing & promo totals for the currently open booking modal
+  const isQuoteService = selectedService?.pricingType === "quote";
+  const serviceSubtotal = isQuoteService
+    ? 0
+    : round2(Number(selectedService?.basePrice || 0));
+  const estimatedTaxRate = selectedService?.business?.isGstRegistered
+    ? Number(selectedService.business.defaultTaxRate ?? 18)
+    : 0;
+  const estimatedTax = round2((serviceSubtotal * estimatedTaxRate) / 100);
+  const bookingGrossTotal = round2(serviceSubtotal + estimatedTax);
+  const bookingFinalPayable = round2(
+    Math.max(
+      0,
+      bookingGrossTotal -
+        bookingPromo.couponDiscount -
+        bookingPromo.referralCreditUsed
+    )
+  );
+
+  const bookingBusinessIds = useMemo(
+    () =>
+      selectedService?.business?.id ? [selectedService.business.id] : [],
+    [selectedService?.business?.id]
+  );
+
   function openBookingModal(svc: MarketplaceService) {
     setSelectedService(svc);
     setBookingError("");
+    setBookingPromo(EMPTY_PROMO);
     if (svc.business) {
       setCity(svc.business.city || "");
       setStateName(svc.business.state || "");
@@ -167,9 +220,16 @@ export default function CustomerMarketplacePage() {
     }
   }
 
+  function closeBookingModal() {
+    if (bookingBusy) return;
+    setSelectedService(null);
+    setBookingPromo(EMPTY_PROMO);
+    setBookingError("");
+  }
+
   async function handleConfirmBooking(e: FormEvent) {
     e.preventDefault();
-    if (!selectedService) return;
+    if (!selectedService || bookingBusy) return;
 
     setBookingError("");
     setBookingBusy(true);
@@ -181,24 +241,36 @@ export default function CustomerMarketplacePage() {
           serviceId: selectedService.id,
           scheduledDate,
           scheduledSlot,
-          customerPhone,
-          customerNotes,
+          customerPhone: customerPhone.trim(),
+          customerNotes: customerNotes.trim(),
           address: {
-            line1,
-            city,
-            state: stateName,
-            pincode: bookingPincode,
+            line1: line1.trim(),
+            line2: "",
+            city: city.trim(),
+            state: stateName.trim(),
+            pincode: bookingPincode.trim(),
           },
+          couponCode: isQuoteService ? "" : bookingPromo.couponCode,
+          applyReferralCredits: isQuoteService
+            ? false
+            : bookingPromo.applyReferralCredits,
         }),
       });
       const json = await res.json();
 
       if (!res.ok || !json.success) {
-        setBookingError(json.message || "Could not complete booking.");
+        const firstErr = json.errors
+          ? Object.values(json.errors as Record<string, string[]>).flat()[0]
+          : null;
+        setBookingError(
+          firstErr || json.message || "Could not complete booking."
+        );
         return;
       }
 
       setSelectedService(null);
+      setBookingPromo(EMPTY_PROMO);
+      setCustomerNotes("");
       router.push(
         `/customer/bookings?created=${encodeURIComponent(
           json.data.booking.bookingNumber
@@ -239,40 +311,69 @@ export default function CustomerMarketplacePage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="grid gap-3 border border-[#09090b] bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search AC, painting, wiring..."
-            className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+      <div className="space-y-3 border border-[#09090b] bg-white p-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search AC, painting, wiring..."
+              className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+            />
+          </div>
+
+          <AnimatedDropdown
+            options={sectorOptions}
+            value={sectorId}
+            onChange={setSectorId}
+          />
+
+          <div className="relative">
+            <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#486500]" />
+            <input
+              type="text"
+              value={pincode}
+              onChange={(e) => setPincode(e.target.value.replace(/\s+/g, ""))}
+              placeholder="Filter by pincode (e.g. 721301)"
+              className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 font-mono text-xs text-zinc-950 placeholder:font-sans placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+            />
+          </div>
+
+          <AnimatedDropdown
+            options={PRICING_FILTERS}
+            value={pricingType}
+            onChange={setPricingType}
           />
         </div>
 
-        <AnimatedDropdown
-          options={sectorOptions}
-          value={sectorId}
-          onChange={setSectorId}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-3">
+          <button
+            type="button"
+            onClick={() => setWarrantyOnly((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 border px-3 py-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider transition-colors ${
+              warrantyOnly
+                ? "border-[#09090b] bg-[#b3fc00] text-[#09090b]"
+                : "border-zinc-300 bg-[#f5f6f2] text-zinc-700 hover:border-[#09090b] hover:bg-[#f7ffe6] hover:text-[#09090b]"
+            }`}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {warrantyOnly
+              ? "Showing Warranty-Backed Services Only"
+              : "Filter: Warranty Included (₹0 Re-Visit)"}
+          </button>
 
-        <div className="relative">
-          <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#486500]" />
-          <input
-            type="text"
-            value={pincode}
-            onChange={(e) => setPincode(e.target.value.replace(/\s+/g, ""))}
-            placeholder="Filter by pincode (e.g. 721301)"
-            className="w-full border border-zinc-300 bg-white py-2.5 pl-9 pr-3 font-mono text-xs text-zinc-950 placeholder:font-sans placeholder:text-zinc-400 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
-          />
+          {warrantyOnly && (
+            <button
+              type="button"
+              onClick={() => setWarrantyOnly(false)}
+              className="font-mono text-[10px] font-bold uppercase text-zinc-500 underline hover:text-zinc-950"
+            >
+              Clear Warranty Filter
+            </button>
+          )}
         </div>
-
-        <AnimatedDropdown
-          options={PRICING_FILTERS}
-          value={pricingType}
-          onChange={setPricingType}
-        />
       </div>
 
       {/* Service Results */}
@@ -288,8 +389,8 @@ export default function CustomerMarketplacePage() {
             No matching verified services found
           </p>
           <p className="mt-1 text-xs text-zinc-600">
-            Try clearing your pincode or sector filter. Only services from
-            Admin-approved businesses appear here.
+            Try clearing your pincode, sector, or warranty filter. Only services
+            from Admin-approved businesses appear here.
           </p>
         </div>
       ) : (
@@ -342,9 +443,9 @@ export default function CustomerMarketplacePage() {
                     {svc.durationMins} mins
                   </span>
                   {svc.warrantyDays > 0 && (
-                    <span className="inline-flex items-center gap-1 text-[#364c00]">
-                      <ShieldCheck className="h-3.5 w-3.5 text-[#486500]" />
-                      {svc.warrantyDays}d warranty
+                    <span className="inline-flex items-center gap-1 border border-[#09090b] bg-[#f7ffe6] px-1.5 py-0.5 text-[10px] font-extrabold text-[#121900]">
+                      <ShieldCheck className="h-3 w-3 text-[#486500]" />
+                      {svc.warrantyDays}-Day Warranty
                     </span>
                   )}
                 </div>
@@ -402,7 +503,7 @@ export default function CustomerMarketplacePage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setSelectedService(null)}
+              onClick={closeBookingModal}
               className="fixed inset-0 bg-zinc-950/75"
             />
             <motion.div
@@ -432,7 +533,7 @@ export default function CustomerMarketplacePage() {
                     Book: {selectedService.title}
                   </h2>
                   <p className="mt-0.5 font-mono text-[11px] text-zinc-400">
-                    {selectedService.pricingType === "quote"
+                    {isQuoteService
                       ? "Inspection / custom quotation (approved before work begins)"
                       : `Base Price: ₹${selectedService.basePrice.toLocaleString(
                           "en-IN"
@@ -445,14 +546,33 @@ export default function CustomerMarketplacePage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSelectedService(null)}
-                  className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b]"
+                  disabled={bookingBusy}
+                  onClick={closeBookingModal}
+                  className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 hover:border-[#b3fc00] hover:bg-[#b3fc00] hover:text-[#09090b] disabled:opacity-40"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               <div className="flex-1 overflow-y-auto p-6">
+                {/* Automatic Service Warranty Protection Callout */}
+                {selectedService.warrantyDays > 0 && (
+                  <div className="mb-4 flex items-start gap-2.5 border-2 border-[#09090b] bg-[#f7ffe6] p-3 text-xs text-[#121900]">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#486500]" />
+                    <div>
+                      <p className="font-mono text-[11px] font-extrabold uppercase">
+                        {selectedService.warrantyDays}-Day Service Warranty
+                        Included Automatically
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-zinc-700">
+                        Starts automatically upon Completion OTP sign-off.
+                        Covers 1-click ₹0 priority re-visits if the same issue
+                        recurs within {selectedService.warrantyDays} days.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 {bookingError && (
                   <div className="mb-4 flex items-start gap-2 border border-red-600 bg-red-50 p-3 text-xs font-semibold text-red-700">
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -604,14 +724,100 @@ export default function CustomerMarketplacePage() {
                       className="w-full border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                     />
                   </div>
+
+                  {/* Promo Codes, Referral Credits & Live Estimate */}
+                  {!isQuoteService && bookingGrossTotal > 0 ? (
+                    <div className="space-y-3 border-t border-zinc-200 pt-4">
+                      <PromoCodeBox
+                        key={selectedService.id}
+                        targetType="services"
+                        businessIds={bookingBusinessIds}
+                        subtotal={serviceSubtotal}
+                        grossTotal={bookingGrossTotal}
+                        onChange={setBookingPromo}
+                      />
+
+                      <div className="space-y-1.5 border border-[#09090b] bg-[#09090b] p-4 font-mono text-xs text-white">
+                        <div className="flex justify-between text-zinc-400">
+                          <span>
+                            Service Charge
+                            {selectedService.pricingType === "hourly"
+                              ? " (Est. 1st hr)"
+                              : ""}
+                          </span>
+                          <span>
+                            ₹
+                            {serviceSubtotal.toLocaleString("en-IN", {
+                              minimumFractionDigits: 2,
+                            })}
+                          </span>
+                        </div>
+
+                        {estimatedTax > 0 && (
+                          <div className="flex justify-between text-zinc-400">
+                            <span>GST ({estimatedTaxRate}%)</span>
+                            <span>
+                              ₹
+                              {estimatedTax.toLocaleString("en-IN", {
+                                minimumFractionDigits: 2,
+                              })}
+                            </span>
+                          </div>
+                        )}
+
+                        {bookingPromo.couponDiscount > 0 && (
+                          <div className="flex justify-between font-bold text-[#b3fc00]">
+                            <span>Promo ({bookingPromo.couponCode})</span>
+                            <span>
+                              -₹
+                              {bookingPromo.couponDiscount.toLocaleString(
+                                "en-IN",
+                                { minimumFractionDigits: 2 }
+                              )}
+                            </span>
+                          </div>
+                        )}
+
+                        {bookingPromo.referralCreditUsed > 0 && (
+                          <div className="flex justify-between font-bold text-[#b3fc00]">
+                            <span>Referral Credits</span>
+                            <span>
+                              -₹
+                              {bookingPromo.referralCreditUsed.toLocaleString(
+                                "en-IN",
+                                { minimumFractionDigits: 2 }
+                              )}
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="flex justify-between border-t border-zinc-800 pt-2 text-sm font-extrabold text-[#b3fc00]">
+                          <span>ESTIMATED PAYABLE</span>
+                          <span>
+                            ₹
+                            {bookingFinalPayable.toLocaleString("en-IN", {
+                              minimumFractionDigits: 2,
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="border border-zinc-300 bg-[#f5f6f2] px-3 py-2.5 text-[11px] text-zinc-600">
+                      Quote-based inspection — promo codes and referral credits
+                      apply once the provider sends your final quotation or
+                      invoice.
+                    </p>
+                  )}
                 </form>
               </div>
 
               <div className="flex items-center justify-end gap-2.5 border-t border-zinc-200 bg-[#f5f6f2] px-6 py-4">
                 <button
                   type="button"
-                  onClick={() => setSelectedService(null)}
-                  className="border border-[#09090b] bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-zinc-900 hover:bg-zinc-100"
+                  disabled={bookingBusy}
+                  onClick={closeBookingModal}
+                  className="border border-[#09090b] bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-zinc-900 hover:bg-zinc-100 disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -624,7 +830,13 @@ export default function CustomerMarketplacePage() {
                   {bookingBusy && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   )}
-                  Confirm Booking
+                  {isQuoteService
+                    ? "Confirm Inspection"
+                    : bookingFinalPayable === 0
+                    ? "Confirm Free Booking (₹0)"
+                    : `Confirm Booking · ₹${bookingFinalPayable.toLocaleString(
+                        "en-IN"
+                      )}`}
                 </button>
               </div>
             </motion.div>

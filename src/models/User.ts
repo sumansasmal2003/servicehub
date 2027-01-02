@@ -35,6 +35,12 @@ export interface IUser extends Document {
   loginOtpExpiresAt?: Date | null;
   loginOtpSentAt?: Date | null;
   loginOtpAttempts: number;
+  referralCode?: string;
+  referredByUserId?: mongoose.Types.ObjectId | null;
+  referralCreditBalance: number;
+  firstPurchaseRewarded: boolean;
+  walletBalance: number;
+  pendingPayoutBalance: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -154,6 +160,22 @@ const UserSchema = new Schema<IUser>(
       default: "active",
       index: true,
     },
+    referralCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      unique: true,
+      sparse: true,
+      index: true,
+    },
+    referredByUserId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true,
+    },
+    referralCreditBalance: { type: Number, default: 0, min: 0 },
+    firstPurchaseRewarded: { type: Boolean, default: false },
     createdBy: {
       type: Schema.Types.ObjectId,
       ref: "User",
@@ -163,6 +185,8 @@ const UserSchema = new Schema<IUser>(
       type: Date,
       default: null,
     },
+    walletBalance: { type: Number, default: 0, min: 0 },
+    pendingPayoutBalance: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true }
 );

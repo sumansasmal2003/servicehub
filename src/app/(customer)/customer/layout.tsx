@@ -10,6 +10,8 @@ const CUSTOMER_NAV: NavItem[] = [
   { label: "My Orders", href: "/customer/orders", icon: "products" },
   { label: "Quotations & Invoices", href: "/customer/billing", icon: "invoice" },
   { label: "AMC Plans", href: "/customer/amc", icon: "services" },
+  { label: "Rewards & Promos", href: "/customer/rewards", icon: "billing" },
+  { label: "Disputes & Refunds", href: "/customer/disputes", icon: "billing" }
 ];
 
 async function CustomerShellGate({ children }: { children: ReactNode }) {

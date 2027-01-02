@@ -43,6 +43,12 @@ import {
   type DropdownOption,
 } from "@/components/ui/AnimatedDropdown";
 import { RazorpayPayButton } from "@/components/payments/RazorpayPayButton";
+import { WarrantyBadge } from "@/components/warranty/WarrantyBadge";
+import {
+  WarrantyClaimModal,
+  type WarrantyClaimTarget,
+} from "@/components/warranty/WarrantyClaimModal";
+import type { WarrantyStatus } from "@/lib/warranty-utils";
 
 interface OrderLineItem {
   productId?: string;
@@ -54,6 +60,14 @@ interface OrderLineItem {
   taxRate: number;
   taxAmount: number;
   lineTotal: number;
+  warrantyMonths?: number;
+  warranty?: WarrantyStatus | null;
+  warrantyClaim?: {
+    id: string;
+    claimNumber: string;
+    status: string;
+    replacementTrackingRef?: string;
+  } | null;
 }
 
 interface CustomerOrder {
@@ -303,6 +317,10 @@ function CustomerOrdersContent() {
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewError, setReviewError] = useState("");
 
+  // Product Warranty Claim Modal State
+  const [warrantyTarget, setWarrantyTarget] =
+    useState<WarrantyClaimTarget | null>(null);
+
   const loadData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     else setRefreshing(true);
@@ -502,8 +520,8 @@ function CustomerOrdersContent() {
             My Product Orders &amp; Delivery Tracking
           </h1>
           <p className="mt-1 text-sm text-zinc-600">
-            Complete prepaid payments, track real-time delivery status, contact
-            your assigned rider, and access your 4-digit Delivery OTP.
+            Complete prepaid payments, track real-time delivery status, claim
+            active product warranties, and access your 4-digit Delivery OTP.
           </p>
         </div>
 
@@ -1040,23 +1058,54 @@ function CustomerOrdersContent() {
                         {order.items.map((item, idx) => (
                           <div
                             key={`${order.id}-line-${idx}`}
-                            className="flex items-center justify-between gap-3 py-2"
+                            className="space-y-1.5 py-2.5"
                           >
-                            <div className="min-w-0">
-                              <p className="truncate font-bold text-zinc-950">
-                                {item.title}
-                              </p>
-                              <p className="font-mono text-[11px] text-zinc-600">
-                                {item.quantity} × ₹
-                                {item.unitPrice.toLocaleString("en-IN")}
-                                {item.taxRate > 0
-                                  ? ` (+${item.taxRate}% GST)`
-                                  : ""}
-                              </p>
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="truncate font-bold text-zinc-950">
+                                  {item.title}
+                                </p>
+                                <p className="font-mono text-[11px] text-zinc-600">
+                                  {item.quantity} × ₹
+                                  {item.unitPrice.toLocaleString("en-IN")}
+                                  {item.taxRate > 0
+                                    ? ` (+${item.taxRate}% GST)`
+                                    : ""}
+                                </p>
+                              </div>
+                              <span className="shrink-0 font-mono font-extrabold text-zinc-950">
+                                ₹{item.lineTotal.toLocaleString("en-IN")}
+                              </span>
                             </div>
-                            <span className="shrink-0 font-mono font-extrabold text-zinc-950">
-                              ₹{item.lineTotal.toLocaleString("en-IN")}
-                            </span>
+
+                            {isDelivered && item.warranty?.hasWarranty && (
+                              <div className="space-y-1 pt-0.5">
+                                <WarrantyBadge
+                                  compact
+                                  warranty={item.warranty}
+                                  existingClaim={item.warrantyClaim}
+                                  claimLabel="Claim Replacement"
+                                  onClaimClick={() =>
+                                    setWarrantyTarget({
+                                      sourceType: "order",
+                                      sourceId: order.id,
+                                      sourceReference: order.orderNumber,
+                                      productId: item.productId || undefined,
+                                      itemTitle: item.title,
+                                      periodLabel: item.warranty!.periodLabel,
+                                      remainingDays:
+                                        item.warranty!.remainingDays,
+                                    })
+                                  }
+                                />
+                                {item.warrantyClaim?.replacementTrackingRef && (
+                                  <p className="font-mono text-[10px] font-bold text-[#364c00]">
+                                    Replacement Tracking:{" "}
+                                    {item.warrantyClaim.replacementTrackingRef}
+                                  </p>
+                                )}
+                              </div>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -1152,6 +1201,17 @@ function CustomerOrdersContent() {
           })}
         </div>
       )}
+
+      {/* Product Warranty Claim Modal */}
+      <WarrantyClaimModal
+        target={warrantyTarget}
+        onClose={() => setWarrantyTarget(null)}
+        onSubmitted={(msg) => {
+          setNotice(msg);
+          setError("");
+          loadData(true);
+        }}
+      />
 
       {/* Order Review Modal */}
       <AnimatePresence>

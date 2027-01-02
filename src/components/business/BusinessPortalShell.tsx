@@ -35,7 +35,7 @@ export function BusinessPortalShell({
 
   const isSuspended = activeBusiness?.isActive === false;
 
-  const navItems: NavItem[] = activeBusiness
+    const navItems: NavItem[] = activeBusiness
     ? [
         {
           label: "Workspace Overview",
@@ -83,11 +83,6 @@ export function BusinessPortalShell({
           icon: "wallet",
         },
         {
-          label: "Business Settings",
-          href: `/business/${activeBusiness.id}/settings`,
-          icon: "settings",
-        },
-        {
           label: "Delivery Fleet",
           href: `/business/${activeBusiness.id}/delivery`,
           icon: "truck",
@@ -97,13 +92,48 @@ export function BusinessPortalShell({
           href: `/business/${activeBusiness.id}/ledger`,
           icon: "ledger",
         },
-        { label: "COD Reconciliation", href: `/business/${activeBusiness.id}/cod`, icon: "billing" },
-        { label: "AMC Plans", href: `/business/${activeBusiness.id}/amc`, icon: "services" },
+        {
+          label: "COD Reconciliation",
+          href: `/business/${activeBusiness.id}/cod`,
+          icon: "billing",
+        },
+        {
+          label: "AMC Plans",
+          href: `/business/${activeBusiness.id}/amc`,
+          icon: "services",
+        },
+        {
+          label: "Coupons",
+          href: `/business/${activeBusiness.id}/coupons`,
+          icon: "billing",
+        },
+        {
+          label: "Tax & GST",
+          href: `/business/${activeBusiness.id}/tax-reports`,
+          icon: "quotations",
+        },
+        {
+          label: "Disputes",
+          href: `/business/${activeBusiness.id}/disputes`,
+          icon: "shield",
+        },
+        {
+          label: "Business Settings",
+          href: `/business/${activeBusiness.id}/settings`,
+          icon: "settings",
+        },
+        {
+          label: "Warranty Claims",
+          href: `/business/${activeBusiness.id}/warranty`,
+          icon: "shield",
+        },
+
       ]
     : [
         { label: "All Businesses", href: "/business", icon: "businesses" },
         { label: "Register Business", href: "/business/new", icon: "dashboard" },
       ];
+
 
   return (
     <PortalShell

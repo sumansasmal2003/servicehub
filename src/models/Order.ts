@@ -33,6 +33,7 @@ export interface IOrderItem {
   taxRate: number;
   taxAmount: number;
   lineTotal: number;
+  warrantyMonths?: number;
 }
 
 export interface IOrder extends Document {
@@ -54,6 +55,7 @@ export interface IOrder extends Document {
   shippingLocation?: OrderGeoPoint;
   customerPhone: string;
   customerNotes: string;
+  couponCode?: string;
   pricing: {
     subtotal: number;
     taxTotal: number;
@@ -62,6 +64,8 @@ export interface IOrder extends Document {
     platformCommissionRate: number;
     platformCommissionAmount: number;
     businessNetAmount: number;
+    couponDiscount: number;
+    referralCreditUsed: number;
   };
   paymentMethod: OrderPaymentMethod;
   paymentStatus: OrderPaymentStatus;
@@ -125,6 +129,7 @@ const OrderItemSchema = new Schema<IOrderItem>(
     taxRate: { type: Number, default: 0, min: 0 },
     taxAmount: { type: Number, default: 0, min: 0 },
     lineTotal: { type: Number, required: true, min: 0 },
+    warrantyMonths: { type: Number, default: 0, min: 0 },
   },
   { _id: false }
 );
@@ -194,6 +199,8 @@ const OrderSchema = new Schema<IOrder>(
       platformCommissionRate: { type: Number, default: 10, min: 0 },
       platformCommissionAmount: { type: Number, default: 0, min: 0 },
       businessNetAmount: { type: Number, default: 0, min: 0 },
+      couponDiscount: { type: Number, default: 0, min: 0 },
+      referralCreditUsed: { type: Number, default: 0, min: 0 },
     },
     paymentMethod: {
       type: String,
@@ -275,6 +282,7 @@ const OrderSchema = new Schema<IOrder>(
       default: "",
       maxlength: 500,
     },
+    couponCode: { type: String, trim: true, uppercase: true, default: "" },
   },
   { timestamps: true }
 );

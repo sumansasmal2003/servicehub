@@ -10,6 +10,7 @@ import { Booking } from "@/models/Booking";
 import { TechnicianProfile } from "@/models/TechnicianProfile";
 import { Business } from "@/models/Business";
 import { User } from "@/models/User";
+import { WarrantyClaim } from "@/models/WarrantyClaim";
 
 const progressSchema = z.object({
   action: z.enum(["mark_en_route", "start_job", "complete_job"]),
@@ -43,6 +44,8 @@ export async function PATCH(
       return fail("Assigned job not found.", 404);
     }
 
+    const isWarrantyRevisit = Boolean(booking.isWarrantyRevisit);
+
     if (parsed.action === "mark_en_route") {
       if (booking.status !== "assigned") {
         return fail("Only assigned jobs can be marked as en route.", 400);
@@ -50,11 +53,21 @@ export async function PATCH(
       booking.status = "en_route";
       await booking.save();
 
+      // Stop the warranty response SLA clock once the technician is en route
+      if (booking.warrantyClaimId) {
+        await WarrantyClaim.updateOne(
+          { _id: booking.warrantyClaimId, slaMetAt: null },
+          { $set: { slaMetAt: new Date() } }
+        ).catch(() => {});
+      }
+
       await notifyUser({
         recipientUserId: booking.customerId,
         portal: "customer",
         category: "booking",
-        title: `Technician en route · ${booking.bookingNumber}`,
+        title: isWarrantyRevisit
+          ? `Warranty technician en route · ${booking.bookingNumber}`
+          : `Technician en route · ${booking.bookingNumber}`,
         message: `${guard.actor.name} is on the way for ${booking.serviceSnapshot.title}.`,
         href: "/customer/bookings",
       });
@@ -87,16 +100,25 @@ export async function PATCH(
         return fail("Incorrect Start OTP. Please verify with the customer.", 400);
       }
 
+      const startedAt = new Date();
       booking.status = "in_progress";
-      booking.startedAt = new Date();
+      booking.startedAt = startedAt;
       await booking.save();
 
-      if (booking.technicianProfileId) {
-        await TechnicianProfile.updateOne(
-          { _id: booking.technicianProfileId },
-          { $set: { availabilityStatus: "on_job" } }
-        );
-      }
+      await Promise.all([
+        booking.technicianProfileId
+          ? TechnicianProfile.updateOne(
+              { _id: booking.technicianProfileId },
+              { $set: { availabilityStatus: "on_job" } }
+            )
+          : Promise.resolve(),
+        booking.warrantyClaimId
+          ? WarrantyClaim.updateOne(
+              { _id: booking.warrantyClaimId, slaMetAt: null },
+              { $set: { slaMetAt: startedAt } }
+            ).catch(() => {})
+          : Promise.resolve(),
+      ]);
 
       await notifyUser({
         recipientUserId: booking.customerId,
@@ -127,15 +149,25 @@ export async function PATCH(
       );
     }
 
+    const completedAt = new Date();
     booking.status = "completed";
-    booking.completedAt = new Date();
+    booking.completedAt = completedAt;
+    // Preserve "paid" on ₹0 warranty re-visits and 100%-promo-settled bookings
     booking.paymentStatus =
-      booking.pricing.totalAmount > 0 ? "paid" : "unpaid";
+      isWarrantyRevisit ||
+      booking.paymentStatus === "paid" ||
+      booking.pricing.totalAmount > 0
+        ? "paid"
+        : "unpaid";
     booking.technicianNotes = parsed.technicianNotes;
     await booking.save();
 
-    const techPayout = booking.pricing.technicianPayoutAmount || 0;
-    const bizNet = booking.pricing.businessNetAmount || 0;
+    const techPayout = isWarrantyRevisit
+      ? 0
+      : booking.pricing.technicianPayoutAmount || 0;
+    const bizNet = isWarrantyRevisit
+      ? 0
+      : booking.pricing.businessNetAmount || 0;
 
     await Promise.all([
       booking.technicianProfileId
@@ -158,12 +190,43 @@ export async function PATCH(
         : Promise.resolve(),
     ]);
 
-    const invoiceResult = await ensureInvoiceForBooking(booking._id, {
-      sendEmailNow: true,
-      reason: "booking_completed",
-      technicianName: guard.actor.name,
-      technicianNotes: parsed.technicianNotes,
-    });
+    // Auto-resolve linked WarrantyClaim upon OTP sign-off
+    let resolvedClaimNumber: string | null = null;
+    if (booking.warrantyClaimId || isWarrantyRevisit) {
+      const claimDoc = booking.warrantyClaimId
+        ? await WarrantyClaim.findById(booking.warrantyClaimId)
+        : await WarrantyClaim.findOne({ revisitBookingId: booking._id });
+
+      if (
+        claimDoc &&
+        claimDoc.status !== "resolved" &&
+        claimDoc.status !== "rejected"
+      ) {
+        claimDoc.status = "resolved";
+        claimDoc.resolvedAt = completedAt;
+        if (!claimDoc.slaMetAt) {
+          claimDoc.slaMetAt = completedAt;
+        }
+        const autoNote = parsed.technicianNotes
+          ? `Resolved via ₹0 re-visit ${booking.bookingNumber} by ${guard.actor.name}: ${parsed.technicianNotes}`
+          : `Resolved via ₹0 re-visit ${booking.bookingNumber} completed by ${guard.actor.name}.`;
+        claimDoc.businessResponseNote = claimDoc.businessResponseNote
+          ? `${claimDoc.businessResponseNote} | ${autoNote}`
+          : autoNote;
+        await claimDoc.save();
+        resolvedClaimNumber = claimDoc.claimNumber;
+      }
+    }
+
+    // Skip GST invoice generation for ₹0 warranty re-visits
+    const invoiceResult = isWarrantyRevisit
+      ? { invoice: null, skippedZeroQuote: false }
+      : await ensureInvoiceForBooking(booking._id, {
+          sendEmailNow: true,
+          reason: "booking_completed",
+          technicianName: guard.actor.name,
+          technicianNotes: parsed.technicianNotes,
+        });
 
     const business = await Business.findById(booking.businessId)
       .select("name contactEmail ownerId")
@@ -173,9 +236,17 @@ export async function PATCH(
       notifyUser({
         recipientUserId: booking.customerId,
         portal: "customer",
-        category: "invoice",
-        title: `Job completed · ${booking.bookingNumber}`,
-        message: invoiceResult.invoice
+        category: isWarrantyRevisit ? "booking" : "invoice",
+        title: isWarrantyRevisit
+          ? `Warranty re-visit completed · ${booking.bookingNumber}`
+          : `Job completed · ${booking.bookingNumber}`,
+        message: isWarrantyRevisit
+          ? `${guard.actor.name} completed your ₹0 warranty re-visit${
+              resolvedClaimNumber
+                ? ` and closed claim ${resolvedClaimNumber}.`
+                : "."
+            }`
+          : invoiceResult.invoice
           ? `Invoice ${invoiceResult.invoice.invoiceNumber} is ready to download. Please rate your experience.`
           : `${guard.actor.name} completed your visit for ${booking.serviceSnapshot.title}.`,
         href: "/customer/bookings",
@@ -189,18 +260,28 @@ export async function PATCH(
           portal: "business",
           businessId: booking.businessId,
           category: "booking",
-          title: `Job completed · ${booking.bookingNumber}`,
-          message: `${guard.actor.name} completed ${booking.serviceSnapshot.title}${
-            bizNet > 0
-              ? ` (₹${bizNet.toLocaleString("en-IN")} net credited to wallet).`
-              : "."
-          }`,
-          href: `/business/${booking.businessId.toString()}/bookings`,
+          title: isWarrantyRevisit
+            ? `Warranty re-visit resolved · ${booking.bookingNumber}`
+            : `Job completed · ${booking.bookingNumber}`,
+          message: isWarrantyRevisit
+            ? `${guard.actor.name} completed ₹0 warranty re-visit ${booking.bookingNumber}${
+                resolvedClaimNumber
+                  ? ` (Claim ${resolvedClaimNumber} auto-resolved).`
+                  : "."
+              }`
+            : `${guard.actor.name} completed ${booking.serviceSnapshot.title}${
+                bizNet > 0
+                  ? ` (₹${bizNet.toLocaleString("en-IN")} net credited to wallet).`
+                  : "."
+              }`,
+          href: isWarrantyRevisit
+            ? `/business/${booking.businessId.toString()}/warranty`
+            : `/business/${booking.businessId.toString()}/bookings`,
         })
       );
     }
 
-    if (invoiceResult.skippedZeroQuote) {
+    if (isWarrantyRevisit || invoiceResult.skippedZeroQuote) {
       const customer = await User.findById(booking.customerId)
         .select("name email")
         .lean();
@@ -209,11 +290,25 @@ export async function PATCH(
         sideEffects.push(
           sendEmail({
             to: customer.email,
-            subject: `Visit Completed: ${booking.bookingNumber}`,
-            heading: `Site Visit Completed · ${booking.bookingNumber}`,
+            subject: isWarrantyRevisit
+              ? `Warranty Re-Visit Completed: ${booking.bookingNumber}${
+                  resolvedClaimNumber ? ` (${resolvedClaimNumber})` : ""
+                }`
+              : `Visit Completed: ${booking.bookingNumber}`,
+            heading: isWarrantyRevisit
+              ? `₹0 Warranty Re-Visit Resolved · ${booking.bookingNumber}`
+              : `Site Visit Completed · ${booking.bookingNumber}`,
             bodyHtml: `
               <p>Hi ${customer.name},</p>
-              <p><strong>${guard.actor.name}</strong> completed the visit for <strong>${booking.serviceSnapshot.title}</strong>.</p>
+              <p><strong>${guard.actor.name}</strong> completed ${
+                isWarrantyRevisit
+                  ? `your ₹0 warranty re-visit for <strong>${booking.serviceSnapshot.title}</strong>${
+                      resolvedClaimNumber
+                        ? ` (Claim <strong>${resolvedClaimNumber}</strong> is now marked resolved)`
+                        : ""
+                    }.`
+                  : `the visit for <strong>${booking.serviceSnapshot.title}</strong>.`
+              }</p>
               ${
                 parsed.technicianNotes
                   ? `<p><strong>Technician Notes:</strong> ${parsed.technicianNotes}</p>`
@@ -228,10 +323,23 @@ export async function PATCH(
         sideEffects.push(
           sendEmail({
             to: business.contactEmail,
-            subject: `Completed: ${booking.bookingNumber}`,
-            heading: `Visit Completed by ${guard.actor.name}`,
+            subject: isWarrantyRevisit
+              ? `Warranty Claim Resolved: ${booking.bookingNumber}`
+              : `Completed: ${booking.bookingNumber}`,
+            heading: isWarrantyRevisit
+              ? `₹0 Warranty Re-Visit Completed by ${guard.actor.name}`
+              : `Visit Completed by ${guard.actor.name}`,
             bodyHtml: `
-              <p>Technician <strong>${guard.actor.name}</strong> completed <strong>${booking.bookingNumber}</strong>.</p>
+              <p>Technician <strong>${guard.actor.name}</strong> completed <strong>${booking.bookingNumber}</strong>${
+                resolvedClaimNumber
+                  ? ` and automatically closed warranty claim <strong>${resolvedClaimNumber}</strong>`
+                  : ""
+              }.</p>
+              ${
+                parsed.technicianNotes
+                  ? `<p><strong>Notes:</strong> ${parsed.technicianNotes}</p>`
+                  : ""
+              }
             `,
           }).catch(() => {})
         );
@@ -241,13 +349,20 @@ export async function PATCH(
     await Promise.allSettled(sideEffects);
 
     return ok({
-      message: `Job completed! ₹${techPayout.toLocaleString("en-IN")} credited to your earnings wallet${
-        invoiceResult.invoice
-          ? ` and Invoice ${invoiceResult.invoice.invoiceNumber} issued to customer.`
-          : "."
-      }`,
+      message: isWarrantyRevisit
+        ? `₹0 Warranty re-visit completed!${
+            resolvedClaimNumber
+              ? ` Claim ${resolvedClaimNumber} has been automatically resolved.`
+              : ""
+          }`
+        : `Job completed! ₹${techPayout.toLocaleString("en-IN")} credited to your earnings wallet${
+            invoiceResult.invoice
+              ? ` and Invoice ${invoiceResult.invoice.invoiceNumber} issued to customer.`
+              : "."
+          }`,
       creditedAmount: techPayout,
       invoiceNumber: invoiceResult.invoice?.invoiceNumber ?? null,
+      resolvedClaimNumber,
     });
   } catch (error) {
     return handleApiError(error);

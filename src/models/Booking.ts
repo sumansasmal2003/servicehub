@@ -49,7 +49,10 @@ export interface IBooking extends Document {
     platformCommissionAmount: number;
     technicianPayoutAmount: number;
     businessNetAmount: number;
+    couponDiscount: number;
+    referralCreditUsed: number;
   };
+  couponCode?: string;
   paymentStatus: "unpaid" | "partial" | "paid" | "refunded";
   status: BookingStatus;
   startOtp: string;
@@ -74,6 +77,10 @@ export interface IBooking extends Document {
     outcome: "pending" | "accepted" | "declined" | "timed_out";
     resolvedAt: Date | null;
   }>;
+  isWarrantyRevisit?: boolean;
+  parentBookingId?: Types.ObjectId | null;
+  warrantyClaimId?: Types.ObjectId | null;
+  slaPriority?: "standard" | "warranty_urgent";
   createdAt: Date;
   updatedAt: Date;
 }
@@ -130,7 +137,7 @@ const BookingSchema = new Schema<IBooking>(
     },
     offerStatus: {
       type: String,
-      enum: ["none", "pending", "accepted", "declined"],
+      enum: ["none", "pending", "accepted", "declined", "timed_out"],
       default: "none",
     },
     offerDeclineReason: { type: String, default: "" },
@@ -161,6 +168,17 @@ const BookingSchema = new Schema<IBooking>(
       platformCommissionAmount: { type: Number, default: 0, min: 0 },
       technicianPayoutAmount: { type: Number, default: 0, min: 0 },
       businessNetAmount: { type: Number, default: 0, min: 0 },
+      couponDiscount: { type: Number, default: 0, min: 0 },
+      referralCreditUsed: { type: Number, default: 0, min: 0 },
+    },
+    startedAt: { type: Date, default: null },
+    completedAt: { type: Date, default: null },
+    technicianNotes: { type: String, trim: true, default: "", maxlength: 1000 },
+    cancellationReason: { type: String, trim: true, default: "", maxlength: 600 },
+    cancelledBy: {
+      type: String,
+      enum: ["customer", "business", "admin", null],
+      default: null,
     },
     paymentStatus: {
       type: String,
@@ -212,6 +230,7 @@ const BookingSchema = new Schema<IBooking>(
       ref: "TechnicianProfile",
       default: [],
     },
+    couponCode: { type: String, trim: true, uppercase: true, default: "" },
     offerReassignmentCount: { type: Number, default: 0, min: 0 },
     offerHistory: {
       type: [
@@ -237,6 +256,24 @@ const BookingSchema = new Schema<IBooking>(
         },
       ],
       default: [],
+    },
+    isWarrantyRevisit: { type: Boolean, default: false, index: true },
+    parentBookingId: {
+      type: Schema.Types.ObjectId,
+      ref: "Booking",
+      default: null,
+      index: true,
+    },
+    warrantyClaimId: {
+      type: Schema.Types.ObjectId,
+      ref: "WarrantyClaim",
+      default: null,
+    },
+    slaPriority: {
+      type: String,
+      enum: ["standard", "warranty_urgent"],
+      default: "standard",
+      index: true,
     },
   },
   { timestamps: true }

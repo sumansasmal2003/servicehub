@@ -37,6 +37,9 @@ async function AdminShellGate({ children }: { children: ReactNode }) {
     { label: "Control Overview", href: "/admin", icon: "dashboard" },
     { label: "Financial Ledger", href: "/admin/ledger", icon: "ledger" },
     { label: "Tech SLA & Bans", href: "/admin/technician-sla", icon: "kyc" },
+    { label: "Promos & Referrals", href: "/admin/promos", icon: "billing" },
+    { label: "Tax & GST", href: "/admin/tax-reports", icon: "billing" },
+    { label: "Disputes & Refunds", href: "/admin/disputes", icon: "kyc" },
   ];
 
   if (can("manage_moderation") || can("manage_disputes")) {

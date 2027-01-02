@@ -1,12 +1,22 @@
-import mongoose, { Schema, model, models, type Document, type Types } from "mongoose";
+import mongoose, {
+  Schema,
+  model,
+  models,
+  type Document,
+  type Types,
+} from "mongoose";
 
-export type PayoutRecipientType = "business" | "technician" | "delivery_partner";
+export type PayoutRecipientType =
+  | "business"
+  | "technician"
+  | "delivery_partner";
 export type PayoutMethod = "upi" | "bank_transfer";
 export type PayoutStatus = "pending" | "approved" | "paid" | "rejected";
 
 export interface IPayoutRequest extends Document {
   _id: Types.ObjectId;
   payoutNumber: string;
+  batchCode: string;
   recipientType: PayoutRecipientType;
   businessId: Types.ObjectId;
   technicianProfileId?: Types.ObjectId | null;
@@ -15,6 +25,8 @@ export interface IPayoutRequest extends Document {
   recipientName: string;
   recipientEmail: string;
   amount: number;
+  tdsAmount: number;
+  netPayableAmount: number;
   method: PayoutMethod;
   payoutDetails: {
     accountHolderName: string;
@@ -25,6 +37,7 @@ export interface IPayoutRequest extends Document {
   };
   status: PayoutStatus;
   transactionReference: string;
+  settlementChannel: string;
   adminNotes: string;
   rejectionReason: string;
   processedBy?: Types.ObjectId | null;
@@ -42,6 +55,13 @@ const PayoutRequestSchema = new Schema<IPayoutRequest>(
       unique: true,
       uppercase: true,
       trim: true,
+      index: true,
+    },
+    batchCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: "",
       index: true,
     },
     recipientType: {
@@ -91,6 +111,16 @@ const PayoutRequestSchema = new Schema<IPayoutRequest>(
       required: true,
       min: 100,
     },
+    tdsAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    netPayableAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     method: {
       type: String,
       enum: ["upi", "bank_transfer"],
@@ -125,6 +155,12 @@ const PayoutRequestSchema = new Schema<IPayoutRequest>(
       trim: true,
       default: "",
       maxlength: 120,
+    },
+    settlementChannel: {
+      type: String,
+      trim: true,
+      default: "",
+      maxlength: 60,
     },
     adminNotes: { type: String, trim: true, default: "", maxlength: 600 },
     rejectionReason: { type: String, trim: true, default: "", maxlength: 600 },

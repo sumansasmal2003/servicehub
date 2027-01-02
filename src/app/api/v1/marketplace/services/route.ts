@@ -14,6 +14,7 @@ export async function GET(request: Request) {
     const sectorId = (searchParams.get("sectorId") || "").trim();
     const pincode = (searchParams.get("pincode") || "").trim();
     const pricingType = (searchParams.get("pricingType") || "").trim();
+    const warrantyOnly = searchParams.get("warrantyOnly") === "true";
 
     // Step 1: Find KYC-approved, active businesses matching optional sector/pincode
     const bizFilter: Record<string, unknown> = {
@@ -21,7 +22,11 @@ export async function GET(request: Request) {
       "kyc.status": "approved",
     };
 
-    if (sectorId && sectorId !== "all" && mongoose.Types.ObjectId.isValid(sectorId)) {
+    if (
+      sectorId &&
+      sectorId !== "all" &&
+      mongoose.Types.ObjectId.isValid(sectorId)
+    ) {
       bizFilter.sectorId = new mongoose.Types.ObjectId(sectorId);
     }
 
@@ -30,7 +35,9 @@ export async function GET(request: Request) {
     }
 
     const approvedBusinesses = await Business.find(bizFilter)
-      .select("_id name slug address servicePincodes ratingAvg ratingCount taxConfig")
+      .select(
+        "_id name slug address servicePincodes ratingAvg ratingCount taxConfig"
+      )
       .lean();
 
     if (approvedBusinesses.length === 0) {
@@ -53,6 +60,10 @@ export async function GET(request: Request) {
       pricingType === "quote"
     ) {
       svcFilter.pricingType = pricingType;
+    }
+
+    if (warrantyOnly) {
+      svcFilter.warrantyDays = { $gt: 0 };
     }
 
     if (q) {

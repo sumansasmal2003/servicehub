@@ -1,6 +1,7 @@
 import { round2 } from "@/lib/billing-math";
 import { emailInvoicePdf } from "@/lib/billing-service";
 import { activateAmcSubscription } from "@/lib/amc-service";
+import { rewardReferrerOnFirstPaidCheckout } from "@/lib/promo-engine";
 import { notifyUsers, type NotifyPayload } from "@/lib/notifications";
 import { PaymentTransaction } from "@/models/PaymentTransaction";
 import { Invoice } from "@/models/Invoice";
@@ -195,6 +196,11 @@ export async function capturePaymentTransaction(input: CapturePaymentInput) {
   const alerts: NotifyPayload[] = [];
   const amount = round2(tx.amount);
   const methodLabel = input.paymentMethod || "online";
+  let referralCandidate: {
+    customerUserId: string;
+    referenceType: "order" | "booking";
+    referenceId: string;
+  } | null = null;
 
   if (tx.targetType === "invoice") {
     const result = await applyInvoicePayment({
@@ -250,6 +256,15 @@ export async function capturePaymentTransaction(input: CapturePaymentInput) {
           message: `Your online payment of ₹${amount.toLocaleString("en-IN")} was confirmed. Paid PDF emailed.`,
           href: "/customer/billing",
         });
+
+        if (invoice.status === "paid") {
+          referralCandidate = {
+            customerUserId: tx.customerId.toString(),
+            referenceType:
+              invoice.sourceType === "booking" ? "booking" : "order",
+            referenceId: invoice.invoiceNumber,
+          };
+        }
       }
     }
   } else if (tx.targetType === "order") {
@@ -262,6 +277,11 @@ export async function capturePaymentTransaction(input: CapturePaymentInput) {
         alerts,
         true
       );
+      referralCandidate = {
+        customerUserId: order.customerId.toString(),
+        referenceType: "order",
+        referenceId: order.orderNumber,
+      };
     }
   } else if (tx.targetType === "order_group") {
     const orderQuery =
@@ -294,6 +314,11 @@ export async function capturePaymentTransaction(input: CapturePaymentInput) {
         message: `₹${amount.toLocaleString("en-IN")} paid online across ${orders.length} order${orders.length === 1 ? "" : "s"}.`,
         href: "/customer/orders",
       });
+      referralCandidate = {
+        customerUserId: tx.customerId.toString(),
+        referenceType: "order",
+        referenceId: tx.orderGroupId || orders[0].orderNumber,
+      };
     }
   } else if (tx.targetType === "booking") {
     const booking = await Booking.findById(tx.targetId);
@@ -329,6 +354,12 @@ export async function capturePaymentTransaction(input: CapturePaymentInput) {
         message: `₹${amount.toLocaleString("en-IN")} paid online via Razorpay.`,
         href: "/customer/bookings",
       });
+
+      referralCandidate = {
+        customerUserId: booking.customerId.toString(),
+        referenceType: "booking",
+        referenceId: booking.bookingNumber,
+      };
     }
   } else if (tx.targetType === "amc_subscription") {
     await activateAmcSubscription({
@@ -336,10 +367,21 @@ export async function capturePaymentTransaction(input: CapturePaymentInput) {
       gatewayPaymentId: input.gatewayPaymentId,
       paymentMethod: methodLabel,
     });
+    if (tx.customerId) {
+      referralCandidate = {
+        customerUserId: tx.customerId.toString(),
+        referenceType: "booking",
+        referenceId: tx.receiptNumber,
+      };
+    }
   }
 
   if (alerts.length > 0) {
     await notifyUsers(alerts).catch(() => {});
+  }
+
+  if (referralCandidate) {
+    await rewardReferrerOnFirstPaidCheckout(referralCandidate).catch(() => {});
   }
 
   return {

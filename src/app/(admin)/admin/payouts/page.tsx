@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   BarChart3,
@@ -8,12 +8,17 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  Download,
+  FileSpreadsheet,
   IndianRupee,
   Landmark,
+  Layers,
   Loader2,
+  RefreshCw,
   Smartphone,
   Wallet,
   Wrench,
+  X,
   XCircle,
 } from "lucide-react";
 import {
@@ -46,9 +51,19 @@ interface AnalyticsData {
   }>;
 }
 
+interface BatchSummary {
+  batchCode: string;
+  totalCount: number;
+  approvedCount: number;
+  paidCount: number;
+  totalAmount: number;
+  createdAt: string;
+}
+
 interface AdminPayoutRow {
   id: string;
   payoutNumber: string;
+  batchCode?: string;
   recipientType: "business" | "technician" | "delivery_partner";
   recipientName: string;
   recipientEmail: string;
@@ -56,6 +71,8 @@ interface AdminPayoutRow {
   requestedBy: string;
   requestedByPhone: string;
   amount: number;
+  tdsAmount?: number;
+  netPayableAmount?: number;
   method: "upi" | "bank_transfer";
   payoutDetails: {
     accountHolderName: string;
@@ -66,6 +83,7 @@ interface AdminPayoutRow {
   };
   status: "pending" | "approved" | "paid" | "rejected";
   transactionReference: string;
+  settlementChannel?: string;
   rejectionReason: string;
   processedByName: string | null;
   paidAt: string | null;
@@ -75,7 +93,7 @@ interface AdminPayoutRow {
 const STATUS_FILTER: DropdownOption[] = [
   { value: "all", label: "All Statuses" },
   { value: "pending", label: "Pending Review" },
-  { value: "approved", label: "Approved (Ready to Pay)" },
+  { value: "approved", label: "Approved / In Batch" },
   { value: "paid", label: "Paid / Settled" },
   { value: "rejected", label: "Rejected & Refunded" },
 ];
@@ -98,15 +116,26 @@ export default function AdminPayoutsFinancePage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [recipientFilter, setRecipientFilter] = useState("all");
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
+  const [batches, setBatches] = useState<BatchSummary[]>([]);
   const [payouts, setPayouts] = useState<AdminPayoutRow[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [batchBusy, setBatchBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   const [utrInputs, setUtrInputs] = useState<Record<string, string>>({});
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+
+  // Batch Settlement Modal State
+  const [settlingBatchCode, setSettlingBatchCode] = useState<string | null>(
+    null
+  );
+  const [batchUtrPrefix, setBatchUtrPrefix] = useState("");
+  const [batchChannel, setBatchChannel] = useState("NEFT Bulk Batch");
+  const [batchNotes, setBatchNotes] = useState("");
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -127,7 +156,9 @@ export default function AdminPayoutsFinancePage() {
         return;
       }
       setAnalytics(json.data.analytics);
-      setPayouts(json.data.payouts);
+      setBatches(json.data.batches || []);
+      setPayouts(json.data.payouts || []);
+      setSelectedIds([]);
     } catch {
       setError("Network error while loading platform finance console.");
     } finally {
@@ -138,6 +169,90 @@ export default function AdminPayoutsFinancePage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const pendingPayoutIds = payouts
+    .filter((p) => p.status === "pending")
+    .map((p) => p.id);
+
+  function toggleSelect(id: string) {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }
+
+  function toggleSelectAllPending() {
+    if (
+      pendingPayoutIds.length > 0 &&
+      selectedIds.length === pendingPayoutIds.length
+    ) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(pendingPayoutIds);
+    }
+  }
+
+  async function handleCreateBatch() {
+    if (selectedIds.length === 0 || batchBusy) return;
+    setBatchBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch("/api/v1/admin/payouts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create_batch",
+          payoutIds: selectedIds,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setError(json.message || "Could not create settlement batch.");
+        return;
+      }
+      setNotice(json.data.message);
+      await loadData();
+    } catch {
+      setError("Network error while creating settlement batch.");
+    } finally {
+      setBatchBusy(false);
+    }
+  }
+
+  async function handleSettleBatchSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!settlingBatchCode || batchBusy) return;
+    setBatchBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch("/api/v1/admin/payouts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "settle_batch",
+          batchCode: settlingBatchCode,
+          utrPrefix: batchUtrPrefix.trim(),
+          settlementChannel: batchChannel.trim() || "NEFT Bulk Batch",
+          adminNotes: batchNotes.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setError(json.message || "Could not settle batch.");
+        return;
+      }
+      setNotice(json.data.message);
+      setSettlingBatchCode(null);
+      setBatchUtrPrefix("");
+      setBatchNotes("");
+      await loadData();
+    } catch {
+      setError("Network error while settling batch.");
+    } finally {
+      setBatchBusy(false);
+    }
+  }
 
   async function processPayout(
     payoutId: string,
@@ -184,17 +299,41 @@ export default function AdminPayoutsFinancePage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="border-b border-zinc-300 pb-5">
-        <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
-          TREASURY &amp; SETTLEMENTS
-        </span>
-        <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
-          Platform Finance &amp; Payouts Queue
-        </h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          Monitor marketplace GMV, commission revenue, held wallet liabilities,
-          and settle Business, Technician, and Delivery Partner withdrawals.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-300 pb-5">
+        <div>
+          <span className="inline-block border border-[#09090b] bg-[#b3fc00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#09090b]">
+            TREASURY &amp; SETTLEMENTS
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
+            Platform Finance &amp; Payouts Queue
+          </h1>
+          <p className="mt-1 text-sm text-zinc-600">
+            Monitor GMV, commission revenue, held wallets, create NEFT/RazorpayX
+            settlement batches, and dispatch Payout Advice PDFs.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/api/v1/admin/payouts?format=csv"
+            className="inline-flex h-10 items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 font-mono text-[11px] font-extrabold uppercase text-[#09090b] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#a1e300] hover:shadow-[3px_3px_0px_#09090b]"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            Export Open Bank CSV
+          </a>
+
+          <button
+            type="button"
+            disabled={loading}
+            onClick={loadData}
+            className="inline-flex h-10 items-center gap-1.5 border border-[#09090b] bg-white px-3.5 font-mono text-xs font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6] disabled:opacity-55"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+            />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {/* Platform Financial KPIs */}
@@ -210,7 +349,7 @@ export default function AdminPayoutsFinancePage() {
                   <IndianRupee className="h-4 w-4" />
                 </span>
               </div>
-              <p className="mt-3 font-mono text-2xl font-extrabold text-zinc-950">
+              <p className="mt-3 font-mono text-2xl font-extrabold tabular-nums text-zinc-950">
                 ₹{analytics.totalGmv.toLocaleString("en-IN")}
               </p>
               <p className="mt-1.5 font-mono text-[10px] text-zinc-600">
@@ -230,7 +369,7 @@ export default function AdminPayoutsFinancePage() {
                   <BarChart3 className="h-4 w-4" />
                 </span>
               </div>
-              <p className="mt-3 font-mono text-2xl font-extrabold text-[#b3fc00]">
+              <p className="mt-3 font-mono text-2xl font-extrabold tabular-nums text-[#b3fc00]">
                 ₹{analytics.totalPlatformRevenue.toLocaleString("en-IN")}
               </p>
               <p className="mt-1.5 font-mono text-[10px] text-zinc-400">
@@ -248,7 +387,7 @@ export default function AdminPayoutsFinancePage() {
                   <Wallet className="h-4 w-4" />
                 </span>
               </div>
-              <p className="mt-3 font-mono text-2xl font-extrabold text-zinc-950">
+              <p className="mt-3 font-mono text-2xl font-extrabold tabular-nums text-zinc-950">
                 ₹{analytics.heldWalletLiability.toLocaleString("en-IN")}
               </p>
               <p className="mt-1.5 font-mono text-[10px] text-zinc-600">
@@ -268,7 +407,7 @@ export default function AdminPayoutsFinancePage() {
                   <Clock className="h-4 w-4" />
                 </span>
               </div>
-              <p className="mt-3 font-mono text-2xl font-extrabold text-amber-700">
+              <p className="mt-3 font-mono text-2xl font-extrabold tabular-nums text-amber-700">
                 ₹{analytics.pendingPayoutsAmount.toLocaleString("en-IN")}
               </p>
               <p className="mt-1.5 font-mono text-[10px] text-zinc-600">
@@ -305,7 +444,7 @@ export default function AdminPayoutsFinancePage() {
                             ({sec.transactions} settled)
                           </span>
                         </span>
-                        <span className="font-mono text-zinc-700">
+                        <span className="font-mono tabular-nums text-zinc-700">
                           GMV{" "}
                           <strong className="text-zinc-950">
                             ₹{sec.gmv.toLocaleString("en-IN")}
@@ -345,11 +484,111 @@ export default function AdminPayoutsFinancePage() {
         </div>
       )}
 
-      {/* Payout Queue Filter Bar */}
+      {/* Active & Recent Settlement Batches */}
+      {batches.length > 0 && (
+        <div className="border border-[#09090b] bg-white">
+          <div className="flex items-center justify-between gap-2 border-b-2 border-[#b3fc00] bg-[#09090b] px-5 py-3 text-white">
+            <div className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-[#b3fc00]" />
+              <h2 className="font-mono text-xs font-extrabold uppercase tracking-wider">
+                Settlement Batches ({batches.length})
+              </h2>
+            </div>
+            <span className="font-mono text-[10px] text-zinc-400">
+              Export CSV for NEFT / RazorpayX, then confirm Batch UTR
+            </span>
+          </div>
+
+          <div className="divide-y divide-zinc-200">
+            {batches.map((b) => (
+              <div
+                key={b.batchCode}
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-xs"
+              >
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="border border-[#09090b] bg-[#09090b] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#b3fc00]">
+                    {b.batchCode}
+                  </span>
+                  <span className="font-mono text-sm font-extrabold tabular-nums text-zinc-950">
+                    ₹{b.totalAmount.toLocaleString("en-IN")}
+                  </span>
+                  <span className="font-mono text-[11px] text-zinc-600">
+                    {b.paidCount}/{b.totalCount} paid
+                    {b.approvedCount > 0
+                      ? ` · ${b.approvedCount} ready for UTR`
+                      : " · Complete"}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={`/api/v1/admin/payouts?format=csv&batchCode=${encodeURIComponent(
+                      b.batchCode
+                    )}`}
+                    className="inline-flex items-center gap-1 border border-[#09090b] bg-white px-3 py-1.5 font-mono text-[10px] font-extrabold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
+                  >
+                    <Download className="h-3 w-3" />
+                    Batch CSV
+                  </a>
+                  {b.approvedCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={batchBusy}
+                      onClick={() => {
+                        setSettlingBatchCode(b.batchCode);
+                        setBatchUtrPrefix("");
+                        setBatchChannel("NEFT Bulk Batch");
+                        setBatchNotes("");
+                      }}
+                      className="inline-flex items-center gap-1 border border-[#09090b] bg-[#b3fc00] px-3 py-1.5 font-mono text-[10px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:opacity-50"
+                    >
+                      <Landmark className="h-3 w-3" />
+                      Confirm Batch UTR ({b.approvedCount})
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Payout Queue Filter & Batch Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border border-[#09090b] bg-white p-4">
-        <h2 className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-950">
-          Withdrawal Requests ({payouts.length})
-        </h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-950">
+            Withdrawal Requests ({payouts.length})
+          </h2>
+
+          {pendingPayoutIds.length > 0 && (
+            <button
+              type="button"
+              onClick={toggleSelectAllPending}
+              className="border border-zinc-300 bg-[#f5f6f2] px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-zinc-800 hover:border-[#09090b]"
+            >
+              {selectedIds.length === pendingPayoutIds.length
+                ? "Unselect All Pending"
+                : `Select All Pending (${pendingPayoutIds.length})`}
+            </button>
+          )}
+
+          {selectedIds.length > 0 && (
+            <button
+              type="button"
+              disabled={batchBusy}
+              onClick={handleCreateBatch}
+              className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#09090b] px-3.5 py-1.5 font-mono text-[10px] font-extrabold uppercase text-[#b3fc00] hover:bg-zinc-800 disabled:opacity-50"
+            >
+              {batchBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Layers className="h-3.5 w-3.5" />
+              )}
+              Create Settlement Batch ({selectedIds.length})
+            </button>
+          )}
+        </div>
+
         <div className="flex flex-wrap items-center gap-3">
           <div className="w-56">
             <AnimatedDropdown
@@ -387,64 +626,96 @@ export default function AdminPayoutsFinancePage() {
             const isBusy = busyId === p.id;
             const isFinal = p.status === "paid" || p.status === "rejected";
             const isRejectOpen = rejectingId === p.id;
+            const isSelected = selectedIds.includes(p.id);
             const utrVal = utrInputs[p.id] ?? "";
 
             return (
               <div
                 key={p.id}
-                className="border border-[#09090b] bg-white p-5 transition-shadow hover:shadow-[4px_4px_0px_#09090b]"
+                className={`border bg-white p-5 transition-shadow hover:shadow-[4px_4px_0px_#09090b] ${
+                  isSelected
+                    ? "border-2 border-[#09090b] bg-[#f7ffe6]/40"
+                    : "border-[#09090b]"
+                }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[11px] font-extrabold text-zinc-950">
-                        {p.payoutNumber}
-                      </span>
-                      <span
-                        className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
-                          STATUS_BADGE[p.status] ??
-                          "border-zinc-300 bg-zinc-100 text-zinc-700"
-                        }`}
-                      >
-                        {p.status}
-                      </span>
-                      <span className="inline-flex items-center gap-1 border border-[#09090b] bg-[#09090b] px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-[#b3fc00]">
-                        {p.recipientType === "business" ? (
-                          <Building2 className="h-3 w-3" />
-                        ) : p.recipientType === "delivery_partner" ? (
-                          <Bike className="h-3 w-3" />
-                        ) : (
-                          <Wrench className="h-3 w-3" />
-                        )}
-                        {p.recipientType.replace(/_/g, " ")}
-                      </span>
-                    </div>
+                  <div className="flex items-start gap-3">
+                    {p.status === "pending" && (
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelect(p.id)}
+                        aria-label={`Select ${p.payoutNumber} for settlement batch`}
+                        className="mt-1 h-4 w-4 shrink-0 accent-[#09090b]"
+                      />
+                    )}
 
-                    <h3 className="mt-2 text-base font-extrabold text-zinc-950">
-                      {p.recipientName}
-                      {p.recipientType !== "business" && p.businessName && (
-                        <span className="ml-1.5 text-xs font-semibold text-zinc-500">
-                          (via {p.businessName})
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="border border-zinc-300 bg-[#f5f6f2] px-2 py-0.5 font-mono text-[11px] font-extrabold text-zinc-950">
+                          {p.payoutNumber}
                         </span>
-                      )}
-                    </h3>
-                    <p className="mt-0.5 text-xs text-zinc-600">
-                      {p.recipientEmail}
-                      {p.requestedByPhone ? ` · ${p.requestedByPhone}` : ""} ·{" "}
-                      <span className="font-mono text-[11px]">
-                        Requested {new Date(p.createdAt).toLocaleString("en-IN")}
-                      </span>
-                    </p>
+                        <span
+                          className={`border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
+                            STATUS_BADGE[p.status] ??
+                            "border-zinc-300 bg-zinc-100 text-zinc-700"
+                          }`}
+                        >
+                          {p.status}
+                        </span>
+                        {p.batchCode && (
+                          <span className="border border-zinc-400 bg-zinc-900 px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-white">
+                            {p.batchCode}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1 border border-[#09090b] bg-[#09090b] px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-[#b3fc00]">
+                          {p.recipientType === "business" ? (
+                            <Building2 className="h-3 w-3" />
+                          ) : p.recipientType === "delivery_partner" ? (
+                            <Bike className="h-3 w-3" />
+                          ) : (
+                            <Wrench className="h-3 w-3" />
+                          )}
+                          {p.recipientType.replace(/_/g, " ")}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-2 text-base font-extrabold text-zinc-950">
+                        {p.recipientName}
+                        {p.recipientType !== "business" && p.businessName && (
+                          <span className="ml-1.5 text-xs font-semibold text-zinc-500">
+                            (via {p.businessName})
+                          </span>
+                        )}
+                      </h3>
+                      <p className="mt-0.5 text-xs text-zinc-600">
+                        {p.recipientEmail}
+                        {p.requestedByPhone ? ` · ${p.requestedByPhone}` : ""} ·{" "}
+                        <span className="font-mono text-[11px]">
+                          Requested{" "}
+                          {new Date(p.createdAt).toLocaleString("en-IN")}
+                        </span>
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="text-right">
-                    <p className="font-mono text-xl font-extrabold text-zinc-950">
+                  <div className="flex flex-col items-end gap-1.5 text-right">
+                    <p className="font-mono text-xl font-extrabold tabular-nums text-zinc-950">
                       ₹{p.amount.toLocaleString("en-IN")}
                     </p>
                     {p.transactionReference && (
-                      <p className="mt-1 inline-block border border-[#09090b] bg-[#f7ffe6] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#121900]">
+                      <p className="inline-block border border-[#09090b] bg-[#f7ffe6] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#121900]">
                         UTR: {p.transactionReference}
                       </p>
+                    )}
+                    {p.status === "paid" && (
+                      <a
+                        href={`/api/v1/documents/payout-advice/${p.id}/pdf`}
+                        className="inline-flex items-center gap-1 border border-[#09090b] bg-[#09090b] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase text-[#b3fc00] hover:bg-zinc-800"
+                      >
+                        <Download className="h-3 w-3" />
+                        Advice PDF
+                      </a>
                     )}
                   </div>
                 </div>
@@ -575,6 +846,105 @@ export default function AdminPayoutsFinancePage() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Confirm Batch UTR Settlement Modal */}
+      {settlingBatchCode && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            onClick={() => !batchBusy && setSettlingBatchCode(null)}
+            className="fixed inset-0 bg-zinc-950/75"
+          />
+          <form
+            onSubmit={handleSettleBatchSubmit}
+            className="relative z-10 w-full max-w-md border-2 border-[#09090b] bg-white shadow-[8px_8px_0px_#b3fc00]"
+          >
+            <div className="flex items-center justify-between border-b-2 border-[#b3fc00] bg-[#09090b] px-5 py-4 text-white">
+              <div>
+                <p className="font-mono text-[10px] font-bold uppercase text-[#b3fc00]">
+                  SETTLEMENT BATCH CONFIRMATION
+                </p>
+                <h2 className="text-base font-extrabold">
+                  Settle {settlingBatchCode}
+                </h2>
+              </div>
+              <button
+                type="button"
+                disabled={batchBusy}
+                onClick={() => setSettlingBatchCode(null)}
+                className="border border-zinc-700 p-1 text-zinc-300 hover:bg-[#b3fc00] hover:text-[#09090b]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 p-5 text-xs">
+              <div>
+                <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase text-zinc-700">
+                  Bank Batch UTR / Reference Prefix *
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={4}
+                  value={batchUtrPrefix}
+                  onChange={(e) => setBatchUtrPrefix(e.target.value)}
+                  placeholder="e.g., HDFCNEFT270102"
+                  className="w-full border border-[#09090b] px-3 py-2 font-mono text-xs font-extrabold text-zinc-950 focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+                />
+                <p className="mt-1 text-[11px] text-zinc-500">
+                  Each payout in this batch gets a sequenced UTR and an emailed
+                  Payout Advice PDF automatically.
+                </p>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase text-zinc-700">
+                  Settlement Channel
+                </label>
+                <input
+                  type="text"
+                  value={batchChannel}
+                  onChange={(e) => setBatchChannel(e.target.value)}
+                  placeholder="NEFT Bulk Batch / RazorpayX"
+                  className="w-full border border-zinc-300 px-3 py-2 text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase text-zinc-700">
+                  Admin Remarks (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={batchNotes}
+                  onChange={(e) => setBatchNotes(e.target.value)}
+                  placeholder="Cleared in evening NEFT cycle"
+                  className="w-full border border-zinc-300 px-3 py-2 text-xs text-zinc-950 focus:border-[#09090b] focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-zinc-200 bg-[#f5f6f2] px-5 py-3.5">
+              <button
+                type="button"
+                disabled={batchBusy}
+                onClick={() => setSettlingBatchCode(null)}
+                className="border border-[#09090b] bg-white px-4 py-2 font-mono text-[11px] font-bold uppercase text-zinc-900"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={batchBusy || batchUtrPrefix.trim().length < 4}
+                className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-4 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300] disabled:opacity-50"
+              >
+                {batchBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                Mark Batch Paid &amp; Email PDFs
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

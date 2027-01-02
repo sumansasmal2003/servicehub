@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
-  serverExternalPackages: ["web-push", "nodemailer", "mongoose"],
+  serverExternalPackages: ["web-push", "nodemailer", "mongoose", "exceljs"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

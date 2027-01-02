@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { sendEmail } from "@/lib/mailer";
 import { notifyUsers, type NotifyPayload } from "@/lib/notifications";
+import { WARRANTY_TECH_OFFER_TIMEOUT_MINS } from "@/lib/warranty-utils";
 import { Booking } from "@/models/Booking";
 import { Business } from "@/models/Business";
 import { TechnicianProfile } from "@/models/TechnicianProfile";
@@ -69,7 +70,7 @@ export async function liftExpiredSlaSuspensions(): Promise<number> {
   const now = new Date();
   const expiredProfiles = await TechnicianProfile.find({
     isSlaSuspended: true,
-    slaSuspendedUntil: { $ne: null, $lte: now },
+    slaSuspendedUntil: { $ne: null,$lte: now },
   })
     .select("_id userId businessId")
     .lean();
@@ -186,8 +187,8 @@ export async function findNextEligibleOnlineTechnician(params: {
 }
 
 /**
- * Dispatches a booking offer to a technician, calculates payout, sets the 30-minute SLA timer
- * when the technician is available/online, and sends portal notification + email.
+ * Dispatches a booking offer to a technician, calculates payout, sets the SLA timer
+ * (10 mins for warranty re-visits, 30 mins standard) when online, and sends portal notification + email.
  */
 export async function sendBookingOfferToTechnician(params: {
   bookingId: mongoose.Types.ObjectId | string;
@@ -250,7 +251,13 @@ export async function sendBookingOfferToTechnician(params: {
 
   const now = new Date();
   const isOnline = isTechnicianOnlineStatus(techProfile.availabilityStatus);
-  const expiresAt = isOnline ? addMinutes(now, OFFER_TIMEOUT_MINUTES) : null;
+  const isWarrantyUrgent = Boolean(
+    booking.isWarrantyRevisit || booking.slaPriority === "warranty_urgent"
+  );
+  const effectiveTimeoutMins = isWarrantyUrgent
+    ? WARRANTY_TECH_OFFER_TIMEOUT_MINS
+    : OFFER_TIMEOUT_MINUTES;
+  const expiresAt = isOnline ? addMinutes(now, effectiveTimeoutMins) : null;
 
   booking.technicianProfileId = techProfile._id;
   booking.technicianUserId = techProfile.userId;
@@ -292,12 +299,22 @@ export async function sendBookingOfferToTechnician(params: {
       portal: "technician",
       businessId: booking.businessId,
       category: "booking",
-      title: params.isAutoReassign
+      title: isWarrantyUrgent
+        ? `URGENT Warranty Re-Visit · ${booking.bookingNumber}`
+        : params.isAutoReassign
         ? `Reassigned Job Offer · ${booking.bookingNumber}`
         : `New Job Offer · ${booking.bookingNumber}`,
       message: isOnline
-        ? `Accept within ${OFFER_TIMEOUT_MINUTES} mins (${booking.serviceSnapshot.title} on ${booking.scheduledDate} · ₹${techPayout} payout).`
-        : `${booking.serviceSnapshot.title} on ${booking.scheduledDate} · ₹${techPayout} payout.`,
+        ? `Accept within ${effectiveTimeoutMins} mins (${booking.serviceSnapshot.title} on ${booking.scheduledDate}${
+            isWarrantyUrgent
+              ? " · ₹0 Warranty Re-Visit"
+              : ` · ₹${techPayout} payout`
+          }).`
+        : `${booking.serviceSnapshot.title} on ${booking.scheduledDate}${
+            isWarrantyUrgent
+              ? " · ₹0 Warranty Re-Visit"
+              : ` · ₹${techPayout} payout`
+          }.`,
       href: "/technician",
     },
   ]).catch(() => {});
@@ -307,28 +324,44 @@ export async function sendBookingOfferToTechnician(params: {
   }/technician`;
 
   if (techUser.email) {
+    const slaPrefix = isOnline
+      ? `[${effectiveTimeoutMins}m ${isWarrantyUrgent ? "WARRANTY SLA" : "SLA"}] `
+      : isWarrantyUrgent
+      ? "[WARRANTY] "
+      : "";
+
     sendEmail({
       to: techUser.email,
-      subject: `${isOnline ? `[${OFFER_TIMEOUT_MINUTES}m SLA] ` : ""}New Job Offer: ${booking.serviceSnapshot.title} (${booking.bookingNumber})`,
-      heading: `New Service Offer from ${businessName}`,
+      subject: `${slaPrefix}${isWarrantyUrgent ? "Priority Warranty Re-Visit" : "New Job Offer"}: ${booking.serviceSnapshot.title} (${booking.bookingNumber})`,
+      heading: isWarrantyUrgent
+        ? `Priority Warranty Re-Visit Offer from ${businessName}`
+        : `New Service Offer from ${businessName}`,
       bodyHtml: `
         <p>Hi ${techUser.name},</p>
-        <p>You have a ${params.isAutoReassign ? "reassigned " : ""}service job offer ready for review:</p>
+        <p>You have a ${
+          isWarrantyUrgent
+            ? "priority warranty re-visit "
+            : params.isAutoReassign
+            ? "reassigned "
+            : ""
+        }service job offer ready for review:</p>
         <div style="margin: 16px 0; padding: 14px; background: #f4f4f5; border-left: 4px solid #09090b;">
           <p style="margin: 0 0 6px;"><strong>Booking:</strong> ${booking.bookingNumber}</p>
           <p style="margin: 0 0 6px;"><strong>Service:</strong> ${booking.serviceSnapshot.title}</p>
           <p style="margin: 0 0 6px;"><strong>Schedule:</strong> ${booking.scheduledDate} · ${booking.scheduledSlot}</p>
           <p style="margin: 0 0 6px;"><strong>Area:</strong> ${booking.address.city} (${booking.address.pincode})</p>
-          <p style="margin: 0 0 6px;"><strong>Estimated Payout:</strong> ₹${techPayout}</p>
+          <p style="margin: 0 0 6px;"><strong>Estimated Payout:</strong> ${
+            isWarrantyUrgent ? "₹0 (Warranty Coverage)" : `₹${techPayout}`
+          }</p>
           ${
             expiresAt
-              ? `<p style="margin: 0;"><strong>Accept Before:</strong> ${expiresAt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} (${OFFER_TIMEOUT_MINUTES} mins)</p>`
+              ? `<p style="margin: 0;"><strong>Accept Before:</strong> ${expiresAt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} (${effectiveTimeoutMins} mins)</p>`
               : ""
           }
         </div>
         ${
           isOnline
-            ? `<p style="font-size: 12px; color: #52525b;">Unaccepted offers while online auto-reassign after ${OFFER_TIMEOUT_MINUTES} minutes. Missing ${MAX_CONSECUTIVE_MISSED_OFFERS} consecutive offers triggers a ${SLA_SUSPENSION_DAYS}-day suspension (revocable by Admin only).</p>`
+            ? `<p style="font-size: 12px; color: #52525b;">Unaccepted offers while online auto-reassign after ${effectiveTimeoutMins} minutes. Missing ${MAX_CONSECUTIVE_MISSED_OFFERS} consecutive offers triggers a${SLA_SUSPENSION_DAYS}-day suspension (revocable by Admin only).</p>`
             : ""
         }
         <p>Open your <a href="${portalUrl}">Technician Portal</a> to accept or decline this offer.</p>
@@ -345,7 +378,7 @@ export async function sendBookingOfferToTechnician(params: {
 }
 
 /**
- * Enforces the 30-minute SLA on all expired offers:
+ * Enforces the SLA on all expired offers (10-min warranty SLA / 30-min standard SLA):
  * 1. Lifts naturally expired 30-day suspensions.
  * 2. Atomically claims each expired online offer (prevents double strikes).
  * 3. Increments consecutiveMissedOffers; auto-suspends for 30 days on 5 consecutive misses.
@@ -362,7 +395,7 @@ export async function runBookingOfferSlaSweep(options?: {
     status: "offer_sent",
     offerStatus: "pending",
     offerSentWhileOnline: true,
-    offerExpiresAt: { $ne: null, $lte: now },
+    offerExpiresAt: { $ne: null,$lte: now },
     technicianProfileId: { $ne: null },
   };
   if (options?.businessId) expiredFilter.businessId = options.businessId;
@@ -370,7 +403,7 @@ export async function runBookingOfferSlaSweep(options?: {
 
   const expiredCandidates = await Booking.find(expiredFilter)
     .select(
-      "_id bookingNumber businessId technicianProfileId technicianUserId missedTechnicianProfileIds"
+      "_id bookingNumber businessId technicianProfileId technicianUserId missedTechnicianProfileIds isWarrantyRevisit slaPriority"
     )
     .limit(100)
     .lean();
@@ -382,6 +415,13 @@ export async function runBookingOfferSlaSweep(options?: {
 
   for (const cand of expiredCandidates) {
     if (!cand.technicianProfileId) continue;
+
+    const isWarrantyUrgent = Boolean(
+      cand.isWarrantyRevisit || cand.slaPriority === "warranty_urgent"
+    );
+    const effectiveTimeoutMins = isWarrantyUrgent
+      ? WARRANTY_TECH_OFFER_TIMEOUT_MINS
+      : OFFER_TIMEOUT_MINUTES;
 
     // Atomic idempotency gate: ONLY one worker can claim this expired offer
     const claimed = await Booking.findOneAndUpdate(
@@ -448,11 +488,7 @@ export async function runBookingOfferSlaSweep(options?: {
       const updatedProfile = await TechnicianProfile.findByIdAndUpdate(
         timedOutProfile._id,
         {
-          $inc: {
-            consecutiveMissedOffers: 1,
-            totalMissedOffers: 1,
-          },
-          $set: { lastMissedOfferAt: now },
+          $inc: { consecutiveMissedOffers: 1, totalMissedOffers: 1, },$set: { lastMissedOfferAt: now },
         },
         { new: true }
       );
@@ -461,7 +497,7 @@ export async function runBookingOfferSlaSweep(options?: {
 
       if (strikeCount >= MAX_CONSECUTIVE_MISSED_OFFERS && updatedProfile) {
         const suspendedUntil = addDays(now, SLA_SUSPENSION_DAYS);
-        const reason = `Auto-suspended for ${SLA_SUSPENSION_DAYS} days after missing ${strikeCount} consecutive booking offers (${OFFER_TIMEOUT_MINUTES}-min SLA timeout while online). Revocable by Platform Admin only.`;
+        const reason = `Auto-suspended for ${SLA_SUSPENSION_DAYS} days after missing ${strikeCount} consecutive booking offers (${effectiveTimeoutMins}-min SLA timeout while online). Revocable by Platform Admin only.`;
 
         await Promise.all([
           TechnicianProfile.updateOne(
@@ -518,7 +554,7 @@ export async function runBookingOfferSlaSweep(options?: {
             heading: `Technician Account Auto-Suspended (${SLA_SUSPENSION_DAYS} Days)`,
             bodyHtml: `
               <p>Hi ${timedOutUser.name || "Technician"},</p>
-              <p>Your technician account has been automatically suspended for <strong>${SLA_SUSPENSION_DAYS} days</strong> (until <strong>${suspendedUntil.toLocaleDateString("en-IN")}</strong>) after missing ${MAX_CONSECUTIVE_MISSED_OFFERS} consecutive booking offers within the ${OFFER_TIMEOUT_MINUTES}-minute response window while online.</p>
+              <p>Your technician account has been automatically suspended for <strong>${SLA_SUSPENSION_DAYS} days</strong> (until <strong>${suspendedUntil.toLocaleDateString("en-IN")}</strong>) after missing ${MAX_CONSECUTIVE_MISSED_OFFERS} consecutive booking offers within the ${effectiveTimeoutMins}-minute response window while online.</p>
               <p><strong>Important:</strong> This suspension can only be revoked early by <strong>Platform Administration</strong>.</p>
             `,
           }).catch(() => {});
@@ -531,7 +567,7 @@ export async function runBookingOfferSlaSweep(options?: {
             businessId: claimed.businessId,
             category: "booking",
             title: `Missed Offer Warning (${strikeCount}/${MAX_CONSECUTIVE_MISSED_OFFERS}) · ${claimed.bookingNumber}`,
-            message: `Booking ${claimed.bookingNumber} expired after ${OFFER_TIMEOUT_MINUTES} mins and was reassigned. ${MAX_CONSECUTIVE_MISSED_OFFERS - strikeCount} more consecutive miss(es) will trigger a ${SLA_SUSPENSION_DAYS}-day suspension.`,
+            message: `Booking ${claimed.bookingNumber} expired after ${effectiveTimeoutMins} mins and was reassigned. ${MAX_CONSECUTIVE_MISSED_OFFERS - strikeCount} more consecutive miss(es) will trigger a ${SLA_SUSPENSION_DAYS}-day suspension.`,
             href: "/technician",
           },
         ]).catch(() => {});
@@ -566,8 +602,10 @@ export async function runBookingOfferSlaSweep(options?: {
               portal: "business",
               businessId: claimed.businessId,
               category: "booking",
-              title: `Booking auto-reassigned · ${claimed.bookingNumber}`,
-              message: `${timedOutUser?.name || "Previous technician"} missed the ${OFFER_TIMEOUT_MINUTES}-min SLA${techSuspendedNow ? " (auto-suspended 30d)" : ""}. Offer forwarded to ${sent.technicianName}.`,
+              title: isWarrantyUrgent
+                ? `Warranty Re-Visit auto-reassigned · ${claimed.bookingNumber}`
+                : `Booking auto-reassigned · ${claimed.bookingNumber}`,
+              message: `${timedOutUser?.name || "Previous technician"} missed the ${effectiveTimeoutMins}-min SLA${techSuspendedNow ? " (auto-suspended 30d)" : ""}. Offer forwarded to ${sent.technicianName}.`,
               href: `/business/${claimed.businessId.toString()}/bookings`,
             },
           ]).catch(() => {});
@@ -584,7 +622,7 @@ export async function runBookingOfferSlaSweep(options?: {
             businessId: claimed.businessId,
             category: "booking",
             title: `Urgent: No online technician left · ${claimed.bookingNumber}`,
-            message: `${timedOutUser?.name || "Technician"} did not accept within ${OFFER_TIMEOUT_MINUTES} mins and no other online technicians are available. Please assign manually.`,
+            message: `${timedOutUser?.name || "Technician"} did not accept within ${effectiveTimeoutMins} mins and no other online technicians are available. Please assign manually.`,
             href: `/business/${claimed.businessId.toString()}/bookings`,
           },
         ]).catch(() => {});

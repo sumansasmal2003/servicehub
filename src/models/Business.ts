@@ -18,6 +18,7 @@ export interface IBusiness extends Document {
   contactEmail: string;
   contactPhone: string;
   website: string;
+  pendingPayoutBalance: number;
   address: {
     line1: string;
     line2?: string;
@@ -228,6 +229,7 @@ const BusinessSchema = new Schema<IBusiness>(
       type: Date,
       default: null,
     },
+    pendingPayoutBalance: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true }
 );

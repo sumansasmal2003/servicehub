@@ -48,6 +48,12 @@ export interface IQuotation extends Document {
   customerFeedback: string;
   convertedInvoiceId?: Types.ObjectId | null;
   bookingId?: Types.ObjectId | null;
+  issuedByRole?: "business" | "technician";
+  issuedByUserId?: Types.ObjectId | null;
+  couponCode?: string;
+  couponDiscount?: number;
+  referralCreditUsed?: number;
+  finalPayableAmount?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -150,6 +156,20 @@ const QuotationSchema = new Schema<IQuotation>(
       ref: "Invoice",
       default: null,
     },
+    issuedByRole: {
+      type: String,
+      enum: ["business", "technician"],
+      default: "business",
+    },
+    issuedByUserId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    couponCode: { type: String, trim: true, uppercase: true, default: "" },
+    couponDiscount: { type: Number, default: 0, min: 0 },
+    referralCreditUsed: { type: Number, default: 0, min: 0 },
+    finalPayableAmount: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true }
 );

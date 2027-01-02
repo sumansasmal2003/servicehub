@@ -1,8 +1,16 @@
+import { randomBytes } from "crypto";
+import mongoose from "mongoose";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-guard";
+import { recordAuditLog } from "@/lib/audit";
 import { round2 } from "@/lib/billing-math";
-import { handleApiError } from "@/lib/api-response";
-import { PayoutRequest } from "@/models/PayoutRequest";
+import { rowsToCsv } from "@/lib/gst-export";
+import { sendEmail } from "@/lib/mailer";
+import { notifyUsers, type NotifyPayload } from "@/lib/notifications";
+import { generatePayoutAdvicePdfBuffer } from "@/lib/payout-advice-pdf";
+import { ok, fail, handleApiError } from "@/lib/api-response";
+import { PayoutRequest, type IPayoutRequest } from "@/models/PayoutRequest";
 import { Booking } from "@/models/Booking";
 import { Order } from "@/models/Order";
 import { Business } from "@/models/Business";
@@ -10,6 +18,82 @@ import { TechnicianProfile } from "@/models/TechnicianProfile";
 import { DeliveryPartnerProfile } from "@/models/DeliveryPartnerProfile";
 import { Sector } from "@/models/Sector";
 import "@/models/User";
+
+const batchActionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("create_batch"),
+    payoutIds: z
+      .array(z.string().trim().min(1))
+      .min(1, "Select at least one pending payout request"),
+  }),
+  z.object({
+    action: z.literal("settle_batch"),
+    batchCode: z.string().trim().min(4, "Batch code is required"),
+    utrPrefix: z
+      .string()
+      .trim()
+      .min(4, "Bank UTR / Batch Reference is required")
+      .max(64),
+    settlementChannel: z
+      .string()
+      .trim()
+      .max(60)
+      .optional()
+      .default("NEFT Bulk Batch"),
+    adminNotes: z.string().trim().max(500).optional().default(""),
+  }),
+]);
+
+function getPortalTarget(p: IPayoutRequest): {
+  portal: NotifyPayload["portal"];
+  href: string;
+} {
+  if (p.recipientType === "business") {
+    return {
+      portal: "business",
+      href: `/business/${p.businessId.toString()}/payouts`,
+    };
+  }
+  if (p.recipientType === "technician") {
+    return { portal: "technician", href: "/technician/payouts" };
+  }
+  return { portal: "delivery", href: "/delivery/payouts" };
+}
+
+async function emailAdvicePdf(payout: IPayoutRequest) {
+  if (!payout.recipientEmail) return;
+  const pdfBytes = await generatePayoutAdvicePdfBuffer(payout).catch(
+    () => null
+  );
+  if (!pdfBytes) return;
+
+  const netAmt =
+    payout.netPayableAmount > 0 ? payout.netPayableAmount : payout.amount;
+
+  await sendEmail({
+    to: payout.recipientEmail,
+    subject: `Payout Settled: ${payout.payoutNumber} (₹${netAmt.toLocaleString("en-IN")})`,
+    heading: `Payout Advice · ${payout.payoutNumber}`,
+    bodyHtml: `
+      <p>Hi ${payout.recipientName},</p>
+      <p>Your payout request <strong>${payout.payoutNumber}</strong> has been settled.</p>
+      <div style="margin: 16px 0; padding: 14px; background: #f5f6f2; border-left: 4px solid #09090b;">
+        <p style="margin: 0 0 6px;"><strong>Amount Transferred:</strong> ₹${netAmt.toLocaleString("en-IN")}</p>
+        ${payout.batchCode ? `<p style="margin: 0 0 6px;"><strong>Settlement Batch:</strong> ${payout.batchCode}</p>` : ""}
+        <p style="margin: 0 0 6px;"><strong>Channel:</strong> ${payout.settlementChannel || (payout.method === "upi" ? "UPI" : "NEFT / IMPS")}</p>
+        <p style="margin: 0;"><strong>Bank UTR / Ref:</strong> ${payout.transactionReference}</p>
+      </div>
+      <p>Your official Payout Advice PDF is attached for your records.</p>
+    `,
+    attachments: [
+      {
+        filename: `${payout.payoutNumber}-Advice.pdf`,
+        content: Buffer.from(pdfBytes),
+        contentType: "application/pdf",
+      },
+    ],
+  }).catch(() => {});
+}
 
 export async function GET(request: Request) {
   try {
@@ -19,6 +103,8 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status") || "all";
     const recipientType = searchParams.get("recipientType") || "all";
+    const batchCode = (searchParams.get("batchCode") || "").trim();
+    const format = (searchParams.get("format") || "json").toLowerCase();
 
     const query: Record<string, unknown> = {};
     if (
@@ -36,6 +122,96 @@ export async function GET(request: Request) {
     ) {
       query.recipientType = recipientType;
     }
+    if (batchCode) {
+      query.batchCode = batchCode;
+    }
+
+    // Bulk NEFT / RazorpayX Bank CSV Export
+    if (format === "csv") {
+      if (!batchCode && status === "all") {
+        query.status = { $in: ["pending", "approved"] };
+      }
+
+      const rows = await PayoutRequest.find(query)
+        .populate("businessId", "name")
+        .populate("requestedByUserId", "phone")
+        .sort({ createdAt: 1 })
+        .lean();
+
+      const csv = rowsToCsv(
+        [
+          "Payout Number",
+          "Batch Code",
+          "Recipient Type",
+          "Recipient Name",
+          "Business",
+          "Method",
+          "Account Holder Name",
+          "Account Number",
+          "IFSC Code",
+          "Bank Name",
+          "UPI ID",
+          "Gross Amount (INR)",
+          "TDS (INR)",
+          "Net Payable (INR)",
+          "Email",
+          "Phone",
+          "Status",
+          "UTR / Reference",
+        ],
+        rows.map((p) => {
+          const biz = p.businessId as unknown as { name?: string } | null;
+          const reqUser = p.requestedByUserId as unknown as {
+            phone?: string;
+          } | null;
+          const tds = round2(Number(p.tdsAmount || 0));
+          const net =
+            p.netPayableAmount && p.netPayableAmount > 0
+              ? round2(p.netPayableAmount)
+              : round2(Math.max(0, p.amount - tds));
+
+          return [
+            p.payoutNumber,
+            p.batchCode || "UNBATCHED",
+            p.recipientType.toUpperCase(),
+            p.recipientName,
+            biz?.name || "",
+            p.method === "upi" ? "UPI" : "NEFT/IMPS",
+            p.payoutDetails?.accountHolderName || p.recipientName,
+            p.payoutDetails?.accountNumber || "",
+            p.payoutDetails?.ifscCode || "",
+            p.payoutDetails?.bankName || "",
+            p.payoutDetails?.upiId || "",
+            p.amount,
+            tds,
+            net,
+            p.recipientEmail,
+            reqUser?.phone || "",
+            p.status.toUpperCase(),
+            p.transactionReference || "",
+          ];
+        })
+      );
+
+      await recordAuditLog({
+        actor: guard.actor,
+        action: "ADMIN_PAYOUT_CSV_EXPORTED",
+        targetCollection: "payout_requests",
+        targetId: batchCode || status,
+        summary: `Exported bulk bank payout CSV (${rows.length} rows)`,
+        ipAddress: guard.ipAddress,
+      }).catch(() => {});
+
+      const tag = batchCode || new Date().toISOString().slice(0, 10);
+      return new NextResponse(csv, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="Bulk-Payouts-${tag}.csv"`,
+          "Cache-Control": "no-store",
+        },
+      });
+    }
 
     const [
       payouts,
@@ -45,6 +221,7 @@ export async function GET(request: Request) {
       techWalletAgg,
       deliveryWalletAgg,
       payoutSummaryAgg,
+      batchesAgg,
       sectorBookingAgg,
       sectorOrderAgg,
       sectors,
@@ -96,6 +273,25 @@ export async function GET(request: Request) {
           },
         },
       ]),
+      PayoutRequest.aggregate([
+        { $match: { batchCode: { $ne: "" } } },
+        {
+          $group: {
+            _id: "$batchCode",
+            totalCount: { $sum: 1 },
+            approvedCount: {
+              $sum: { $cond: [{ $eq: ["$status", "approved"] }, 1, 0] },
+            },
+            paidCount: {
+              $sum: { $cond: [{ $eq: ["$status", "paid"] }, 1, 0] },
+            },
+            totalAmount: { $sum: "$amount" },
+            createdAt: { $max: "$createdAt" },
+          },
+        },
+        { $sort: { createdAt: -1 } },
+        { $limit: 12 },
+      ]),
       Booking.aggregate([
         { $match: { status: "completed" } },
         {
@@ -141,14 +337,16 @@ export async function GET(request: Request) {
       });
     }
 
-    const pendingQueue = payoutByStatus.get("pending") ?? { total: 0, count: 0 };
+    const pendingQueue = payoutByStatus.get("pending") ?? {
+      total: 0,
+      count: 0,
+    };
     const approvedQueue = payoutByStatus.get("approved") ?? {
       total: 0,
       count: 0,
     };
     const paidQueue = payoutByStatus.get("paid") ?? { total: 0, count: 0 };
 
-    // Merge Service + Product GMV per sector
     const sectorNameMap = new Map(
       sectors.map((s) => [s._id.toString(), s.name])
     );
@@ -210,6 +408,23 @@ export async function GET(request: Request) {
             totalPaidOutCount: paidQueue.count,
             sectorRevenue,
           },
+          batches: batchesAgg.map(
+            (b: {
+              _id: string;
+              totalCount: number;
+              approvedCount: number;
+              paidCount: number;
+              totalAmount: number;
+              createdAt: Date;
+            }) => ({
+              batchCode: b._id,
+              totalCount: b.totalCount,
+              approvedCount: b.approvedCount,
+              paidCount: b.paidCount,
+              totalAmount: round2(b.totalAmount || 0),
+              createdAt: b.createdAt,
+            })
+          ),
           payouts: payouts.map((p) => {
             const biz = p.businessId as unknown as { name?: string } | null;
             const reqUser = p.requestedByUserId as unknown as {
@@ -222,6 +437,7 @@ export async function GET(request: Request) {
             return {
               id: p._id.toString(),
               payoutNumber: p.payoutNumber,
+              batchCode: p.batchCode || "",
               recipientType: p.recipientType,
               recipientName: p.recipientName,
               recipientEmail: p.recipientEmail,
@@ -229,10 +445,16 @@ export async function GET(request: Request) {
               requestedBy: reqUser?.name ?? p.recipientName,
               requestedByPhone: reqUser?.phone ?? "",
               amount: p.amount,
+              tdsAmount: p.tdsAmount || 0,
+              netPayableAmount:
+                p.netPayableAmount && p.netPayableAmount > 0
+                  ? p.netPayableAmount
+                  : p.amount,
               method: p.method,
               payoutDetails: p.payoutDetails,
               status: p.status,
               transactionReference: p.transactionReference,
+              settlementChannel: p.settlementChannel || "",
               adminNotes: p.adminNotes,
               rejectionReason: p.rejectionReason,
               processedByName: procBy?.name ?? null,
@@ -244,6 +466,141 @@ export async function GET(request: Request) {
       },
       { status: 200, headers: { "Cache-Control": "no-store" } }
     );
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const guard = await requireAdmin(request, { permission: "manage_payouts" });
+    if (!guard.ok) return guard.response;
+
+    const parsed = batchActionSchema.parse(await request.json());
+
+    if (parsed.action === "create_batch") {
+      const validIds = parsed.payoutIds
+        .filter((id) => mongoose.Types.ObjectId.isValid(id))
+        .map((id) => new mongoose.Types.ObjectId(id));
+
+      if (validIds.length === 0) {
+        return fail("No valid payout request IDs provided.", 400);
+      }
+
+      const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      const batchCode = `BATCH-${dateTag}-${randomBytes(2)
+        .toString("hex")
+        .toUpperCase()}`;
+
+      const res = await PayoutRequest.updateMany(
+        { _id: { $in: validIds }, status: "pending" },
+        {
+          $set: {
+            status: "approved",
+            batchCode,
+            processedBy: guard.actor.userId,
+            processedAt: new Date(),
+          },
+        }
+      );
+
+      if (res.modifiedCount === 0) {
+        return fail("No pending payouts were eligible for batching.", 409);
+      }
+
+      await recordAuditLog({
+        actor: guard.actor,
+        action: "ADMIN_PAYOUT_BATCH_CREATED",
+        targetCollection: "payout_requests",
+        targetId: batchCode,
+        summary: `Created payout settlement batch ${batchCode} with ${res.modifiedCount} request(s)`,
+        ipAddress: guard.ipAddress,
+      }).catch(() => {});
+
+      return ok({
+        message: `Settlement batch ${batchCode} created (${res.modifiedCount} approved). Download Bank CSV to upload for NEFT/RazorpayX.`,
+        batchCode,
+        count: res.modifiedCount,
+      });
+    }
+
+    // Settle all approved payouts in the batch
+    const candidates = await PayoutRequest.find({
+      batchCode: parsed.batchCode,
+      status: "approved",
+    });
+
+    if (candidates.length === 0) {
+      return fail(
+        `No approved payouts remaining in batch ${parsed.batchCode}.`,
+        404
+      );
+    }
+
+    let settledCount = 0;
+    const alerts: NotifyPayload[] = [];
+
+    for (let i = 0; i < candidates.length; i++) {
+      const item = candidates[i];
+      const utr =
+        candidates.length === 1
+          ? parsed.utrPrefix
+          : `${parsed.utrPrefix}-${String(i + 1).padStart(2, "0")}`;
+
+      const updated = await PayoutRequest.findOneAndUpdate(
+        { _id: item._id, status: "approved" },
+        {
+          $set: {
+            status: "paid",
+            transactionReference: utr,
+            settlementChannel: parsed.settlementChannel,
+            netPayableAmount: round2(
+              Math.max(0, item.amount - Number(item.tdsAmount || 0))
+            ),
+            ...(parsed.adminNotes ? { adminNotes: parsed.adminNotes } : {}),
+            processedBy: guard.actor.userId,
+            processedAt: new Date(),
+            paidAt: new Date(),
+          },
+        },
+        { new: true }
+      );
+
+      if (!updated) continue;
+      settledCount += 1;
+
+      await emailAdvicePdf(updated);
+
+      const target = getPortalTarget(updated);
+      alerts.push({
+        recipientUserId: updated.requestedByUserId,
+        portal: target.portal,
+        ...(updated.recipientType === "business"
+          ? { businessId: updated.businessId }
+          : {}),
+        category: "payout",
+        title: `Payout settled · ${updated.payoutNumber}`,
+        message: `₹${updated.amount.toLocaleString("en-IN")} transferred via ${updated.settlementChannel} (UTR: ${utr}). Advice PDF emailed.`,
+        href: target.href,
+      });
+    }
+
+    if (alerts.length > 0) {
+      await notifyUsers(alerts).catch(() => {});
+    }
+
+    await recordAuditLog({
+      actor: guard.actor,
+      action: "ADMIN_PAYOUT_BATCH_SETTLED",
+      targetCollection: "payout_requests",
+      targetId: parsed.batchCode,
+      summary: `Settled ${settledCount} payout(s) in ${parsed.batchCode} (UTR Prefix: ${parsed.utrPrefix})`,
+      ipAddress: guard.ipAddress,
+    }).catch(() => {});
+
+    return ok({
+      message: `Settled ${settledCount} payout(s) in ${parsed.batchCode} and emailed Payout Advice PDFs.`,
+    });
   } catch (error) {
     return handleApiError(error);
   }

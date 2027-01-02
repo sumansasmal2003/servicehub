@@ -13,6 +13,7 @@ import {
   MapPin,
   MessageSquare,
   Phone,
+  ShieldCheck,
   Star,
   Wrench,
   XCircle,
@@ -24,23 +25,50 @@ import {
   type ReviewTarget,
 } from "@/components/reviews/ReviewModal";
 import { RazorpayPayButton } from "@/components/payments/RazorpayPayButton";
+import {
+  BookingQuoteApprovalCard,
+  type CustomerBookingQuotation,
+} from "@/components/bookings/BookingQuoteApprovalCard";
+import { CustomRazorpayModal } from "@/components/payments/CustomRazorpayModal";
+import { WarrantyBadge } from "@/components/warranty/WarrantyBadge";
+import {
+  WarrantyClaimModal,
+  type WarrantyClaimTarget,
+} from "@/components/warranty/WarrantyClaimModal";
+import type { WarrantyStatus } from "@/lib/warranty-utils";
 
 interface CustomerBooking {
   id: string;
   bookingNumber: string;
-  serviceSnapshot: { title: string; warrantyDays: number };
+  serviceSnapshot: { title: string; pricingType?: string; warrantyDays: number };
   scheduledDate: string;
   scheduledSlot: string;
   address: { line1: string; city: string; state: string; pincode: string };
-  pricing: { serviceAmount: number; taxAmount: number; totalAmount: number };
+  couponCode?: string;
+  pricing: {
+    serviceAmount: number;
+    taxAmount: number;
+    couponDiscount?: number;
+    referralCreditUsed?: number;
+    totalAmount: number;
+  };
   status: string;
   paymentStatus?: "unpaid" | "partial" | "paid" | "refunded";
   startOtp: string;
   completionOtp: string;
   technicianNotes: string;
   cancellationReason: string;
-  business: { name: string; contactPhone: string } | null;
+  business: { id: string; name: string; contactPhone: string } | null;
   technician: { name: string; phone: string } | null;
+  linkedQuotation?: CustomerBookingQuotation | null;
+  isWarrantyRevisit?: boolean;
+  warranty?: WarrantyStatus | null;
+  warrantyClaim?: {
+    id: string;
+    claimNumber: string;
+    status: string;
+    revisitBookingNumber?: string;
+  } | null;
 }
 
 const FILTER_OPTIONS = [
@@ -131,6 +159,13 @@ function CustomerBookingsContent() {
     >
   >({});
   const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null);
+  const [razorpayQuoteTarget, setRazorpayQuoteTarget] = useState<{
+    bookingId: string;
+    amount: number;
+    quoteNumber: string;
+  } | null>(null);
+  const [warrantyTarget, setWarrantyTarget] =
+    useState<WarrantyClaimTarget | null>(null);
 
   const loadBookings = useCallback(async () => {
     setLoading(true);
@@ -223,8 +258,8 @@ function CustomerBookingsContent() {
             My Service Bookings
           </h1>
           <p className="mt-1 text-sm text-zinc-600">
-            Track live service progress, pay booking advances online, share
-            Start/Completion OTPs with your technician, and chat directly.
+            Track live service progress, approve inspection quotes, claim ₹0
+            warranty re-visits, share Start/Completion OTPs, and chat directly.
           </p>
         </div>
 
@@ -283,6 +318,7 @@ function CustomerBookingsContent() {
               b.status !== "completed";
             const canPayOnline =
               !isCancelled &&
+              !b.isWarrantyRevisit &&
               b.pricing.totalAmount > 0 &&
               b.paymentStatus !== "paid" &&
               b.paymentStatus !== "refunded";
@@ -323,7 +359,13 @@ function CustomerBookingsContent() {
                       >
                         {b.status.replace(/_/g, " ")}
                       </span>
-                      {!isCancelled && total > 0 && (
+                      {b.isWarrantyRevisit && (
+                        <span className="inline-flex items-center gap-1 border border-[#09090b] bg-[#b3fc00] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#09090b]">
+                          <ShieldCheck className="h-3 w-3" />
+                          ₹0 Warranty Re-Visit · Priority SLA
+                        </span>
+                      )}
+                      {!isCancelled && !b.isWarrantyRevisit && total > 0 && (
                         <span
                           className={`border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${payBadge.className}`}
                         >
@@ -349,14 +391,22 @@ function CustomerBookingsContent() {
 
                   <div className="text-right">
                     <p className="font-mono text-xl font-extrabold text-zinc-950">
-                      {total > 0
+                      {b.isWarrantyRevisit
+                        ? "₹0"
+                        : total > 0
                         ? `₹${total.toLocaleString("en-IN")}`
                         : "QUOTE"}
                     </p>
-                    {b.pricing.taxAmount > 0 && (
-                      <p className="font-mono text-[10px] text-zinc-500">
-                        incl. ₹{b.pricing.taxAmount} tax
+                    {b.isWarrantyRevisit ? (
+                      <p className="font-mono text-[10px] font-bold uppercase text-[#364c00]">
+                        Warranty Covered
                       </p>
+                    ) : (
+                      b.pricing.taxAmount > 0 && (
+                        <p className="font-mono text-[10px] text-zinc-500">
+                          incl. ₹{b.pricing.taxAmount} tax
+                        </p>
+                      )
                     )}
                   </div>
                 </div>
@@ -462,6 +512,25 @@ function CustomerBookingsContent() {
                   )}
                 </div>
 
+                {/* On-Site Inspection Quotation & 1-Tap Approval */}
+                {!isCancelled && b.linkedQuotation && (
+                  <BookingQuoteApprovalCard
+                    bookingId={b.id}
+                    businessId={b.business?.id || ""}
+                    paymentStatus={b.paymentStatus}
+                    quotation={b.linkedQuotation}
+                    onUpdated={(msg) => {
+                      setNotice(msg);
+                      setError("");
+                      loadBookings();
+                    }}
+                    onError={(msg) => setError(msg)}
+                    onLaunchPayment={(payload) =>
+                      setRazorpayQuoteTarget(payload)
+                    }
+                  />
+                )}
+
                 {b.technicianNotes && (
                   <p className="mt-3 text-xs text-zinc-700">
                     <strong className="font-mono text-[11px] uppercase text-zinc-950">
@@ -476,6 +545,27 @@ function CustomerBookingsContent() {
                     <strong>Cancellation Reason:</strong> {b.cancellationReason}
                   </p>
                 )}
+
+                {/* Active Service Warranty Countdown & 1-Click ₹0 Re-Visit Claim */}
+                {b.status === "completed" &&
+                  !b.isWarrantyRevisit &&
+                  b.warranty?.hasWarranty && (
+                    <WarrantyBadge
+                      warranty={b.warranty}
+                      existingClaim={b.warrantyClaim}
+                      claimLabel="1-Click ₹0 Re-Visit Claim"
+                      onClaimClick={() =>
+                        setWarrantyTarget({
+                          sourceType: "booking",
+                          sourceId: b.id,
+                          sourceReference: b.bookingNumber,
+                          itemTitle: b.serviceSnapshot.title,
+                          periodLabel: b.warranty!.periodLabel,
+                          remainingDays: b.warranty!.remainingDays,
+                        })
+                      }
+                    />
+                  )}
 
                 {/* Actions */}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-4">
@@ -511,6 +601,7 @@ function CustomerBookingsContent() {
 
                   <div className="flex flex-wrap items-center gap-2">
                     {b.status === "completed" &&
+                      !b.isWarrantyRevisit &&
                       (reviewsBySource[b.id] ? (
                         <span className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#f7ffe6] px-3 py-1.5 font-mono text-[11px] font-extrabold text-[#121900]">
                           <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
@@ -579,8 +670,7 @@ function CustomerBookingsContent() {
                           { label: "50% Advance", amt: advance50 },
                           { label: "Full Amount", amt: total },
                         ].map((preset) => {
-                          const selected =
-                            Number(rawPayInput) === preset.amt;
+                          const selected = Number(rawPayInput) === preset.amt;
                           return (
                             <button
                               key={preset.label}
@@ -689,6 +779,30 @@ function CustomerBookingsContent() {
           setNotice(msg);
           loadBookings();
         }}
+      />
+
+      <WarrantyClaimModal
+        target={warrantyTarget}
+        onClose={() => setWarrantyTarget(null)}
+        onSubmitted={(msg) => {
+          setNotice(msg);
+          setError("");
+          loadBookings();
+        }}
+      />
+
+      <CustomRazorpayModal
+        open={Boolean(razorpayQuoteTarget)}
+        targetType="booking"
+        targetId={razorpayQuoteTarget?.bookingId}
+        customAmount={razorpayQuoteTarget?.amount}
+        onClose={() => setRazorpayQuoteTarget(null)}
+        onSuccess={(info) => {
+          setNotice(info.message);
+          setError("");
+          loadBookings();
+        }}
+        onError={(msg) => setError(msg)}
       />
     </div>
   );

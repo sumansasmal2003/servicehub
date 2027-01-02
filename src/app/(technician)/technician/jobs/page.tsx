@@ -6,6 +6,7 @@ import {
   Briefcase,
   Calendar,
   CheckCircle2,
+  FileSpreadsheet,
   KeyRound,
   Loader2,
   Lock,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { AnimatedDropdown } from "@/components/ui/AnimatedDropdown";
 import { BookingChatBox } from "@/components/bookings/BookingChatBox";
+import { BookingQuoteBuilderModal } from "@/components/billing/BookingQuoteBuilderModal";
 
 interface TechJob {
   id: string;
@@ -56,6 +58,11 @@ export default function TechnicianJobsPage() {
   const [openChatId, setOpenChatId] = useState<string | null>(null);
   const [otpInputs, setOtpInputs] = useState<Record<string, string>>({});
   const [notesInputs, setNotesInputs] = useState<Record<string, string>>({});
+  const [quoteJob, setQuoteJob] = useState<{
+    id: string;
+    bookingNumber: string;
+    serviceTitle: string;
+  } | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -132,8 +139,8 @@ export default function TechnicianJobsPage() {
             My Jobs &amp; Field Execution
           </h1>
           <p className="mt-1 text-sm text-zinc-600">
-            Navigate to sites, verify arrival and sign-off with customer OTPs,
-            and communicate directly.
+            Navigate to sites, issue on-site inspection quotations, verify
+            arrival and sign-off with customer OTPs, and communicate directly.
           </p>
         </div>
 
@@ -181,6 +188,14 @@ export default function TechnicianJobsPage() {
             const otpVal = otpInputs[job.id] || "";
             const notesVal = notesInputs[job.id] || "";
             const startAllowed = job.startGate?.canStart ?? true;
+            const quoteFinalized =
+              job.startGate?.quoteStatus === "approved" ||
+              job.startGate?.quoteStatus === "converted";
+            const canIssueOnSiteQuote =
+              job.offerStatus === "accepted" &&
+              job.status !== "completed" &&
+              job.status !== "cancelled" &&
+              !quoteFinalized;
 
             return (
               <div
@@ -326,6 +341,26 @@ export default function TechnicianJobsPage() {
                               Mark En Route (Site Inspection)
                             </button>
                           )}
+
+                          {canIssueOnSiteQuote && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setQuoteJob({
+                                  id: job.id,
+                                  bookingNumber: job.bookingNumber,
+                                  serviceTitle: job.serviceSnapshot.title,
+                                })
+                              }
+                              className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#a1e300]"
+                            >
+                              <FileSpreadsheet className="h-3.5 w-3.5" />
+                              {job.startGate?.quoteNumber
+                                ? "Revise On-Site Quote"
+                                : "Build On-Site Quote"}
+                            </button>
+                          )}
+
                           <span className="inline-flex items-center gap-1.5 border border-zinc-400 bg-zinc-200 px-3 py-2 font-mono text-[10px] font-bold uppercase text-zinc-700">
                             <Lock className="h-3.5 w-3.5" />
                             Start OTP unlocks after customer approves quotation
@@ -367,7 +402,7 @@ export default function TechnicianJobsPage() {
                               }))
                             }
                             placeholder="4-digit Start OTP"
-                            className="w-44 border border-[#09090b] bg-white px-3 py-2 text-center font-mono text-sm font-extrabold tracking-[0.3em] text-zinc-950 placeholder:tracking-normal placeholder:font-sans placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
+                            className="w-44 border border-[#09090b] bg-white px-3 py-2 text-center font-mono text-sm font-extrabold tracking-[0.3em] text-zinc-950 placeholder:font-sans placeholder:font-normal placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-[#b3fc00]"
                           />
 
                           <button
@@ -422,7 +457,7 @@ export default function TechnicianJobsPage() {
                           }))
                         }
                         placeholder="4-digit Complete OTP"
-                        className="w-48 border border-[#b3fc00] bg-zinc-950 px-3 py-2 text-center font-mono text-sm font-extrabold tracking-[0.3em] text-[#b3fc00] placeholder:tracking-normal placeholder:font-sans placeholder:font-normal placeholder:text-zinc-500 focus:outline-none"
+                        className="w-48 border border-[#b3fc00] bg-zinc-950 px-3 py-2 text-center font-mono text-sm font-extrabold tracking-[0.3em] text-[#b3fc00] placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-zinc-500 focus:outline-none"
                       />
                       <button
                         type="button"
@@ -450,17 +485,38 @@ export default function TechnicianJobsPage() {
                   </p>
                 )}
 
-                {/* Chat Toggle */}
+                {/* Chat & Mid-Inspection Quote Actions */}
                 {canChat && (
                   <div className="mt-4 border-t border-zinc-200 pt-4">
-                    <button
-                      type="button"
-                      onClick={() => setOpenChatId(chatOpen ? null : job.id)}
-                      className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
-                    >
-                      <MessageSquare className="h-3.5 w-3.5 text-[#486500]" />
-                      {chatOpen ? "Hide Customer Chat" : "Chat with Customer"}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setOpenChatId(chatOpen ? null : job.id)}
+                        className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-3.5 py-2 font-mono text-[11px] font-bold uppercase text-zinc-950 hover:bg-[#f7ffe6]"
+                      >
+                        <MessageSquare className="h-3.5 w-3.5 text-[#486500]" />
+                        {chatOpen ? "Hide Customer Chat" : "Chat with Customer"}
+                      </button>
+
+                      {canIssueOnSiteQuote && startAllowed && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setQuoteJob({
+                              id: job.id,
+                              bookingNumber: job.bookingNumber,
+                              serviceTitle: job.serviceSnapshot.title,
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 border border-[#09090b] bg-[#f7ffe6] px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase text-[#09090b] hover:bg-[#b3fc00]"
+                        >
+                          <FileSpreadsheet className="h-3.5 w-3.5 text-[#486500]" />
+                          {job.startGate?.quoteNumber
+                            ? "Revise Inspection Quote"
+                            : "Issue Spare Parts Quote"}
+                        </button>
+                      )}
+                    </div>
 
                     {chatOpen && (
                       <div className="mt-3">
@@ -476,6 +532,22 @@ export default function TechnicianJobsPage() {
             );
           })}
         </div>
+      )}
+
+      {quoteJob && (
+        <BookingQuoteBuilderModal
+          open={Boolean(quoteJob)}
+          portal="technician"
+          bookingId={quoteJob.id}
+          bookingNumber={quoteJob.bookingNumber}
+          serviceTitle={quoteJob.serviceTitle}
+          onClose={() => setQuoteJob(null)}
+          onIssued={(msg) => {
+            setNotice(msg);
+            setError("");
+            loadJobs();
+          }}
+        />
       )}
     </div>
   );

@@ -61,7 +61,9 @@ export async function POST(request: Request) {
       name: user.name,
       role: user.role,
       permissions: user.permissions ?? [],
+      linkedUserIds: tokenData.allowedUserIds,
     });
+
 
     const redirectTo = await computePostLoginRedirect(user);
     const portal = user.portal || getPortalForRole(user.role);

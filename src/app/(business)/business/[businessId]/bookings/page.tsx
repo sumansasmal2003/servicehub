@@ -24,6 +24,7 @@ import {
   type DropdownOption,
 } from "@/components/ui/AnimatedDropdown";
 import type { BookingDispatchGate } from "@/lib/booking-gates";
+import { BookingQuoteBuilderModal } from "@/components/billing/BookingQuoteBuilderModal";
 
 interface BookingRow {
   id: string;
@@ -163,6 +164,12 @@ export default function BusinessBookingsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [quoteModalBooking, setQuoteModalBooking] = useState<{
+    id: string;
+    bookingNumber: string;
+    serviceTitle: string;
+  } | null>(null);
+
 
   const loadBookings = useCallback(async () => {
     setLoading(true);
@@ -482,15 +489,22 @@ export default function BusinessBookingsPage() {
                     </div>
 
                     {isQuoteLocked && needsNewOrRevisedQuote && (
-                      <Link
-                        href={quoteBuilderHref}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setQuoteModalBooking({
+                            id: b.id,
+                            bookingNumber: b.bookingNumber,
+                            serviceTitle: b.serviceSnapshot.title,
+                          })
+                        }
                         className="inline-flex shrink-0 items-center gap-1.5 border border-[#09090b] bg-[#b3fc00] px-3 py-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#09090b] hover:bg-[#a1e300]"
                       >
                         <FileSpreadsheet className="h-3.5 w-3.5" />
                         {gate.state === "not_sent"
-                          ? "Create & Send Quote"
+                          ? "Build & Send Quote"
                           : "Send Revised Quote"}
-                      </Link>
+                      </button>
                     )}
 
                     {isQuoteLocked && gate.state === "draft" && (
@@ -542,16 +556,24 @@ export default function BusinessBookingsPage() {
                       ) : null}
 
                       {(!b.linkedQuotation || needsNewOrRevisedQuote) && (
-                        <Link
-                          href={quoteBuilderHref}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setQuoteModalBooking({
+                              id: b.id,
+                              bookingNumber: b.bookingNumber,
+                              serviceTitle: b.serviceSnapshot.title,
+                            })
+                          }
                           className="inline-flex items-center gap-1.5 border border-[#09090b] bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-[#09090b] hover:bg-[#b3fc00]"
                         >
                           <FileSpreadsheet className="h-3.5 w-3.5" />
                           {b.linkedQuotation
                             ? "Revise Quotation"
-                            : "Create Quotation"}
-                        </Link>
+                            : "Build On-Site Quote"}
+                        </button>
                       )}
+
 
                       {b.linkedInvoice ? (
                         <a
@@ -666,6 +688,23 @@ export default function BusinessBookingsPage() {
           })}
         </div>
       )}
+      {quoteModalBooking && (
+        <BookingQuoteBuilderModal
+          open={Boolean(quoteModalBooking)}
+          portal="business"
+          businessId={businessId}
+          bookingId={quoteModalBooking.id}
+          bookingNumber={quoteModalBooking.bookingNumber}
+          serviceTitle={quoteModalBooking.serviceTitle}
+          onClose={() => setQuoteModalBooking(null)}
+          onIssued={(msg) => {
+            setNotice(msg);
+            setError("");
+            loadBookings();
+          }}
+        />
+      )}
+
     </div>
   );
 }
